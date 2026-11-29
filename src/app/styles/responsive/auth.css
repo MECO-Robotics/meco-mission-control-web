@@ -4,11 +4,6 @@
 @import url("./auth/status.css");
 @import url("./auth/layout.css");
 
-.workspace-shell-loading {
-  margin: 1rem;
-  padding: 0.4rem 0;
-}
-
 .workspace-shell-loading-copy {
   position: absolute;
   width: 1px;
@@ -142,16 +137,14 @@
   width: 86%;
 }
 
-.workspace-loading-active-view {
-  min-height: 20rem;
-}
-
 .workspace-view-prototype {
-  min-height: 20rem;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  box-sizing: border-box;
+  block-size: calc(100dvh - var(--shell-topbar-height));
   padding: 1rem 1.1rem;
-  overflow: hidden;
-  border: 1px solid var(--border-base);
-  border-radius: 12px;
+  overflow: clip;
   background: var(--bg-panel);
 }
 
@@ -175,10 +168,11 @@
 .view-prototype-chip { width: 4.4rem; height: 1.15rem; border-radius: 999px; }
 .view-prototype-avatar { width: 1.7rem; height: 1.7rem; border-radius: 50%; }
 .view-prototype-surface { display: grid; align-content: start; gap: 1.2rem; min-width: 0; }
+.view-prototype-surface:is(.tasks-prototype, .cad-prototype) { align-content: stretch; }
 .view-prototype-columns { display: grid; gap: 1rem; min-width: 0; overflow-x: auto; }
 
 /* Home: personal queue beside workload, status, deadline and dependency views. */
-.home-prototype { min-height: 28rem; gap: 1.5rem; }
+.home-prototype { gap: 1.5rem; }
 .home-prototype-tasks > .view-prototype-rows { margin-top: 0.9rem; }
 .home-prototype-workload, .home-prototype-status { min-width: 0; }
 .home-prototype-workload > .view-prototype-rows { margin-top: 0.65rem; }
@@ -223,7 +217,7 @@
 .view-prototype-bar { display: block; height: 0.8rem; background: color-mix(in srgb, var(--text-copy) 26%, var(--bg-panel)); border-radius: 2px; animation: workspace-loading-pulse 1.6s ease-in-out infinite alternate; }
 .task-timeline-agenda { padding-inline-start: 0.8rem; border-inline-start: 1px solid var(--border-base); }
 .task-timeline-agenda > .view-prototype-rows { margin-top: 0.8rem; }
-.robot-map-prototype-canvas { position: relative; min-height: min(34rem, 60dvh); border: 1px solid var(--border-base); background: color-mix(in srgb, var(--bg-panel) 95%, var(--border-base)); }
+.robot-map-prototype-canvas { position: relative; border: 1px solid var(--border-base); background: color-mix(in srgb, var(--bg-panel) 95%, var(--border-base)); }
 .robot-map-prototype-canvas span { position: absolute; width: min(30%, 8rem); height: 2.4rem; border: 1px solid var(--border-base); border-radius: 3px; background: var(--bg-panel); }
 .robot-map-prototype-canvas span:nth-child(1) { left: 35%; top: 14%; }
 .robot-map-prototype-canvas span:nth-child(2) { left: 12%; top: 48%; }
@@ -278,13 +272,11 @@
 .subsystem-prototype-table { min-width: 42rem; }
 .subsystem-prototype-head, .subsystem-prototype-row { grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(4rem, 1fr)); }
 .subsystem-prototype-row.is-child > div:first-child { padding-inline-start: 1.2rem; border-inline-start: 1px solid var(--border-base); }
-.view-prototype-feed { max-width: 48rem; margin-inline: auto; }
 .view-prototype-feed-event { display: grid; grid-template-columns: 2rem 1px minmax(0, 1fr); gap: 1rem; min-height: 4.2rem; }
 .view-prototype-feed-stem { background: var(--border-base); }
 .view-prototype-feed-event:last-child .view-prototype-feed-stem { visibility: hidden; }
 .activity-prototype-entry { display: grid; align-content: start; gap: 0.4rem; padding-top: 0.15rem; }
 .activity-prototype-meta, .report-prototype-meta { display: block; width: 32%; height: 0.4rem; background: var(--border-base); border-radius: 3px; }
-.report-list-prototype { max-width: 58rem; }
 .report-prototype-entry { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 5rem; gap: 0.8rem; align-items: center; min-height: 4rem; border-bottom: 1px solid var(--border-base); }
 .report-prototype-entry > div { display: grid; gap: 0.4rem; }
 .report-prototype-mark { width: 1.75rem; height: 2.2rem; border: 1px solid var(--border-base); border-radius: 2px; background: var(--bg-panel); }
@@ -322,7 +314,7 @@
 .help-prototype-topic > span { width: 0.3rem; height: 0.3rem; border-radius: 50%; background: var(--border-base); }
 
 /* CAD surfaces use crisp geometry to suggest a viewer, not a generic chart. */
-.cad-prototype { grid-template-columns: minmax(10rem, 0.55fr) minmax(0, 2fr); min-height: 26rem; }
+.cad-prototype { grid-template-columns: minmax(10rem, 0.55fr) minmax(0, 2fr); }
 .cad-prototype-tree > .view-prototype-rows { margin-top: 0.8rem; }
 .cad-prototype-workspace { display: grid; grid-template-rows: 2rem minmax(12rem, 1fr) auto; min-width: 0; }
 .cad-prototype-toolbar { display: flex; gap: 0.5rem; align-items: center; border-bottom: 1px solid var(--border-base); }
@@ -406,10 +398,6 @@
 
   .workspace-loading-add {
     margin-inline: 0.45rem;
-  }
-
-  .workspace-shell-loading {
-    margin: 0.65rem;
   }
 
   .workspace-loading-prototype {

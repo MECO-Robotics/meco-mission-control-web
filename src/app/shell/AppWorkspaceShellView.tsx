@@ -5,7 +5,8 @@ import { useWorkspaceShellNavigation } from "./useWorkspaceShellNavigation";
 import { Suspense, useEffect, useState } from "react";
 import { resetLocalDemo } from "@/lib/localWorkspace/session";
 import { AddSeasonPopup, RobotProjectPopup, SidebarOverlay } from "./AppWorkspaceShellOverlays";
-import { AppTopbar, AppSidebar, WorkspaceModalHost, WorkspaceContent, WorkspaceLoadingIndicator, WorkspaceShellLoading, WorkspaceTopbarPrototype, WorkspaceSidebarPrototype, preloadWorkspaceModalHost } from "./workspaceShell";
+import { AppTopbar, AppSidebar, WorkspaceModalHost, WorkspaceContent, WorkspaceLoadingIndicator, WorkspaceTopbarPrototype, WorkspaceSidebarPrototype, preloadWorkspaceModalHost } from "./workspaceShell";
+import { WorkspaceViewPrototype } from "@/features/workspace/components/WorkspaceViewPrototype";
 import { TopbarSearchOverrideProvider } from "@/features/workspace/shared/filters/TopbarSearchOverride";
 import { resolveSignedInMemberForSessionUser } from "@/lib/appUtils/common";
 import { AuditLogModal } from "@/features/workspace/views/workLogs/AuditLogModal";
@@ -121,7 +122,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
         <SidebarOverlay controller={c} />
         <div className="workspace-content-clip">
           <Suspense fallback={
-            <WorkspaceShellLoading
+            <WorkspaceViewPrototype
               activeTab={c.activeTab}
               taskView={c.taskView}
               worklogsView={c.worklogsView}

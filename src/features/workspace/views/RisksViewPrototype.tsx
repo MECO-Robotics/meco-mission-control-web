@@ -41,7 +41,7 @@ export function RisksViewPrototype() {
           <PrototypeLines count={2} />
           <PrototypeLines count={1} />
         </div>
-        {Array.from({ length: 5 }, (_, index) => (
+        {Array.from({ length: 12 }, (_, index) => (
           <div className="risk-queue-prototype-row" key={index}>
             <span className={`risk-signal-prototype signal-${index % 3}`} />
             <div>

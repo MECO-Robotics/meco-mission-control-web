@@ -31,7 +31,6 @@ jest.mock("../workspaceShell", () => {
     WorkspaceSidebarPrototype: () => null,
     SidebarOverlay: () => null,
     WorkspaceModalHost: () => null,
-    WorkspaceShellLoading: () => null,
     WorkspaceContent,
   };
 });

@@ -86,7 +86,6 @@ export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProp
           worklogsView={props.worklogsView}
           inventoryView={props.effectiveInventoryView}
           isNonRobotProject={props.isNonRobotProject}
-          className="workspace-loading-active-view"
         />
       }>
         <Section {...props} />
