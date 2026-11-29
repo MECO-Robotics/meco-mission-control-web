@@ -8,12 +8,13 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MeetingPayload, MemberPayload, MilestonePayload, RiskPayload } from "@/types/payloads";
 import type { TaskRecord } from "@/types/recordsExecution";
 import type { SubsystemLayoutFields } from "@/lib/appUtils/subsystemLayout";
-import type {
-  InventoryViewTab,
-  NavigationTarget,
-  TaskViewTab,
-  ViewTab,
-  WorklogsViewTab,
+import {
+  getEffectiveInventoryView,
+  type InventoryViewTab,
+  type NavigationTarget,
+  type TaskViewTab,
+  type ViewTab,
+  type WorklogsViewTab,
 } from "@/lib/workspaceNavigation";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type {
@@ -189,10 +190,7 @@ export function WorkspaceContent({
   taskView,
   ...props
 }: WorkspaceContentProps) {
-  const effectiveInventoryView =
-    inventoryView === "documents" || (isNonRobotProject && (inventoryView === "parts" || inventoryView === "part-mappings"))
-      ? "materials"
-      : inventoryView;
+  const effectiveInventoryView = getEffectiveInventoryView(inventoryView, isNonRobotProject);
   const previousTaskViewRef = useRef(taskView);
   const previousInventoryViewRef = useRef(effectiveInventoryView);
 

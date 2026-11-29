@@ -1,3 +1,4 @@
+import { PURCHASE_GRID_TEMPLATE } from "./purchaseTableLayout";
 import { Fragment, type CSSProperties } from "react";
 
 import { ColumnFilterDropdown } from "@/features/workspace/shared/filters/ColumnFilterDropdown";
@@ -14,7 +15,6 @@ import { ResourceColumnHeader, type ResourceSortDirection } from "@/features/wor
 import { getPurchaseVendorName, getSelectedPurchaseQuote, type PurchaseColumn, type PurchaseColumnFilters, type PurchaseListContext } from "./purchaseListModel";
 
 type PurchasePagination = ReturnType<typeof useWorkspacePagination<PurchaseItemRecord>>;
-const PURCHASE_GRID_TEMPLATE = "minmax(180px, 1.8fr) minmax(180px, 1.6fr) 1fr 0.55fr 0.8fr 0.8fr 0.8fr";
 
 interface PurchaseTableProps {
   bootstrap: BootstrapPayload;

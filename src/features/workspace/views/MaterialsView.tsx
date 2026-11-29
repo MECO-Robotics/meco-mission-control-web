@@ -1,3 +1,4 @@
+import { MATERIALS_GRID_TEMPLATE } from "./materials/materialsTableLayout";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -37,8 +38,6 @@ interface MaterialsViewProps {
   openCreateMaterialModal: (category?: "tool") => void;
   openEditMaterialModal: (item: MaterialRecord) => void;
 }
-
-const MATERIALS_GRID_TEMPLATE = "minmax(220px, 2.3fr) minmax(0, 0.75fr) minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr)";
 
 export function MaterialsView({
   bootstrap,

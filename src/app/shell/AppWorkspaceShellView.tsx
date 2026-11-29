@@ -126,6 +126,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
               taskView={c.taskView}
               worklogsView={c.worklogsView}
               inventoryView={c.inventoryView}
+              isNonRobotProject={c.isNonRobotProject}
             />
           }>
           <WorkspaceContent

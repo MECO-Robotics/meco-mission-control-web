@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import { WorkspaceViewPrototype } from "@/features/workspace/components/WorkspaceViewPrototype";
-import type { InventoryViewTab, TaskViewTab, ViewTab, WorklogsViewTab } from "@/lib/workspaceNavigation";
+import type { WorkspaceViewSelection } from "@/features/workspace/components/workspaceViewRoutes";
 
 export const AppTopbar = lazy(() =>
   import("@/components/layout/AppTopbar").then((module) => ({
@@ -83,25 +83,10 @@ export function WorkspaceLoadingIndicator({ label }: { label: string }) {
   );
 }
 
-export function WorkspaceShellLoading({
-  activeTab,
-  taskView,
-  worklogsView,
-  inventoryView,
-}: {
-  activeTab: ViewTab;
-  taskView: TaskViewTab;
-  worklogsView: WorklogsViewTab;
-  inventoryView: InventoryViewTab;
-}) {
+export function WorkspaceShellLoading(selection: WorkspaceViewSelection) {
   return (
     <section className="workspace-shell-loading">
-      <WorkspaceViewPrototype
-        activeTab={activeTab}
-        taskView={taskView}
-        worklogsView={worklogsView}
-        inventoryView={inventoryView}
-      />
+      <WorkspaceViewPrototype {...selection} />
     </section>
   );
 }

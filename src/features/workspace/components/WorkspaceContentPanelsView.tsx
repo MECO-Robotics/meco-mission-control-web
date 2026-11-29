@@ -1,74 +1,14 @@
 import type { WorkspaceToastDismissReason } from "@/features/workspace/workspaceToastQueue";
 import { WorkspaceToastStack, type WorkspaceToastStackItem } from "../WorkspaceStatusToast";
-import { lazy, Suspense, useEffect, type ComponentType } from "react";
-import type { ViewTab } from "@/lib/workspaceNavigation";
+import { Suspense, useEffect } from "react";
+import { workspaceViewRoutes } from "./workspaceViewRoutes";
 import { WorkspaceViewPrototype } from "./WorkspaceViewPrototype";
 import type { WorkspaceContentPanelsViewProps } from "./workspaceContentPanelsViewTypes";
-
-const loadSection = <T extends object>(
-  importer: () => Promise<T>,
-  name: keyof T,
-) => importer().then((module) => ({ default: module[name] as ComponentType<WorkspaceContentPanelsViewProps> }));
-const loadHome = () => loadSection(() => import("./overview/WorkspaceOverviewSections"), "WorkspaceHomeSection");
-const loadRisks = () => loadSection(() => import("./sections/WorkspaceRisksSection"), "WorkspaceRisksSection");
-const loadDocuments = () => loadSection(() => import("./sections/WorkspaceDocumentsSection"), "WorkspaceDocumentsSection");
-const loadTasks = () => loadSection(() => import("./sections/WorkspaceTaskSection"), "WorkspaceTaskSection");
-const loadWorklogs = () => loadSection(() => import("./sections/WorkspaceWorklogsSection"), "WorkspaceWorklogsSection");
-const loadInventory = () => loadSection(() => import("./sections/WorkspaceInventorySection"), "WorkspaceInventorySection");
-const loadCad = () => loadSection(() => import("./sections/WorkspaceCadSection"), "WorkspaceCadSection");
-const loadSubsystems = () => loadSection(() => import("./sections/WorkspaceSubsystemsSection"), "WorkspaceSubsystemsSection");
-const loadRoster = () => loadSection(() => import("./sections/WorkspaceRosterSection"), "WorkspaceRosterSection");
-const loadTeams = () => loadSection(() => import("./sections/WorkspaceTeamsSection"), "WorkspaceTeamsSection");
-const loadHelp = () => loadSection(() => import("./sections/WorkspaceHelpSection"), "WorkspaceHelpSection");
-
-const WorkspaceHomeSection = lazy(loadHome);
-const WorkspaceRisksSection = lazy(loadRisks);
-const WorkspaceDocumentsSection = lazy(loadDocuments);
-const WorkspaceTaskSection = lazy(loadTasks);
-const WorkspaceWorklogsSection = lazy(loadWorklogs);
-const WorkspaceInventorySection = lazy(loadInventory);
-const WorkspaceCadSection = lazy(loadCad);
-const WorkspaceSubsystemsSection = lazy(loadSubsystems);
-const WorkspaceRosterSection = lazy(loadRoster);
-const WorkspaceTeamsSection = lazy(loadTeams);
-const WorkspaceHelpSection = lazy(loadHelp);
-
-const sectionLoaders: Record<ViewTab, () => Promise<unknown>> = {
-  home: loadHome,
-  risks: loadRisks,
-  documents: loadDocuments,
-  tasks: loadTasks,
-  worklogs: loadWorklogs,
-  inventory: loadInventory,
-  cad: loadCad,
-  subsystems: loadSubsystems,
-  roster: loadRoster,
-  teams: loadTeams,
-  help: loadHelp,
-};
-
-function WorkspacePanel({ props }: { props: WorkspaceContentPanelsViewProps }) {
-  const Section = {
-    home: WorkspaceHomeSection,
-    risks: WorkspaceRisksSection,
-    documents: WorkspaceDocumentsSection,
-    tasks: WorkspaceTaskSection,
-    worklogs: WorkspaceWorklogsSection,
-    inventory: WorkspaceInventorySection,
-    cad: WorkspaceCadSection,
-    subsystems: WorkspaceSubsystemsSection,
-    roster: WorkspaceRosterSection,
-    teams: WorkspaceTeamsSection,
-    help: WorkspaceHelpSection,
-  }[props.activeTab];
-
-  return <Section {...props} />;
-}
 
 export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProps) {
   useEffect(() => {
     const preload = () => {
-      void Promise.all(Object.values(sectionLoaders).map((load) => load())).catch(() => undefined);
+      void Promise.all(Object.values(workspaceViewRoutes).map(({ load }) => load())).catch(() => undefined);
     };
     const idleWindow = window as Window & {
       requestIdleCallback?: (callback: () => void, options: { timeout: number }) => number;
@@ -115,6 +55,8 @@ export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProp
   const shouldRenderToastStack =
     toastItems.length > 0 || props.isNotificationQueueOpen;
 
+  const { Section } = workspaceViewRoutes[props.activeTab];
+
   return (
     <div
       className="dense-shell"
@@ -143,10 +85,11 @@ export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProp
           taskView={props.taskView}
           worklogsView={props.worklogsView}
           inventoryView={props.effectiveInventoryView}
+          isNonRobotProject={props.isNonRobotProject}
           className="workspace-loading-active-view"
         />
       }>
-        <WorkspacePanel props={props} />
+        <Section {...props} />
       </Suspense>
     </div>
   );

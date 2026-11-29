@@ -9,11 +9,11 @@ import { ModalDialog } from "@/components/ModalDialog";
 import { getStatusPillClassName } from "@/features/workspace/shared/model/workspaceUtils";
 import { KanbanProjectGroup } from "@/features/workspace/views/kanban/KanbanProjectGroup";
 import { KanbanSwimlane } from "@/features/workspace/views/kanban/KanbanSwimlane";
+import { TASK_QUEUE_BOARD_COLUMNS } from "./taskQueueBoardColumns";
 import { KanbanColumns } from "@/features/workspace/views/kanban/KanbanColumns";
 import { TimelineTaskStatusLogo } from "@/features/workspace/views/timeline/TimelineTaskStatusLogo";
 import type { TimelineTaskStatusSignal } from "@/features/workspace/views/timeline/timelineGridBodyUtils";
 import {
-  TASK_QUEUE_BOARD_COLUMNS,
   formatTaskQueueBoardState,
   getTaskQueueBoardState,
   groupTasksByBoardState,
