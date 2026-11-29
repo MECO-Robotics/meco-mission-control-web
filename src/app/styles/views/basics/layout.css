@@ -62,14 +62,29 @@
 
 .timeline-layout {
   color: var(--text-copy);
-  width: calc(100% + 0.85rem);
+  width: 100%;
   max-width: none;
   min-width: 0;
-  margin-right: -0.85rem;
+  min-height: 0;
+  height: calc(100dvh - var(--shell-topbar-height));
+  padding: 0;
+  gap: 0;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
 }
 
 .timeline-layout .timeline-shell {
   width: 100%;
   margin-left: 0;
   margin-right: 0;
+}
+
+.workspace-subtab-panel:has(> .timeline-layout) {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page-shell .panel.workspace-panel.timeline-layout {
+  padding: 0;
 }

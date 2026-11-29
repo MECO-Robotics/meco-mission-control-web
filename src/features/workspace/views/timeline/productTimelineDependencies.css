@@ -1,5 +1,5 @@
 .product-timeline-dependencies { position: relative; isolation: isolate; }
-.product-timeline-dependency-layer { position: absolute; inset: 0 0 0 var(--schedule-work-width); width: calc(100% - var(--schedule-work-width)); height: 100%; z-index: 3; overflow: hidden; pointer-events: none; }
+.product-timeline-dependency-layer { position: absolute; inset: 0 0 0 calc(var(--schedule-project-width) + var(--schedule-work-width)); width: calc(100% - var(--schedule-project-width) - var(--schedule-work-width)); height: 100%; z-index: 3; overflow: hidden; pointer-events: none; }
 .product-timeline-dependency-layer.is-background { opacity: 0.45; }
 .product-timeline-dependency-layer.is-foreground { z-index: 5; }
 .product-timeline-dependencies .product-timeline-bar, .product-timeline-dependencies .product-timeline-summary-span { z-index: 4; }

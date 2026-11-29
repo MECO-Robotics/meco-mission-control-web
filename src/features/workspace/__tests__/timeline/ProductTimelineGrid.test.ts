@@ -35,7 +35,8 @@ it("puts task title, status and team inside the timing bar while keeping assigne
   expect(markup).toContain('role="img" aria-label="Team: Electrical" title="Team: Electrical"');
   expect(markup).not.toContain(">Electrical</span>");
   expect(markup).toContain("Drivebase");
-  expect(markup).toContain("0 of 1 tasks complete");
+  expect(markup).toContain('class="product-timeline-count-total">1 task</span>');
+  expect(markup).toContain('aria-label="1 task in progress"');
   expect(markup).not.toContain(`aria-label="Inspect handoffs for ${task.title}"`);
   expect(markup).toContain("width:33.33333333333333%");
   const unavailable = renderGrid({ bootstrap, tasks: [{ ...task, responsibleGroupId: "missing" }] });
@@ -86,6 +87,23 @@ it("keeps project-level work available and hides redundant project headings", ()
   expect(renderGrid({ tasks: [] })).toContain("No tasks match this schedule.");
 });
 
+it("uses one project header column to group that project's swimlanes and tasks", () => {
+  const markup = renderGrid();
+  const projectStart = markup.indexOf('class="product-timeline-project-section"');
+  const project = markup.slice(projectStart);
+  const headerEnd = project.indexOf('class="product-timeline-project-content"');
+
+  expect(markup).toContain('class="product-timeline-project-column">Project</div>');
+  expect(projectStart).toBeGreaterThan(-1);
+  expect(headerEnd).toBeGreaterThan(project.indexOf('class="product-timeline-project-header"'));
+  expect(project.slice(0, headerEnd)).toContain(">Robot</span>");
+  expect(project.slice(0, headerEnd)).not.toContain('class="product-timeline-collapse"');
+  expect(project.slice(0, headerEnd)).not.toContain('class="product-timeline-count"');
+  expect(project.slice(headerEnd)).not.toContain('class="product-timeline-row product-timeline-summary is-project"');
+  expect(project.slice(headerEnd)).toContain('class="product-timeline-row product-timeline-task"');
+  expect(project).not.toContain('product-timeline-project-count-wide');
+});
+
 it("shows a multi-subsystem task once in Team and in each selected Subsystem group", () => {
   const bootstrap = createBootstrap();
   bootstrap.subsystems.push({ ...bootstrap.subsystems[0], id: "intake", name: "Intake" });
@@ -98,8 +116,8 @@ it("shows a multi-subsystem task once in Team and in each selected Subsystem gro
   expect(subsystem.match(/data-task-id="task-1"/g)).toHaveLength(2);
   expect(subsystem).toContain("Drivebase");
   expect(subsystem).toContain("Intake");
-  expect(team).toContain("0 of 1 tasks complete");
-  expect(subsystem).toContain("0 of 1 tasks complete");
+  expect(team).toContain('class="product-timeline-count-total">1 task</span>');
+  expect(subsystem).toContain('class="product-timeline-count-total">1 task</span>');
 });
 
 it("omits rows and completion counts outside the selected period", () => {
@@ -108,7 +126,7 @@ it("omits rows and completion counts outside the selected period", () => {
   const markup = renderGrid({ bootstrap, tasks: [...bootstrap.tasks, outside] });
   expect(markup).not.toContain("Later work");
   expect(markup).not.toContain("Outside period");
-  expect(markup).toContain("0 of 1 tasks complete");
+  expect(markup).toContain('class="product-timeline-count-total">1 task</span>');
 });
 
 it("emphasizes Saturday boundaries in week and partial-month views", () => {
@@ -163,7 +181,8 @@ it("shows completed work as complete despite stale blocker and prerequisite flag
   expect(markup).not.toContain("timeline-task-status-logo-signal-waiting-on-dependency");
   expect(markup).not.toContain(">Blocked</span>");
   expect(markup).not.toContain("Waiting on prerequisite");
-  expect(markup).toContain("1 of 1 tasks complete");
+  expect(markup).toContain('class="product-timeline-count-total">1 task</span>');
+  expect(markup).toContain('aria-label="1 task complete"');
 });
 
 it("renders the effective status tone and full dates on short blocked bars", () => {
