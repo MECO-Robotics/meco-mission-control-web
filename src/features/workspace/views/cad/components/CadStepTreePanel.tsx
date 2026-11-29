@@ -67,6 +67,10 @@ function PartInstanceRow({ instance }: { instance: CadStepTreePartInstanceRecord
     );
   }
 
+  const members = instance.instances ?? instance.instancePaths.map((instancePath, index) => {
+    const id = instance.instanceIds[index] ?? instancePath;
+    return { id, instancePath, quantity: null, mapping: instance.mappings.find((mapping) => mapping.sourceId === id) ?? null };
+  });
   const toggleLabel = `${isExpanded ? "Collapse" : "Expand"} ${instance.displayName} repeated instances`;
 
   return (
@@ -89,10 +93,14 @@ function PartInstanceRow({ instance }: { instance: CadStepTreePartInstanceRecord
       </div>
       {isExpanded ? (
         <ul className="cad-tree-part-group-instances">
-          {instance.instancePaths.map((instancePath, index) => (
-            <li key={`${instance.groupId}-${instancePath}`}>
-              <span>{instancePath.split("/").filter(Boolean).at(-1) ?? instancePath}</span>
-              <small>{instance.instanceIds[index] ?? instancePath}</small>
+          {members.map((member) => (
+            <li key={`${instance.groupId}-${member.id}`} data-mapping={mappingTone(member.mapping)}>
+              <span>{member.instancePath.split("/").filter(Boolean).at(-1) ?? member.instancePath}</span>
+              <small>
+                {member.quantity !== null && member.quantity > 1 ? `×${member.quantity} · ` : ""}
+                {member.mapping ? `${member.mapping.status.toLowerCase().replace(/_/g, " ")} · ${member.mapping.targetKind.toLowerCase().replace(/_/g, " ")}` : "unmapped"}
+                {` · ${member.id}`}
+              </small>
             </li>
           ))}
         </ul>

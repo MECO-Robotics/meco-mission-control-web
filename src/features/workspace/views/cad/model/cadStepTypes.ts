@@ -107,6 +107,12 @@ export type CadStepTreePartInstanceRecord = {
     instanceIds: string[];
     sourceIds: string[];
     instancePaths: string[];
+    instances?: Array<{
+      id: string;
+      instancePath: string;
+      quantity: number;
+      mapping: CadStepMappingRecord | null;
+    }>;
     stableSignatures: string[];
     mapping: CadStepMappingRecord | null;
     mappings: CadStepMappingRecord[];

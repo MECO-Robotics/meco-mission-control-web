@@ -115,6 +115,7 @@ function buildPartModel(
 export function buildRobotConfigurationViewModel(
   bootstrap: BootstrapPayload,
   search = "",
+  projectIds?: ReadonlySet<string>,
 ): RobotConfigurationViewModel {
   const partInstancesByMechanismId = bootstrap.partInstances.reduce<Record<string, BootstrapPayload["partInstances"]>>(
     (result, partInstance) => {
@@ -138,17 +139,26 @@ export function buildRobotConfigurationViewModel(
     {},
   );
   const partDefinitionsById = new Map(bootstrap.partDefinitions.map((partDefinition) => [partDefinition.id, partDefinition]));
+  const subsystems = projectIds
+    ? bootstrap.subsystems.filter((subsystem) => projectIds.has(subsystem.projectId))
+    : bootstrap.subsystems;
+  const tasks = projectIds
+    ? bootstrap.tasks.filter((task) => projectIds.has(task.projectId))
+    : bootstrap.tasks;
+  const risks = projectIds
+    ? bootstrap.risks.filter((risk) => projectIds.has(risk.projectId))
+    : bootstrap.risks;
 
   const normalizedSearch = search.trim().toLowerCase();
 
-  const subsystems = bootstrap.subsystems
+  const models = subsystems
     .map<RobotConfigurationSubsystemModel>((subsystem) => {
       const subsystemMechanisms = (mechanismsBySubsystemId[subsystem.id] ?? [])
         .filter((mechanism) => !mechanism.isArchived)
         .sort((left, right) => left.name.localeCompare(right.name));
       const mechanisms = subsystemMechanisms.map<RobotConfigurationMechanismModel>((mechanism) => {
         const parts = (partInstancesByMechanismId[mechanism.id] ?? [])
-          .map((partInstance) => buildPartModel(partInstance, partDefinitionsById, bootstrap.risks))
+          .map((partInstance) => buildPartModel(partInstance, partDefinitionsById, risks))
           .sort((left, right) => left.name.localeCompare(right.name));
 
         return {
@@ -171,11 +181,19 @@ export function buildRobotConfigurationViewModel(
             partInstance.intendedSubsystemId === subsystem.id &&
             (!partInstance.intendedMechanismId || mechanismIds.has(partInstance.intendedMechanismId)),
         )
-        .map((partInstance) => buildPartModel(partInstance, partDefinitionsById, bootstrap.risks))
+        .map((partInstance) => buildPartModel(partInstance, partDefinitionsById, risks))
         .forEach((part) => linkedPartsById.set(part.id, part));
       const linkedParts = [...linkedPartsById.values()].sort((left, right) => left.name.localeCompare(right.name));
       const partInstanceIds = new Set(linkedParts.map((part) => part.id));
-      const linkedTasks = bootstrap.tasks
+      const linkedPartsByDefinition = new Map<string, { label: string; count: number }>();
+      for (const part of linkedParts) {
+        const current = linkedPartsByDefinition.get(part.record.partDefinitionId);
+        linkedPartsByDefinition.set(part.record.partDefinitionId, {
+          label: current?.label ?? part.name,
+          count: (current?.count ?? 0) + 1,
+        });
+      }
+      const linkedTasks = tasks
         .filter((task) => taskTargetsSubsystem(task, subsystem.id, mechanismIds, partInstanceIds))
         .map<RobotConfigurationDrilldownLinkModel>((task) => ({
           id: task.id,
@@ -184,7 +202,7 @@ export function buildRobotConfigurationViewModel(
         }))
         .sort(sortLinks);
       const linkedTaskIds = new Set(linkedTasks.map((task) => task.id));
-      const linkedRisks = bootstrap.risks.filter((risk) =>
+      const linkedRisks = risks.filter((risk) =>
         riskTargetsSubsystem(risk, mechanismIds, partInstanceIds),
       ).map((risk) => ({ id: risk.id, label: risk.title, meta: risk.severity }))
         .sort(sortLinks);
@@ -206,11 +224,11 @@ export function buildRobotConfigurationViewModel(
             meta: `${mechanism.partCount} parts`,
           }))
           .sort(sortLinks),
-        linkedParts: linkedParts
-          .map<RobotConfigurationDrilldownLinkModel>((part) => ({
-            id: part.id,
-            label: part.name,
-            meta: `${part.quantity} needed`,
+        linkedParts: [...linkedPartsByDefinition.entries()]
+          .map<RobotConfigurationDrilldownLinkModel>(([partDefinitionId, part]) => ({
+            id: `part-definition:${partDefinitionId}`,
+            label: part.label,
+            meta: `${part.count} ${part.count === 1 ? "instance" : "instances"}`,
           }))
           .sort(sortLinks),
         linkedTasks,
@@ -220,8 +238,8 @@ export function buildRobotConfigurationViewModel(
           .filter((workLog) => linkedTaskIds.has(workLog.taskId))
           .map<RobotConfigurationDrilldownLinkModel>((workLog) => ({
             id: workLog.id,
-            label: workLog.notes || workLog.date,
-            meta: `${workLog.hours}h / ${workLog.date}`,
+            label: workLog.notes || workLog.date || "Work record",
+            meta: `${workLog.recordType === "reconstructed" ? "reconstructed coverage" : workLog.hours === null ? "time not recorded" : `${workLog.hours}h`} / ${workLog.date ?? "date not recorded"}`,
           }))
           .sort(sortLinks),
         record: subsystem,
@@ -248,6 +266,6 @@ export function buildRobotConfigurationViewModel(
     .sort(sortSubsystemsByLayout);
 
   return {
-    subsystems,
+    subsystems: models,
   };
 }

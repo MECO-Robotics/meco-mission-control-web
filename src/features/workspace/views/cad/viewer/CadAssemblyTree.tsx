@@ -1,30 +1,73 @@
 import { useState } from "react";
 import { Box, Boxes, ChevronRight, ChevronsDown, ChevronsUp } from "lucide-react";
 import type { CadAssemblyNode, CadMesh } from "./cadGeometry";
+import { normalizeCadPartName } from "./cadPartLabelMapping";
 
 interface TreeNode {
   id: string;
   label: string;
   meshIndex?: number;
+  meshIndices: number[];
   children: TreeNode[];
+  partCount?: number;
+  groupingKey?: string;
 }
 
-function buildTreeNode(node: CadAssemblyNode, meshes: CadMesh[]): TreeNode {
-  const children = node.children.map((child) => buildTreeNode(child, meshes));
+function normalizeSiblingPartName(name: string) {
+  return normalizeCadPartName(name).replace(/(?:\s+\(\d+\)|_\d+)$/, "");
+}
+
+export function groupSiblingParts(parentId: string, nodes: TreeNode[]): TreeNode[] {
+  const counts = new Map<string, number>();
+  for (const node of nodes) {
+    if (node.meshIndex === undefined || node.children.length) continue;
+    const key = node.groupingKey ?? normalizeSiblingPartName(node.label);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  const emitted = new Set<string>();
+  return nodes.flatMap((node) => {
+    if (node.meshIndex === undefined || node.children.length) return [node];
+    const key = node.groupingKey ?? normalizeSiblingPartName(node.label);
+    if ((counts.get(key) ?? 0) < 2) return [node];
+    if (emitted.has(key)) return [];
+    emitted.add(key);
+    const members = nodes.filter((candidate) => candidate.meshIndex !== undefined
+      && !candidate.children.length && (candidate.groupingKey ?? normalizeSiblingPartName(candidate.label)) === key);
+    return [{
+      id: `${parentId}:part-group:${encodeURIComponent(key)}`,
+      label: node.label.replace(/(?:\s+\(\d+\)|_\d+)$/, ""),
+      meshIndices: members.flatMap((member) => member.meshIndices),
+      children: members,
+      partCount: members.length,
+    }];
+  });
+}
+
+function buildTreeNode(node: CadAssemblyNode, meshes: CadMesh[], mappedPartNames: ReadonlyMap<string, string>): TreeNode {
+  const assemblyChildren = node.children.map((child) => buildTreeNode(child, meshes, mappedPartNames));
   const directMeshes = node.meshIndices.map((meshIndex) => ({
     id: `${node.id}:mesh:${meshIndex}`,
-    label: meshes[meshIndex]?.name || `Part ${meshIndex + 1}`,
+    label: mappedPartNames.get(normalizeCadPartName(meshes[meshIndex]?.name || "")) || meshes[meshIndex]?.name || `Part ${meshIndex + 1}`,
     meshIndex,
+    meshIndices: [meshIndex],
     children: [],
+    groupingKey: normalizeSiblingPartName(meshes[meshIndex]?.name || `part-${meshIndex}`),
   }));
-  const label = node.name.trim() || (node.id === "root" ? "<robot>" : "Assembly");
-  if (node.id !== "root" && children.length === 0 && directMeshes.length === 1) {
-    return { id: node.id, label, meshIndex: directMeshes[0].meshIndex, children: [] };
+  const sourceLabel = node.name.trim() || (node.id === "root" ? "<robot>" : "Assembly");
+  const label = node.id === "root"
+    ? sourceLabel
+    : mappedPartNames.get(normalizeCadPartName(sourceLabel)) || sourceLabel;
+  if (node.id !== "root" && assemblyChildren.length === 0 && directMeshes.length === 1) {
+    const meshIndex = directMeshes[0].meshIndex;
+    return { id: node.id, label: mappedPartNames.get(normalizeCadPartName(sourceLabel)) || directMeshes[0].label, meshIndex, meshIndices: [meshIndex], children: [], groupingKey: directMeshes[0].groupingKey };
   }
+  const children = groupSiblingParts(node.id, [...assemblyChildren, ...directMeshes]);
   return {
     id: node.id,
     label,
-    children: [...children, ...directMeshes],
+    meshIndices: children.flatMap((child) => child.meshIndices),
+    children,
   };
 }
 
@@ -33,19 +76,20 @@ function filterTree(node: TreeNode, query: string): TreeNode | null {
   if (node.meshIndex !== undefined) return node.label.toLowerCase().includes(query) ? node : null;
   if (node.label.toLowerCase().includes(query)) return node;
   const children = node.children.map((child) => filterTree(child, query)).filter((child): child is TreeNode => child !== null);
-  return children.length ? { ...node, children } : null;
+  return children.length ? { ...node, children, meshIndices: children.flatMap((child) => child.meshIndices), partCount: node.partCount === undefined ? undefined : children.length } : null;
 }
 
-export function CadAssemblyTree({ meshes, root, search = "", selected, onSelect }: {
+export function CadAssemblyTree({ meshes, root, search = "", selected, onSelect, mappedPartNames = new Map() }: {
   meshes: CadMesh[];
   root: CadAssemblyNode;
   search?: string;
-  selected: number | null;
-  onSelect: (meshIndex: number) => void;
+  selected: number[];
+  onSelect: (meshIndices: number[]) => void;
+  mappedPartNames?: ReadonlyMap<string, string>;
 }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const query = search.trim().toLowerCase();
-  const sourceTree = buildTreeNode(root, meshes);
+  const sourceTree = buildTreeNode(root, meshes, mappedPartNames);
   sourceTree.label = "<robot>";
   const tree = filterTree(sourceTree, query) ?? { ...sourceTree, children: [] };
   const noMatches = query.length > 0 && tree.children.length === 0;
@@ -67,10 +111,7 @@ export function CadAssemblyTree({ meshes, root, search = "", selected, onSelect 
     return <li key={node.id}>
       <div className="cad-assembly-tree-row">
         {hasChildren ? <button type="button" className={`cad-assembly-tree-toggle${isExpanded ? " is-expanded" : ""}`} aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.label}`} aria-expanded={isExpanded} onClick={() => toggle(node.id)}><ChevronRight aria-hidden="true" size={15} /></button> : <span className="cad-assembly-tree-spacer" />}
-        <button type="button" className="cad-assembly-tree-label" aria-current={node.meshIndex === selected ? "true" : undefined} onClick={() => {
-          if (node.meshIndex !== undefined) onSelect(node.meshIndex);
-          else if (hasChildren) toggle(node.id);
-        }}>{hasChildren ? <Boxes aria-hidden="true" size={14} /> : <Box aria-hidden="true" size={14} />}<span>{node.label}</span></button>
+        <button type="button" className="cad-assembly-tree-label" aria-current={node.meshIndices.length > 0 && node.meshIndices.length === selected.length && node.meshIndices.every((index) => selected.includes(index)) ? "true" : undefined} onClick={() => onSelect(node.meshIndices)}>{hasChildren ? <Boxes aria-hidden="true" size={14} /> : <Box aria-hidden="true" size={14} />}<span>{node.label}</span>{node.partCount ? <small className="cad-assembly-tree-count">×{node.partCount}</small> : null}</button>
       </div>
       {hasChildren && isExpanded ? <ul>{node.children.map(renderNode)}</ul> : null}
     </li>;

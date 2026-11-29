@@ -20,7 +20,7 @@ export function loadBundledMainAssembly(): Promise<File> {
   return mainAssemblyPromise;
 }
 
-export async function loadOptimizedRobotPreview(scope: { projectId?: string | null; seasonId?: string | null } = {}): Promise<File> {
+export async function loadOptimizedRobotPreview(scope: { projectId?: string | null; seasonId?: string | null; allowBundledFallback: boolean }): Promise<File | null> {
   const params = new URLSearchParams();
   if (scope.projectId) params.set("projectId", scope.projectId);
   if (scope.seasonId) params.set("seasonId", scope.seasonId);
@@ -29,6 +29,10 @@ export async function loadOptimizedRobotPreview(scope: { projectId?: string | nu
   if (response.ok) {
     const sourceName = decodeURIComponent(response.headers.get("X-CAD-Source-Name") ?? "Robot assembly.step");
     return new File([await response.blob()], sourceName.replace(/\.(step|stp)$/i, ".glb"), { type: "model/gltf-binary" });
+  }
+  if (!scope.allowBundledFallback) {
+    if (response.status === 404) return null;
+    throw new Error("The optimized CAD preview could not be loaded.");
   }
   const bundled = await fetch("/cad/main-assembly.glb.gzdata");
   if (!bundled.ok || !bundled.body) throw new Error("No optimized robot CAD preview is available.");

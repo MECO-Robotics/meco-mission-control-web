@@ -12,9 +12,16 @@ import { RobotMapCanvas } from "./RobotMapCanvas";
 import { buildAutoArrangedLayouts, buildUnplacedLayout } from "./robotMapLayout";
 import { buildRobotConfigurationViewModel } from "./robotMapViewModel";
 import { SubsystemDetailPanel } from "./SubsystemDetailPanel";
+import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
+import { buildSingleAddMenuAction } from "@/features/workspace/shared/topbar";
 
 interface RobotMapViewProps {
   bootstrap: BootstrapPayload;
+  availableRobotProjects?: BootstrapPayload["projects"];
+  onCreateRobot?: () => void;
+  onEditSelectedRobot?: () => void;
+  onSelectProject?: (projectId: string | null) => void;
+  selectedProjectId?: string | null;
   handleDeleteMechanism: (mechanismId: string) => Promise<void>;
   openCreateMechanismModal: (subsystemId?: string) => void;
   openCreatePartInstanceModal: (mechanism: BootstrapPayload["mechanisms"][number]) => void;
@@ -43,6 +50,11 @@ interface RobotMapViewProps {
 
 export function RobotMapView({
   bootstrap,
+  availableRobotProjects,
+  onCreateRobot,
+  onEditSelectedRobot,
+  onSelectProject,
+  selectedProjectId = null,
   handleDeleteMechanism,
   openCreateMechanismModal,
   openCreatePartInstanceModal,
@@ -67,8 +79,23 @@ export function RobotMapView({
   const [isLayoutEditEnabled, setIsLayoutEditEnabled] = useState(false);
   const layoutPersistVersionBySubsystemIdRef = useRef<Record<string, number>>({});
 
-  const primaryProjectId = bootstrap.projects[0]?.id ?? "default";
-  const viewModel = useMemo(() => buildRobotConfigurationViewModel(bootstrap, search), [bootstrap, search]);
+  const robotProjectIds = useMemo(
+    () => availableRobotProjects === undefined
+      ? undefined
+      : new Set(availableRobotProjects
+        .filter(({ id }) => selectedProjectId === null || selectedProjectId === id)
+        .map(({ id }) => id)),
+    [availableRobotProjects, selectedProjectId],
+  );
+  const robotSubsystems = useMemo(
+    () => robotProjectIds ? bootstrap.subsystems.filter(({ projectId }) => robotProjectIds.has(projectId)) : bootstrap.subsystems,
+    [bootstrap.subsystems, robotProjectIds],
+  );
+  const cadWorkspaceKey = selectedProjectId ?? `all:${(availableRobotProjects ?? bootstrap.projects).map(({ id }) => id).join(":")}`;
+  const viewModel = useMemo(
+    () => buildRobotConfigurationViewModel(bootstrap, search, robotProjectIds),
+    [bootstrap, robotProjectIds, search],
+  );
 
   const subsystems = useMemo(
     () =>
@@ -152,7 +179,7 @@ export function RobotMapView({
   const handleAutoArrange = async () => {
     const visibleSubsystemIds = new Set(subsystems.map((subsystem) => subsystem.id));
     const autoLayouts = buildAutoArrangedLayouts(
-      bootstrap.subsystems.map((subsystem) => {
+      robotSubsystems.map((subsystem) => {
         const draftLayout = layoutDraftBySubsystemId[subsystem.id];
         return {
           id: subsystem.id,
@@ -172,7 +199,7 @@ export function RobotMapView({
 
   const handleResetLayout = async () => {
     const resetLayouts = Object.fromEntries(
-      bootstrap.subsystems.map((subsystem, index) => [subsystem.id, buildUnplacedLayout(index)] as const),
+      robotSubsystems.map((subsystem, index) => [subsystem.id, buildUnplacedLayout(index)] as const),
     );
     setLayoutDraftBySubsystemId((current) => ({ ...current, ...resetLayouts }));
 
@@ -182,38 +209,60 @@ export function RobotMapView({
   return (
     <section className={`panel dense-panel robot-config-shell ${WORKSPACE_PANEL_CLASS}`}>
       <RobotConfigurationToolbar
+        availableRobotProjects={availableRobotProjects ?? []}
+        onEditSelectedRobot={onEditSelectedRobot}
+        onSelectProject={onSelectProject}
         onSearchChange={setSearch}
         onSortDirectionChange={setSortDirection}
         onSortFieldChange={setSortField}
         search={search}
+        selectedProjectId={selectedProjectId}
         sortDirection={sortDirection}
         sortField={sortField}
       />
 
       <div className={`robot-config-main robot-config-main-map${selectedSubsystem ? "" : " is-empty"}`}>
-        <RobotMapCanvas
-          cadViewer={(onOrbitingChange) => (
-            <CadFileViewer
-              embeddedInMap
-              importPlacement="topbar"
-              key={primaryProjectId}
-              additionalTopbarActions={[makeAddMenuAction("Add subsystem", openCreateSubsystemModal)]}
-              onOrbitingChange={onOrbitingChange}
-              onOpenCadWorkspace={onOpenCadWorkspace}
-              partDefinitions={bootstrap.partDefinitions}
-              onSavePartImage={onSavePartImage}
-            />
-          )}
-          isLayoutEditEnabled={isLayoutEditEnabled}
-          onAutoArrange={handleAutoArrange}
-          onDraftLayoutChange={applyLayoutDraft}
-          onLayoutDrop={handleLayoutDrop}
-          onResetLayout={handleResetLayout}
-          onSelectSubsystem={setSelectedSubsystemId}
-          onToggleLayoutEdit={toggleLayoutEdit}
-          selectedSubsystemId={selectedSubsystemId}
-          subsystems={subsystems}
-        />
+        {availableRobotProjects?.length === 0 ? (
+          <>
+            <p className="empty-state">No robot projects are available in this season.</p>
+            {onCreateRobot ? (
+              <WorkspaceTopbarAddMenu
+                actions={buildSingleAddMenuAction({ label: "Add robot", onSelect: onCreateRobot })}
+                ariaLabel="Add robot"
+                title="Add robot"
+              />
+            ) : null}
+          </>
+        ) : (
+          <RobotMapCanvas
+            cadViewer={(onOrbitingChange) => (
+              <CadFileViewer
+                embeddedInMap
+                importPlacement="topbar"
+                loadSeedMainAssembly={selectedProjectId === "project-robot-2026" || (selectedProjectId === null && availableRobotProjects?.length === 1 && availableRobotProjects[0]?.id === "project-robot-2026")}
+                key={cadWorkspaceKey}
+                additionalTopbarActions={[
+                  makeAddMenuAction("Add subsystem", openCreateSubsystemModal),
+                  ...(onCreateRobot ? [makeAddMenuAction("Add robot", onCreateRobot)] : []),
+                ]}
+                projectId={selectedProjectId ?? (availableRobotProjects?.length === 1 ? availableRobotProjects[0].id : null)}
+                onOrbitingChange={onOrbitingChange}
+                onOpenCadWorkspace={onOpenCadWorkspace}
+                partDefinitions={bootstrap.partDefinitions}
+                onSavePartImage={onSavePartImage}
+              />
+            )}
+            isLayoutEditEnabled={isLayoutEditEnabled}
+            onAutoArrange={handleAutoArrange}
+            onDraftLayoutChange={applyLayoutDraft}
+            onLayoutDrop={handleLayoutDrop}
+            onResetLayout={handleResetLayout}
+            onSelectSubsystem={setSelectedSubsystemId}
+            onToggleLayoutEdit={toggleLayoutEdit}
+            selectedSubsystemId={selectedSubsystemId}
+            subsystems={subsystems}
+          />
+        )}
 
         {selectedSubsystem ? <SubsystemDetailPanel
             onCreateMechanism={openCreateMechanismModal}

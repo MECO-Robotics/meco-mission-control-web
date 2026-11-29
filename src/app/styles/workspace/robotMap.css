@@ -76,12 +76,12 @@
 
 .robot-config-embedded-cad .cad-viewer-canvas {
   flex: 1 0 280px;
-  height: clamp(280px, 48vh, 560px);
-  min-height: 280px;
+  height: 100%;
+  min-height: 0;
   pointer-events: auto;
 }
 
-.robot-config-embedded-cad .cad-viewport-layout { flex: 1 0 auto; }
+.robot-config-embedded-cad .cad-viewport-layout { flex: 1 0 auto; height: clamp(280px, 48vh, 560px); }
 
 @media (min-width: 1101px) {
   .robot-config-canvas-shell {
@@ -103,10 +103,13 @@
 
   .robot-config-embedded-cad .cad-viewer-canvas {
     flex: 0 0 auto;
-    height: max(280px, calc(100dvh - 19rem));
+    height: 100%;
   }
 
-  .robot-config-embedded-cad .cad-viewport-layout { flex: 1 0 auto; }
+  .robot-config-embedded-cad .cad-viewport-layout {
+    flex: 1 0 auto;
+    height: max(280px, calc(100dvh - 19rem));
+  }
 }
 
 .robot-config-map-edit-overlay {
