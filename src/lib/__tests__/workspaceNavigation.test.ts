@@ -11,6 +11,7 @@ describe("canonical workspace navigation", () => {
     expect(NAVIGATION_SUB_ITEMS.find((item) => item.id === "team-people")?.section).toBe("team");
     expect(NAVIGATION_SUB_ITEMS.find((item) => item.id === "team-teams")?.target.tab).toBe("teams");
     expect(NAVIGATION_SUB_ITEMS.find((item) => item.id === "home")?.section).toBe("work");
+    expect(NAVIGATION_SUB_ITEMS.find((item) => item.id === "work-activity")?.section).toBe("work");
     expect(new Set(NAVIGATION_SUB_ITEMS.map((item) => item.id)).size).toBe(NAVIGATION_SUB_ITEMS.length);
   });
   it.each(VIEW_AVAILABILITY_CONTEXTS)("round trips every available destination in %s", (context) => {

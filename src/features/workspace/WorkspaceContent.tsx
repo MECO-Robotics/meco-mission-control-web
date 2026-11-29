@@ -55,6 +55,7 @@ export interface WorkspaceContentProps {
   activeTab: ViewTab;
   tabSwitchDirection: TabSwitchDirection;
   allMembers: BootstrapPayload["members"];
+  availableRobotProjects: BootstrapPayload["projects"];
   artifacts: ArtifactRecord[];
   availabilityBootstrap: BootstrapPayload;
   bootstrap: BootstrapPayload;
@@ -91,6 +92,8 @@ export interface WorkspaceContentProps {
   openCreateMechanismModal: (subsystemId?: string) => void;
   openCreatePartInstanceModal: (mechanism: BootstrapPayload["mechanisms"][number], partDefinitionId?: string) => void;
   openCreateSubsystemModal: () => void;
+  handleCreateRobot: () => void;
+  handleEditSelectedRobot: () => void;
   handleDeleteMechanism: (mechanismId: string) => Promise<void>;
   openCreatePartDefinitionModal: () => void;
   openCreatePurchaseModal: () => void;
@@ -141,6 +144,8 @@ export interface WorkspaceContentProps {
   worklogsView: WorklogsViewTab;
   selectMember: (id: string | null, payload: BootstrapPayload) => void;
   selectedSeasonId: string | null;
+  selectedProjectId: string | null;
+  onSelectProject: (projectId: string | null) => void;
   selectedMemberId: string | null;
   selectedProject: BootstrapPayload["projects"][number] | null;
   requestMemberPhotoUpload: (file: File) => Promise<string>;

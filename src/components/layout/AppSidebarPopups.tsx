@@ -3,85 +3,59 @@ import { createPortal } from "react-dom";
 
 import { useModalPortalTarget } from "@/components/useModalPortalTarget";
 import type { ProjectRecord, SeasonRecord } from "@/types/recordsOrganization";
-import type { ScopePanelConfig } from "./sidebar/SidebarScopePanel";
-import {
-  ADD_ROBOT_PROJECT_VALUE,
-  AppSidebarScopeMenuPopup,
-  CREATE_SEASON_OPTION_VALUE,
-  type AppSidebarScopePanel,
-} from "./AppSidebarScopeMenuPopup";
+import { AppSidebarScopeMenuPopup } from "./AppSidebarScopeMenuPopup";
 
 interface AppSidebarPopupsProps {
-  activeScopePanel: AppSidebarScopePanel | null;
-  isProjectPopupOpen: boolean;
-  isScopePopupOpen?: boolean;
-  canEditSelectedRobot?: boolean;
-  onEditSelectedRobot?: () => void;
-  onSelectProjectOption: (value: string) => void;
-  onSelectSeasonOption?: (value: string) => void;
-  projectPopupRef: RefObject<HTMLDivElement | null>;
-  projectPopupLeft?: number;
-  projectPopupTop: number;
+  isOpen: boolean;
+  onSelectSeason: (seasonId: string | null) => void;
+  onSelectProject: (projectId: string | null) => void;
   projects: ProjectRecord[];
-  seasons?: SeasonRecord[];
   selectedProjectId: string | null;
-  selectedSeasonId?: string | null;
-  setActiveScopePanel: (panel: AppSidebarScopePanel) => void;
-  scopePanels: ScopePanelConfig[];
+  onCreateSeason: () => void;
+  popupRef: RefObject<HTMLDivElement | null>;
+  popupLeft?: number;
+  popupTop: number;
+  seasons: SeasonRecord[];
+  selectedSeasonId: string | null;
 }
 
 export function AppSidebarPopups({
-  activeScopePanel,
-  isProjectPopupOpen,
-  isScopePopupOpen,
-  canEditSelectedRobot,
-  onEditSelectedRobot,
-  onSelectProjectOption,
-  onSelectSeasonOption,
-  projectPopupRef,
-  projectPopupLeft = 0,
-  projectPopupTop,
+  isOpen,
+  onSelectSeason,
+  onSelectProject,
   projects,
-  seasons = [],
   selectedProjectId,
-  selectedSeasonId = null,
-  setActiveScopePanel,
-  scopePanels,
+  onCreateSeason,
+  popupRef,
+  popupLeft = 0,
+  popupTop,
+  seasons,
+  selectedSeasonId,
 }: AppSidebarPopupsProps) {
   const portalTarget = useModalPortalTarget();
-  const shouldShowScopePopup = isScopePopupOpen ?? isProjectPopupOpen;
-  const shouldShowEditRobot = canEditSelectedRobot ?? Boolean(onEditSelectedRobot);
-  const popup = shouldShowScopePopup ? (
+  const popup = isOpen ? (
     <div
       className="sidebar-compact-popup sidebar-scope-popup-shell"
-      ref={projectPopupRef}
+      ref={popupRef}
       style={{
-        top: `${projectPopupTop}px`,
-        left: `${projectPopupLeft}px`,
-        "--sidebar-popup-left": `${projectPopupLeft}px`,
-        "--shell-sidebar-width": `${projectPopupLeft}px`,
+        top: `${popupTop}px`,
+        left: `${popupLeft}px`,
+        "--sidebar-popup-left": `${popupLeft}px`,
+        "--shell-sidebar-width": `${popupLeft}px`,
         "--shell-topbar-height": "58px",
       } as CSSProperties}
     >
       <AppSidebarScopeMenuPopup
-        activePanel={activeScopePanel}
-        canEditSelectedRobot={shouldShowEditRobot}
-        onEditSelectedRobot={onEditSelectedRobot ?? (() => undefined)}
-        onPanelChange={setActiveScopePanel}
-        onSelectProjectOption={onSelectProjectOption}
-        onSelectSeasonOption={onSelectSeasonOption ?? (() => undefined)}
+        onSelectSeason={onSelectSeason}
+        onSelectProject={onSelectProject}
         projects={projects}
-        seasons={seasons}
         selectedProjectId={selectedProjectId}
+        onCreateSeason={onCreateSeason}
+        seasons={seasons}
         selectedSeasonId={selectedSeasonId}
-        scopePanels={scopePanels}
       />
     </div>
   ) : null;
 
-  return (
-    popup && portalTarget ? createPortal(popup, portalTarget) : popup
-  );
+  return popup && portalTarget ? createPortal(popup, portalTarget) : popup;
 }
-
-export { ADD_ROBOT_PROJECT_VALUE, CREATE_SEASON_OPTION_VALUE };

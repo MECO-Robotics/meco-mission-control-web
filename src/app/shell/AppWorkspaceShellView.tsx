@@ -2,14 +2,32 @@ import { InteractiveTutorialOverlay } from "@/app/interactiveTutorial/Interactiv
 import type { AppWorkspaceController } from "@/app/hooks/useAppWorkspaceController";
 import { mergeWorkspaceShellController } from "./workspaceShellController";
 import { useWorkspaceShellNavigation } from "./useWorkspaceShellNavigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { resetLocalDemo } from "@/lib/localWorkspace/session";
 import { AddSeasonPopup, RobotProjectPopup, SidebarOverlay } from "./AppWorkspaceShellOverlays";
-import { AppTopbar, AppSidebar, WorkspaceModalHost, WorkspaceContent, WorkspaceShellLoading } from "./workspaceShell";
+import { AppTopbar, AppSidebar, WorkspaceModalHost, WorkspaceContent, WorkspaceLoadingIndicator, WorkspaceShellLoading, WorkspaceTopbarPrototype, WorkspaceSidebarPrototype, preloadWorkspaceModalHost } from "./workspaceShell";
 import { TopbarSearchOverrideProvider } from "@/features/workspace/shared/filters/TopbarSearchOverride";
 import { resolveSignedInMemberForSessionUser } from "@/lib/appUtils/common";
+import { AuditLogModal } from "@/features/workspace/views/workLogs/AuditLogModal";
 
 export function AppWorkspaceShellView({ controller }: { controller: AppWorkspaceController }) {
+  const [isAuditLogOpen, setIsAuditLogOpen] = useState(false);
+  useEffect(() => {
+    const preload = () => void preloadWorkspaceModalHost().catch(() => undefined);
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    let cancelPreload: () => void;
+    if (idleWindow.requestIdleCallback) {
+      const idleHandle = idleWindow.requestIdleCallback(preload, { timeout: 2500 });
+      cancelPreload = () => idleWindow.cancelIdleCallback?.(idleHandle);
+    } else {
+      const timeoutHandle = globalThis.setTimeout(preload, 1200);
+      cancelPreload = () => globalThis.clearTimeout(timeoutHandle);
+    }
+    return cancelPreload;
+  }, []);
   const c = mergeWorkspaceShellController(controller);
   const {
     localMode,
@@ -41,7 +59,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
       style={c.pageShellStyle}
     >
       <TopbarSearchOverrideProvider>
-      <Suspense fallback={<WorkspaceShellLoading />}>
+      <Suspense fallback={<WorkspaceTopbarPrototype activeViewLabel={activeViewLabel} isSidebarCollapsed={c.isSidebarCollapsed || c.isSidebarOverlay} />}>
         <AppTopbar
       activeViewLabel={activeViewLabel}
       isDarkMode={c.isDarkMode}
@@ -51,6 +69,8 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
       onCreateQaReport={canCreateQaReport ? c.openCreateQaReportModal : undefined}
       onCreateTask={c.openCreateTaskModal}
     />
+      </Suspense>
+      <Suspense fallback={<WorkspaceSidebarPrototype isCollapsed={c.isSidebarCollapsed} />}>
         <AppSidebar
       activeTab={c.activeTab}
       canSignIn={c.enforcedAuthConfig !== null && c.sessionUser === null}
@@ -68,7 +88,9 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
       onRefreshWorkspace={c.loadWorkspace}
       onSignIn={c.requestSignIn}
       onSelectSeason={handleSelectSeason}
+      onSelectProject={handleSelectProject}
       onOpenProfileEditor={handleOpenProfileEditor}
+      onOpenAuditLog={() => setIsAuditLogOpen(true)}
       onToggleNotificationQueue={c.toggleNotificationQueue}
       toggleSidebar={c.toggleSidebar}
       projects={c.projectsInSelectedSeason}
@@ -80,9 +102,6 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
       taskView={c.taskView}
       toggleDarkMode={c.toggleDarkMode}
       worklogsView={c.worklogsView}
-      onSelectProject={handleSelectProject}
-      onCreateRobot={c.handleCreateRobot}
-      onEditSelectedRobot={c.handleEditSelectedRobot}
       onEnqueueNotification={c.enqueueTaskEditNotice}
       localMode={localMode}
       onResetDemo={() => {
@@ -96,12 +115,23 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
         }
        }}
     />
+      </Suspense>
         {c.isAddSeasonPopupOpen ? <AddSeasonPopup controller={c} /> : null}
         {c.robotProjectModalMode ? <RobotProjectPopup controller={c} /> : null}
         <SidebarOverlay controller={c} />
         <div className="workspace-content-clip">
+          <Suspense fallback={
+            <WorkspaceShellLoading
+              activeTab={c.activeTab}
+              taskView={c.taskView}
+              worklogsView={c.worklogsView}
+              inventoryView={c.inventoryView}
+            />
+          }>
           <WorkspaceContent
           {...c}
+          availableRobotProjects={c.projectsInSelectedSeason.filter((project) => project.projectType === "robot")}
+          onSelectProject={handleSelectProject}
           workspaceOperationScope={workspaceOperationScope}
           receiptOperationScope={receiptOperationScope}
           receiptViewScope={workspaceOperationScope}
@@ -130,8 +160,21 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           onStartInteractiveTutorial={() => void c.startInteractiveTutorial("planning")}
           onStartInteractiveTutorialChapter={(chapterId) => void c.startInteractiveTutorial(chapterId)}
           />
+          </Suspense>
         </div>
-      </Suspense>
+        {c.isLoadingData ? (
+          <WorkspaceLoadingIndicator label="Refreshing workspace data" />
+        ) : null}
+        {isAuditLogOpen ? (
+          <AuditLogModal
+            activePersonFilter={c.activePersonFilter}
+            bootstrap={c.scopedBootstrap}
+            membersById={c.membersById}
+            onClose={() => setIsAuditLogOpen(false)}
+            openEditTaskModal={c.openTimelineTaskDetailsModal}
+            subsystemsById={c.subsystemsById}
+          />
+        ) : null}
 
       <>
       {c.interactiveTutorialOverlayProps ? (

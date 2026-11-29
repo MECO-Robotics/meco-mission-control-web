@@ -16,11 +16,10 @@ export function getInteractiveTutorialStepError(
       }
       return `Select ${context.tutorialSeasonName ?? "Tutorial Season"} to complete this step.`;
     case "project-robot":
-    case "project-outreach":
       if (!context.tutorialProjectId) {
         return "Tutorial project is unavailable. End tutorial and reload the page.";
       }
-      return `Select ${context.tutorialProjectName ?? "the tutorial project"} to continue.`;
+      return `Select ${context.tutorialProjectName ?? "the tutorial project"} in Robot Configuration to continue.`;
     case "timeline-week-view":
       return "Switch the timeline interval to Week.";
     case "timeline-shift-period":

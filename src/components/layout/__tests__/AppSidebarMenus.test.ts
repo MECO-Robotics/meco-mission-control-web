@@ -38,7 +38,7 @@ it.each(["add", "settings"])("%s menu supports hover preview, pinned click, and 
     effects.length = 0;
     const result = (kind === "add"
       ? AppSidebarAddMenu({ onCreateMilestone: jest.fn(), onCreatePart: jest.fn(), onCreateQaReport: jest.fn(), onCreateTask: jest.fn() })
-      : AppSidebarSettingsMenu({ canSignIn: false, canSignOut: true, isCollapsed: false, isDarkMode: false, onRefreshWorkspace: jest.fn(), onSignIn: jest.fn(), onSignOut: jest.fn(), onToggleDarkMode: jest.fn() })) as MenuElement;
+      : AppSidebarSettingsMenu({ canSignIn: false, canSignOut: true, isCollapsed: false, isDarkMode: false, onSelectActivity: jest.fn(), onRefreshWorkspace: jest.fn(), onSignIn: jest.fn(), onSignOut: jest.fn(), onToggleDarkMode: jest.fn() })) as MenuElement;
     for (const effect of effects) { const cleanup = effect(); if (cleanup) cleanups.push(cleanup); }
     return result;
   };

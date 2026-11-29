@@ -11,7 +11,7 @@ export const NAVIGATION_SUB_ITEM_AVAILABILITY_MATRIX: Record<NavigationSubItemId
   "resources-tools": { ...project, "non-robot-project": false },
   "resources-documents": { ...seasonal }, "resources-qa-reports": seasonal,
   "resources-parts": robot, "resources-purchases": project,
-  "resources-structure": { ...project, "all-project": false },
+  "resources-structure": { ...project, "all-project": true },
   "team-people": seasonal,
   "team-teams": seasonal,
 };

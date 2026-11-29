@@ -60,17 +60,8 @@ export function resolveInteractiveTutorialSandboxSelection(
   const tutorialProjectId = tutorialProject?.id ?? null;
   const nonTutorialSeasonId =
     tutorialBootstrap.seasons.find((season) => season.id !== tutorialSeasonId)?.id ?? null;
-  const projectToForceOutreachSwitch =
-    projectsInTutorialSeason.find(
-      (project) => project.id !== tutorialProjectId && project.projectType === "robot",
-    ) ??
-    projectsInTutorialSeason.find((project) => project.id !== tutorialProjectId) ??
-    null;
-
   return {
     nonTutorialSeasonId,
-    projectToForceOutreachSwitch,
-    projectsInTutorialSeason,
     tutorialProject,
     tutorialProjectId,
     tutorialSeason,
