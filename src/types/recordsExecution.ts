@@ -108,10 +108,13 @@ export interface TaskDependencyRecord {
 export interface WorkLogRecord {
   id: string;
   taskId: string;
-  date: string;
-  hours: number;
+  date: string | null;
+  hours: number | null;
   participantIds: string[];
   notes: string;
+  recordType?: "recorded" | "source-evidence" | "reconstructed";
+  dateBasis?: "source" | "planned-start" | "planned-due" | "meeting-date" | "created-at" | "unknown";
+  sourceReference?: string;
   photoUrl?: string;
 }
 

@@ -323,7 +323,7 @@ it("derives cached task hours from logs across reload and tutorial entry", async
   const snapshot = createBootstrap();
   snapshot.tasks[0].actualHours = 999;
   const taskId = snapshot.tasks[0].id;
-  const expected = snapshot.workLogs.filter((log) => log.taskId === taskId).reduce((sum, log) => sum + log.hours, 0);
+  const expected = snapshot.workLogs.filter((log) => log.taskId === taskId && log.recordType !== "reconstructed").reduce((sum, log) => sum + (log.hours ?? 0), 0);
   data.set("meco.local-demo.v1", JSON.stringify({ schemaVersion: 4, baseline: snapshot, snapshot }));
   expect((await read()).tasks[0].actualHours).toBe(expected);
   leaveLocalWorkspace(); enterLocalDemo();

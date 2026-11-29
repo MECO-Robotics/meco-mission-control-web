@@ -74,6 +74,9 @@ export interface WorkLogPayload {
   participantIds: string[];
   notes: string;
   photoUrl: string;
+  recordType?: "recorded" | "source-evidence" | "reconstructed";
+  dateBasis?: "source" | "planned-start" | "planned-due" | "meeting-date" | "created-at" | "unknown";
+  sourceReference?: string;
 }
 
 export interface PurchaseItemPayload {

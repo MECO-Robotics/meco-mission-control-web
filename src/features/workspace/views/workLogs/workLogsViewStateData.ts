@@ -95,7 +95,7 @@ export function buildWorkLogsSummaryState({
     0,
   );
   const loggedHours = summaryWorkLogs.reduce(
-    (total, workLog) => total + Math.max(0, Number(workLog.hours) || 0),
+    (total, workLog) => total + (workLog.recordType === "reconstructed" ? 0 : Math.max(0, Number(workLog.hours) || 0)),
     0,
   );
 
@@ -133,14 +133,14 @@ export function filterAndSortWorkLogs({
     ),
   );
 
-  const compareDate = (left: string, right: string) => left.localeCompare(right);
+  const compareDate = (left: string | null, right: string | null) => (left ?? "").localeCompare(right ?? "");
   return filtered.sort((left, right) => {
     if (sortMode === "longest") {
-      return right.hours - left.hours || compareDate(right.date, left.date);
+      return (right.hours ?? -1) - (left.hours ?? -1) || compareDate(right.date, left.date);
     }
 
     if (sortMode === "shortest") {
-      return left.hours - right.hours || compareDate(right.date, left.date);
+      return (left.hours ?? Number.POSITIVE_INFINITY) - (right.hours ?? Number.POSITIVE_INFINITY) || compareDate(right.date, left.date);
     }
 
     if (sortMode === "oldest") {
@@ -175,7 +175,7 @@ function workLogMatchesSearch({
 
   return [
     workLog.notes,
-    workLog.date,
+    workLog.date ?? "",
     task?.title ?? "",
     task?.summary ?? "",
     participantNames,

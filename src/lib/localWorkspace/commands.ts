@@ -102,7 +102,7 @@ function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<string, un
     snapshot.qaRequests = activeRequest
       ? snapshot.qaRequests.filter((request) => request.id !== activeRequest.id)
       : snapshot.qaRequests;
-    const canFinalize = result === "pass" && snapshot.workLogs.some((log) => log.taskId === reportTask.id) &&
+    const canFinalize = result === "pass" && snapshot.workLogs.some((log) => log.taskId === reportTask.id && log.recordType !== "reconstructed") &&
       (!reportTask.requiresDocumentation || snapshot.artifacts.some((artifact) =>
         artifact.targetRefs.some((ref) => ref.kind === "task" && ref.id === reportTask.id))) &&
       !reportTask.isBlocked && !reportTask.isWaitingOnDependency;
@@ -354,7 +354,10 @@ function receiveLocalPurchase(snapshot: BootstrapPayload, itemId: string, body: 
 
 export function refreshLocalTaskState(snapshot: BootstrapPayload) {
   const loggedHours = new Map<string, number>();
-  for (const log of snapshot.workLogs) loggedHours.set(log.taskId, (loggedHours.get(log.taskId) ?? 0) + log.hours);
+  for (const log of snapshot.workLogs) {
+    if (log.recordType === "reconstructed" || log.hours === null) continue;
+    loggedHours.set(log.taskId, (loggedHours.get(log.taskId) ?? 0) + log.hours);
+  }
   for (const task of snapshot.tasks) {
     task.actualHours = loggedHours.get(task.id) ?? 0;
     task.isBlocked = hasLocalBlockingRisk(snapshot, task);
