@@ -1,6 +1,7 @@
 import { NAVIGATION_SUB_ITEMS } from "./constants";
 import { NAVIGATION_SUB_ITEM_AVAILABILITY_MATRIX } from "./availability";
 import type {
+  InventoryViewTab,
   NavigationSection,
   NavigationState,
   NavigationSubItemId,
@@ -112,4 +113,14 @@ export function getAvailableNavigationSubItems(
   scope: ViewAvailabilityScope,
 ) {
   return subItems.filter((subItem) => isNavigationSubItemAvailable(subItem.id, scope));
+}
+
+export function getEffectiveInventoryView(
+  view: InventoryViewTab,
+  isNonRobotProject: boolean,
+): Exclude<InventoryViewTab, "documents"> {
+  if (view === "documents" || (isNonRobotProject && (view === "parts" || view === "part-mappings"))) {
+    return "materials";
+  }
+  return view;
 }

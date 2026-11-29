@@ -1,3 +1,14 @@
+.home-dashboard-layout { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; grid-template-areas: "charts tasks"; align-items: start; gap: 1.5rem; }
+.home-dashboard-charts { grid-area: charts; display: flex; flex-direction: column; min-width: 0; gap: 1.5rem; }
+.home-your-tasks { grid-area: tasks; min-width: 0; border-left: 1px solid var(--border-base); padding-left: 1rem; }
+
+.home-dashboard-secondary-grid,
+.home-dependency-tree {
+  border-top: 1px solid var(--border-base);
+  padding-top: 1.25rem;
+  min-width: 0;
+}
+
 .overview-shell {
   display: flex;
   flex-direction: column;
@@ -122,6 +133,8 @@
 .home-record-details dd { margin: 0; color: var(--text-title); }
 
 @media (max-width: 1000px) {
+  .home-dashboard-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tasks" "charts"; }
+  .home-your-tasks { border-left: 0; padding-left: 0; border-bottom: 1px solid var(--border-base); padding-bottom: 1rem; }
   .home-dashboard-lead-grid { grid-template-columns: 1fr; gap: 1.5rem; }
   .home-status-chart { min-height: 0; }
 }

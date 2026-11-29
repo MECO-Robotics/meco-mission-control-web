@@ -1,3 +1,4 @@
+import { GRID_TEMPLATE } from "./workLogsTableLayout";
 import type { CSSProperties } from "react";
 
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -19,8 +20,6 @@ interface WorkLogsTableSectionProps {
   workLogPagination: WorkLogPaginationState;
   workLogs: WorkLogsViewState["workLogs"];
 }
-
-const GRID_TEMPLATE = "minmax(220px, 2.05fr) minmax(190px, 1.35fr) minmax(180px, 1fr) 0.45fr";
 
 function WorkLogsRow({
   membersById,
