@@ -52,7 +52,11 @@ export function ProductTimelineDependencies({ dependencies, children }: ProductT
         const rect = bar.getBoundingClientRect();
         return [{ taskId: row.dataset.taskId!, groupKey: row.dataset.groupKey!, left: rect.left - track.left, right: rect.right - track.left, top: rect.top - track.top, bottom: rect.bottom - track.top }];
       });
-      const next = buildProductTimelineDependencyPaths(dependencies, bars, track.width, track.height);
+      const collapsedBars = Array.from(wrapper.querySelectorAll<HTMLElement>(".product-timeline-summary-span[data-task-ids][data-group-key]")).flatMap((summary): ProductTimelineBarRect[] => {
+        const rect = summary.getBoundingClientRect();
+        return (summary.dataset.taskIds ?? "").split(/\s+/).filter(Boolean).map((taskId) => ({ taskId, groupKey: summary.dataset.groupKey!, collapsed: true, left: rect.left - track.left, right: rect.right - track.left, top: rect.top - track.top, bottom: rect.bottom - track.top }));
+      });
+      const next = buildProductTimelineDependencyPaths(dependencies, [...bars, ...collapsedBars], track.width, track.height);
       setPaths((previous) => previous.length === next.length && previous.every((path, index) => path.key === next[index].key && path.d === next[index].d && path.state === next[index].state && path.type === next[index].type) ? previous : next);
     };
     const schedule = () => {

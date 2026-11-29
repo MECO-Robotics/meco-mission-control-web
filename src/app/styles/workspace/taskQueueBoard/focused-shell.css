@@ -79,4 +79,5 @@
   font-weight: 800;
   line-height: 1;
   flex: 0 0 auto;
+  transform: translateY(calc(0.8rem * var(--task-queue-zoom, 1)));
 }

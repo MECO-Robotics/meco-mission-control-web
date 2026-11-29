@@ -1,0 +1,6 @@
+.audit-log-modal-card {
+  width: min(76rem, calc(100vw - 2rem));
+  max-height: 88dvh;
+  overflow: auto;
+  box-sizing: border-box;
+}

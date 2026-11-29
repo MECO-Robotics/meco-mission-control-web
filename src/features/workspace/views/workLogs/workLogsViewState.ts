@@ -202,7 +202,7 @@ export function useWorkLogsViewState({
     return [...filteredActions].sort((left, right) => (activitySortMode === "title"
       ? left.entityLabel.localeCompare(right.entityLabel)
       : left.timestamp.localeCompare(right.timestamp)) * (activitySortDirection === "asc" ? 1 : -1));
-  }, [activePersonFilter, activitySortDirection, activitySortMode, bootstrap.actions, bootstrap.workLogs, membersById, search, subsystemsById, taskById]);
+  }, [activePersonFilter, activitySortDirection, activitySortMode, bootstrap.actions, membersById, search, subsystemsById, taskById]);
 
   const workLogPagination = useWorkspacePagination<WorkLogRecord>(workLogs);
   const activityPagination = useWorkspacePagination<AuditActionRecord>(activityActions);

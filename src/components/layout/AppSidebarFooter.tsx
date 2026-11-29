@@ -1,18 +1,18 @@
 import { type MouseEvent as ReactMouseEvent, type RefObject } from "react";
-import { CalendarDays, ChevronRight, LayoutGrid } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 
 import { IconHelp } from "@/components/shared/Icons";
 import { AppSidebarNotificationButton } from "./sidebar/AppSidebarNotificationButton";
 import { AppSidebarSettingsMenu } from "./sidebar/AppSidebarSettingsMenu";
 
-interface AppSidebarProjectFooterProps {
+interface AppSidebarFooterProps {
   activeTab: import("@/lib/workspaceNavigation").ViewTab;
   canSignIn: boolean;
   canSignOut: boolean;
   isDarkMode: boolean;
   isCollapsed: boolean;
   isNotificationQueueOpen: boolean;
-  isProjectPopupOpen: boolean;
+  isSeasonPopupOpen: boolean;
   onHelpSelect: () => void;
   onNotificationQueueToggle: () => void;
   onRefreshWorkspace: () => void;
@@ -20,21 +20,23 @@ interface AppSidebarProjectFooterProps {
   onSignOut: () => void;
   onToggleDarkMode: () => void;
   notificationCount: number;
-  onProjectTriggerClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
-  projectTriggerRef: RefObject<HTMLButtonElement | null>;
-  selectedScopeLabel: string;
+  onSeasonTriggerClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  seasonTriggerRef: RefObject<HTMLButtonElement | null>;
+  selectedSeasonLabel: string;
+  selectedProjectLabel: string;
   localMode: "demo" | "tutorial" | null;
   onResetDemo: () => void;
+  onSelectActivity: () => void;
 }
 
-export function AppSidebarProjectFooter({
+export function AppSidebarFooter({
   activeTab,
   canSignIn,
   canSignOut,
   isDarkMode,
   isCollapsed,
   isNotificationQueueOpen,
-  isProjectPopupOpen,
+  isSeasonPopupOpen,
   onHelpSelect,
   onNotificationQueueToggle,
   onRefreshWorkspace,
@@ -42,12 +44,14 @@ export function AppSidebarProjectFooter({
   onSignOut,
   onToggleDarkMode,
   notificationCount,
-  onProjectTriggerClick,
-  projectTriggerRef,
-  selectedScopeLabel,
+  onSeasonTriggerClick,
+  seasonTriggerRef,
+  selectedSeasonLabel,
+  selectedProjectLabel,
   localMode,
   onResetDemo,
-}: AppSidebarProjectFooterProps) {
+  onSelectActivity,
+}: AppSidebarFooterProps) {
   const settingsMenu = (
     <AppSidebarSettingsMenu
       canSignIn={canSignIn}
@@ -58,27 +62,30 @@ export function AppSidebarProjectFooter({
       onSignIn={onSignIn}
       onSignOut={onSignOut}
       onToggleDarkMode={onToggleDarkMode}
+      onSelectActivity={onSelectActivity}
     />
   );
   const scopeTrigger = (
     <button
-      aria-expanded={isProjectPopupOpen ? "true" : "false"}
-      aria-label={`Project and season: ${selectedScopeLabel}`}
+      aria-expanded={isSeasonPopupOpen ? "true" : "false"}
+      aria-controls={isSeasonPopupOpen ? "sidebar-season-selection" : undefined}
+      aria-haspopup="dialog"
+      aria-label={`Season: ${selectedSeasonLabel}. Project: ${selectedProjectLabel}`}
       className="sidebar-scope-trigger"
-      data-active={isProjectPopupOpen ? "true" : "false"}
-      onClick={onProjectTriggerClick}
-      ref={projectTriggerRef}
-      title={`Project / Season: ${selectedScopeLabel}`}
+      data-active={isSeasonPopupOpen ? "true" : "false"}
+      data-tutorial-target="season-select"
+      onClick={onSeasonTriggerClick}
+      ref={seasonTriggerRef}
+      title={`Season: ${selectedSeasonLabel}. Project: ${selectedProjectLabel}`}
       type="button"
     >
       <span aria-hidden="true" className="sidebar-scope-trigger-icons">
         <CalendarDays size={13} strokeWidth={2} />
-        <LayoutGrid size={13} strokeWidth={2} />
       </span>
       {!isCollapsed ? (
         <span className="sidebar-scope-trigger-copy">
-          <span className="sidebar-scope-trigger-line" data-tutorial-target="project-select">
-            {selectedScopeLabel}
+          <span className="sidebar-scope-trigger-line">
+            {selectedSeasonLabel}
           </span>
         </span>
       ) : null}

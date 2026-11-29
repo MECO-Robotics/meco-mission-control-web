@@ -1,4 +1,6 @@
-import { memo, useState } from "react";
+import { memo } from "react";
+
+import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
 
 import { RobotMapView } from "@/features/workspace/views/robotMap/RobotMapView";
 import { TaskQueueView } from "@/features/workspace/views/taskQueue/TaskQueueView";
@@ -10,7 +12,7 @@ const MemoizedTimelineView = memo(TimelineView);
 
 export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
   const disablePanelAnimations = props.disablePanelAnimations ?? false;
-  const [scheduleSearchFilter, setScheduleSearchFilter] = useState("");
+  const [scheduleSearchFilter, setScheduleSearchFilter] = useRememberedViewState("schedule-search", "");
   const {
     activePersonFilter,
     bootstrap,
@@ -78,6 +80,11 @@ export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
       >
         <RobotMapView
           bootstrap={bootstrap}
+          availableRobotProjects={props.availableRobotProjects}
+          onCreateRobot={props.handleCreateRobot}
+          onEditSelectedRobot={props.handleEditSelectedRobot}
+          onSelectProject={props.onSelectProject}
+          selectedProjectId={props.selectedProjectId}
           openCreateMechanismModal={openCreateMechanismModal}
           openCreatePartInstanceModal={openCreatePartInstanceModal}
           openCreateSubsystemModal={openCreateSubsystemModal}

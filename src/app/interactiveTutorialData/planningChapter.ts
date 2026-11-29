@@ -6,15 +6,15 @@ import type {
 const planningSteps = [
   {
     id: "season",
-    title: "Select the fake tutorial season",
-    instruction: "Open the project / season selector, choose Season, then select Tutorial Season.",
-    selector: '.sidebar-scope-trigger',
+    title: "Select Tutorial Season",
+    instruction: "Open the season selector and choose Tutorial Season.",
+    selector: 'button[data-tutorial-target="season-select"]',
   },
   {
     id: "project-robot",
-    title: "Select the tutorial robot project",
-    instruction: "Open the project / season selector, choose Project, then select Tutorial Robot 2026.",
-    selector: '.sidebar-scope-trigger',
+    title: "Select the tutorial robot",
+    instruction: "In Robot Configuration, select Tutorial Robot 2026.",
+    selector: '[data-tutorial-target="robot-select"]',
   },
   {
     id: "task-timeline",
@@ -91,7 +91,7 @@ const planningSteps = [
   {
     id: "reports-worklogs",
     title: "Open Work logs",
-    instruction: "Choose Activity in the sidebar, then Work logs.",
+    instruction: "Choose Work logs in the sidebar.",
     selector: '[data-tutorial-target="activity-trigger"]',
   },
   {
@@ -105,7 +105,7 @@ const planningSteps = [
 export const planningChapter = {
   id: "planning",
   title: "Chapter 1: Tasks and Timeline",
-  summary: "Fake season scope, task workflow, milestones, and work logs.",
+  summary: "Tutorial season selection, task workflow, milestones, and work logs.",
   preferredProjectType: "robot",
   steps: planningSteps,
 } satisfies InteractiveTutorialChapter;

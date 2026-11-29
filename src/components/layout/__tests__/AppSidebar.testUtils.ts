@@ -19,7 +19,7 @@ export function renderSidebar(
   activeTab: ViewTab = "worklogs",
   options?: {
     canSignIn?: boolean;
-    inventoryView?: "materials" | "parts" | "part-mappings" | "purchases";
+    inventoryView?: "materials" | "tools" | "parts" | "part-mappings" | "purchases";
     isCollapsed?: boolean;
     isNotificationQueueOpen?: boolean;
     notificationCount?: number;
@@ -29,7 +29,7 @@ export function renderSidebar(
     seasons?: SeasonRecord[];
     sessionUser?: SessionUser | null;
     taskView?: "timeline" | "robot-map" | "kanban";
-    worklogsView?: "logs" | "activity" | "qa" | "results";
+    worklogsView?: "logs" | "activity" | "reports";
   },
 ) {
   const sidebarProps: React.ComponentProps<typeof AppSidebar> = {
@@ -45,14 +45,13 @@ export function renderSidebar(
       onCreateMilestone: jest.fn(),
       onCreatePart: jest.fn(),
       onCreateQaReport: jest.fn(),
-      onCreateRobot: jest.fn(),
       onCreateTask: jest.fn(),
-      onEditSelectedRobot: jest.fn(),
       onEnqueueNotification: jest.fn(),
       onRefreshWorkspace: jest.fn(),
       onSignIn: jest.fn(),
       onSelectSeason: jest.fn(),
       onSelectProject: jest.fn(),
+      onOpenAuditLog: jest.fn(),
       onSelectTarget: jest.fn(),
       onOpenProfileEditor: jest.fn(),
       onToggleNotificationQueue: jest.fn(),

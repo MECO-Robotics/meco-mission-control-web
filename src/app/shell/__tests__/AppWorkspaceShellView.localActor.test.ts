@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { prerenderToNodeStream } from "react-dom/static";
 
 import { AppWorkspaceShellView } from "../AppWorkspaceShellView";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
@@ -27,6 +27,8 @@ jest.mock("../workspaceShell", () => {
   return {
     AppSidebar: () => null,
     AppTopbar: () => null,
+    WorkspaceTopbarPrototype: () => null,
+    WorkspaceSidebarPrototype: () => null,
     SidebarOverlay: () => null,
     WorkspaceModalHost: () => null,
     WorkspaceShellLoading: () => null,
@@ -35,16 +37,6 @@ jest.mock("../workspaceShell", () => {
 });
 
 jest.mock("@/features/workspace/WorkspaceStatusToast", () => ({ WorkspaceToastStack: () => null }));
-jest.mock("@/features/workspace/components/overview/WorkspaceOverviewSections", () => ({ WorkspaceHomeSection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceRisksSection", () => ({ WorkspaceRisksSection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceDocumentsSection", () => ({ WorkspaceDocumentsSection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceTaskSection", () => ({ WorkspaceTaskSection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceInventorySection", () => ({ WorkspaceInventorySection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceCadSection", () => ({ WorkspaceCadSection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceSubsystemsSection", () => ({ WorkspaceSubsystemsSection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceRosterSection", () => ({ WorkspaceRosterSection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceTeamsSection", () => ({ WorkspaceTeamsSection: () => null }));
-jest.mock("@/features/workspace/components/sections/WorkspaceHelpSection", () => ({ WorkspaceHelpSection: () => null }));
 
 jest.mock("@/features/workspace/views/workLogs/FindingRetestAction", () => ({
   FindingRetestAction: (props: { canReview: boolean; localActorMemberId?: string | null }) => {
@@ -53,7 +45,7 @@ jest.mock("@/features/workspace/views/workLogs/FindingRetestAction", () => ({
   },
 }));
 
-function renderForAccount(email: string, role: "mentor" | "student", signedInMemberId: string | null) {
+async function renderForAccount(email: string, role: "mentor" | "student", signedInMemberId: string | null) {
   const mentorA = { id: "mentor-a", name: "Mentor A", email: "mentor-a@meco.test", role: "mentor" as const, elevated: true, seasonId: "season-2026" };
   const mentorB = { id: "mentor-b", name: "Mentor B", email: "mentor-b@meco.test", role: "mentor" as const, elevated: true, seasonId: "season-2026" };
   const report: BootstrapPayload["reports"][number] = {
@@ -69,6 +61,7 @@ function renderForAccount(email: string, role: "mentor" | "student", signedInMem
   const model = {
     bootstrap,
     scopedBootstrap: bootstrap,
+    projectsInSelectedSeason: bootstrap.projects,
     sessionUser: { accountId: `account:${email}`, email, role },
     signedInMember: signedInMemberId ? bootstrap.members.find((member) => member.id === signedInMemberId) : null,
     isPublicDemoSession: false,
@@ -93,23 +86,24 @@ function renderForAccount(email: string, role: "mentor" | "student", signedInMem
     dataMessage: null,
     taskEditNotices: [],
     taskView: "queue",
-    worklogsView: "qa",
+    worklogsView: "reports",
   };
   const controller = { model } as never;
-  return renderToStaticMarkup(React.createElement(AppWorkspaceShellView, { controller }));
+  const { prelude } = await prerenderToNodeStream(React.createElement(AppWorkspaceShellView, { controller }));
+  prelude.resume();
 }
 
 describe("AppWorkspaceShellView retest actor caller chain", () => {
   beforeEach(() => mockRetestActors.splice(0));
 
-  it("passes the signed-in linked second mentor through the shell and worklogs section despite the first-person filter", () => {
-    renderForAccount("mentor-b@meco.test", "mentor", "mentor-b");
+  it("passes the signed-in linked second mentor through the shell and worklogs section despite the first-person filter", async () => {
+    await renderForAccount("mentor-b@meco.test", "mentor", "mentor-b");
 
     expect(mockRetestActors).toEqual([{ canReview: true, localActorMemberId: "mentor-b" }]);
   });
 
-  it("does not substitute the first mentor for an unlinked account", () => {
-    renderForAccount("outsider@meco.test", "mentor", null);
+  it("does not substitute the first mentor for an unlinked account", async () => {
+    await renderForAccount("outsider@meco.test", "mentor", null);
 
     expect(mockRetestActors).toEqual([{ canReview: false, localActorMemberId: null }]);
   });

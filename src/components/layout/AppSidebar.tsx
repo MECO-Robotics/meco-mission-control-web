@@ -1,4 +1,4 @@
-import { useState, type MouseEvent as ReactMouseEvent } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 
 import {
   type InventoryViewTab,
@@ -12,17 +12,12 @@ import type { SessionUser } from "@/lib/auth/types";
 import type { ProjectRecord, SeasonRecord } from "@/types/recordsOrganization";
 import type { WorkspaceEditToastNotice } from "@/features/workspace/workspaceEditToastNotice";
 
-import {
-  ADD_ROBOT_PROJECT_VALUE,
-  AppSidebarPopups,
-  CREATE_SEASON_OPTION_VALUE,
-} from "./AppSidebarPopups";
-import { AppSidebarProjectFooter } from "./AppSidebarProjectFooter";
+import { AppSidebarPopups } from "./AppSidebarPopups";
+import { AppSidebarFooter } from "./AppSidebarFooter";
 import { AppSidebarQuickActions } from "./AppSidebarQuickActions";
 import { AppSidebarSections } from "./AppSidebarSections";
 import { useSidebarScrollHints } from "./sidebar/useSidebarScrollHints";
 import { useAppSidebarNavigationModels } from "./sidebar/useAppSidebarNavigationModels";
-import type { AppSidebarScopePanel } from "./AppSidebarScopeMenuPopup";
 import { useAppSidebarPopupState } from "./useAppSidebarPopupState";
 
 interface AppSidebarProps {
@@ -42,7 +37,9 @@ interface AppSidebarProps {
   onRefreshWorkspace: () => void;
   onSignIn: () => void;
   onSelectSeason: (seasonId: string | null) => void;
+  onSelectProject: (projectId: string | null) => void;
   onOpenProfileEditor: () => void;
+  onOpenAuditLog: () => void;
   onToggleNotificationQueue: () => void;
   toggleSidebar: () => void;
   projects: ProjectRecord[];
@@ -54,9 +51,6 @@ interface AppSidebarProps {
   taskView: TaskViewTab;
   toggleDarkMode: () => void;
   worklogsView: WorklogsViewTab;
-  onSelectProject: (projectId: string | null) => void;
-  onCreateRobot: () => void;
-  onEditSelectedRobot: () => void;
   onEnqueueNotification: (notice: WorkspaceEditToastNotice) => void;
   localMode?: "demo" | "tutorial" | null;
   onResetDemo?: () => void;
@@ -79,7 +73,9 @@ export function AppSidebar({
   onRefreshWorkspace,
   onSignIn,
   onSelectSeason,
+  onSelectProject,
   onOpenProfileEditor,
+  onOpenAuditLog,
   onToggleNotificationQueue,
   toggleSidebar,
   projects,
@@ -91,9 +87,6 @@ export function AppSidebar({
   taskView,
   toggleDarkMode,
   worklogsView,
-  onSelectProject,
-  onCreateRobot,
-  onEditSelectedRobot,
   onEnqueueNotification,
   localMode,
   onResetDemo,
@@ -105,12 +98,7 @@ export function AppSidebar({
     hasSeasons: seasons.length > 0,
     selectedProjectType: selectedProject?.projectType ?? null,
   });
-  const canEditSelectedRobot = selectedProject?.projectType === "robot";
-  const selectedProjectLabel = selectedProject?.name ?? "All projects";
-  const selectedScopeLabel = selectedSeason
-    ? `${selectedSeason.name} - ${selectedProjectLabel}`
-    : selectedProjectLabel;
-  const [activeScopePanel, setActiveScopePanel] = useState<AppSidebarScopePanel | null>(null);
+  const selectedSeasonLabel = selectedSeason?.name ?? "All seasons";
 
   const {
     activeSubItemId,
@@ -124,19 +112,16 @@ export function AppSidebar({
   });
 
   const {
-    isProjectPopupOpen,
-    projectPopupRef,
-    projectPopupLeft,
-    projectPopupTop,
-    projectTriggerRef,
-    setIsProjectPopupOpen,
-    setProjectPopupLeft,
-    setProjectPopupTop,
+    isSeasonPopupOpen,
+    seasonPopupRef,
+    seasonPopupLeft,
+    seasonPopupTop,
+    seasonTriggerRef,
+    setIsSeasonPopupOpen,
+    setSeasonPopupLeft,
+    setSeasonPopupTop,
     sidebarShellRef,
-    scopePanels,
-  } = useAppSidebarPopupState({
-    projectPopupLayoutKey: activeScopePanel,
-  });
+  } = useAppSidebarPopupState();
   const {
     hasBottomHint,
     hasTopHint,
@@ -153,47 +138,26 @@ export function AppSidebar({
     tone: "error",
   });
 
-  const handleProjectTriggerClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
+  const handleSeasonTriggerClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
     const targetRect = event.currentTarget.getBoundingClientRect();
-    setProjectPopupTop(targetRect.top);
-    setProjectPopupLeft(targetRect.right + 6);
+    setSeasonPopupTop(targetRect.top);
+    setSeasonPopupLeft(targetRect.right + 6);
 
-    setActiveScopePanel(null);
-    setIsProjectPopupOpen((current) => !current);
+    setIsSeasonPopupOpen((current) => !current);
   };
 
-  const handleProjectOptionSelect = (value: string) => {
-    if (value === ADD_ROBOT_PROJECT_VALUE) {
-      onCreateRobot();
-    } else {
-      onSelectProject(value || null);
-    }
-
-    setIsProjectPopupOpen(false);
-    setActiveScopePanel(null);
-  };
-
-  const handleSeasonOptionSelect = (value: string) => {
-    if (value === CREATE_SEASON_OPTION_VALUE) {
-      onCreateSeason();
-      setIsProjectPopupOpen(false);
-      setActiveScopePanel(null);
-      return;
-    }
-
-    onSelectSeason(value || null);
-    setIsProjectPopupOpen(false);
-    setActiveScopePanel(null);
+  const handleSeasonSelect = (seasonId: string | null) => {
+    onSelectSeason(seasonId);
+    setIsSeasonPopupOpen(false);
+    seasonTriggerRef.current?.focus();
   };
 
   const handleHelpSelect = () => {
-    setIsProjectPopupOpen(false);
-    setActiveScopePanel(null);
+    setIsSeasonPopupOpen(false);
     onSelectTarget({ tab: "help" }, { keepSidebarOpen: true });
   };
   const handleSidebarFoldClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    setIsProjectPopupOpen(false);
-    setActiveScopePanel(null);
+    setIsSeasonPopupOpen(false);
     toggleSidebar();
     event.currentTarget.blur();
   };
@@ -229,49 +193,51 @@ export function AppSidebar({
           onSubItemSelect={handleSubItemSelect}
           onDisabledSubItemSelect={handleDisabledSubItemSelect}
           sectionModels={sectionModels}
-          activeTaskView={taskView}
-          activeWorklogsView={worklogsView}
         />
 
-        <AppSidebarProjectFooter
+        <AppSidebarFooter
           activeTab={activeTab}
           canSignIn={canSignIn}
           canSignOut={sessionUser !== null}
           isDarkMode={isDarkMode}
           isCollapsed={isCollapsed}
           isNotificationQueueOpen={isNotificationQueueOpen}
-          isProjectPopupOpen={isProjectPopupOpen}
+          isSeasonPopupOpen={isSeasonPopupOpen}
           onHelpSelect={handleHelpSelect}
-          onProjectTriggerClick={handleProjectTriggerClick}
+          onSeasonTriggerClick={handleSeasonTriggerClick}
           onRefreshWorkspace={onRefreshWorkspace}
           onSignIn={onSignIn}
           onSignOut={handleSignOut}
           onToggleDarkMode={toggleDarkMode}
           onNotificationQueueToggle={onToggleNotificationQueue}
+          onSelectActivity={onOpenAuditLog}
           notificationCount={notificationCount}
-          projectTriggerRef={projectTriggerRef}
-          selectedScopeLabel={selectedScopeLabel}
+          seasonTriggerRef={seasonTriggerRef}
+          selectedSeasonLabel={selectedSeasonLabel}
+          selectedProjectLabel={selectedProject?.name ?? "All projects"}
           localMode={localMode ?? null}
           onResetDemo={onResetDemo ?? (() => undefined)}
         />
       </nav>
       <AppSidebarPopups
-        activeScopePanel={activeScopePanel}
-        isProjectPopupOpen={isProjectPopupOpen}
-        isScopePopupOpen={isProjectPopupOpen}
-        canEditSelectedRobot={canEditSelectedRobot}
-        onEditSelectedRobot={onEditSelectedRobot}
-        onSelectProjectOption={handleProjectOptionSelect}
-        onSelectSeasonOption={handleSeasonOptionSelect}
-        projectPopupRef={projectPopupRef}
-        projectPopupLeft={projectPopupLeft}
-        projectPopupTop={projectPopupTop}
+        isOpen={isSeasonPopupOpen}
+        onSelectSeason={handleSeasonSelect}
+        onSelectProject={(projectId) => {
+          onSelectProject(projectId);
+          setIsSeasonPopupOpen(false);
+          seasonTriggerRef.current?.focus();
+        }}
         projects={projects}
-        seasons={seasons}
         selectedProjectId={selectedProjectId}
+        onCreateSeason={() => {
+          setIsSeasonPopupOpen(false);
+          onCreateSeason();
+        }}
+        popupRef={seasonPopupRef}
+        popupLeft={seasonPopupLeft}
+        popupTop={seasonPopupTop}
+        seasons={seasons}
         selectedSeasonId={selectedSeasonId}
-        setActiveScopePanel={setActiveScopePanel}
-        scopePanels={scopePanels}
       />
     </div>
   );

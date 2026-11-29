@@ -67,7 +67,10 @@ before using it. A CSS fallback must not silently establish a competing theme.
 | `--status-warning-bg` / `--status-warning-text` | `#fef3c7` / `#92400e` | `#451a03` / `#fbbf24` | Warning states |
 | `--status-danger-bg` / `--status-danger-text` | `#fee2e2` / `#991b1b` | `#450a0a` / `#f87171` | Danger states |
 | `--status-neutral-bg` / `--status-neutral-text` | `#f1f5f9` / `#475569` | `#1e293b` / `#94a3b8` | Neutral states |
-| `--cad-viewer-background` / `--cad-viewer-text` | `#17202c` / `#edf3fa` | `#17202c` / `#edf3fa` | CAD model canvas with fixed dark contrast |
+| `--cad-viewer-background` / `--cad-viewer-text` | `#f1f5f9` / `#1e293b` | `#17202c` / `#edf3fa` | CAD model canvas |
+| `--cad-view-cube-home-background` | `#ffffff` | `#141f2f` | CAD orientation reset button |
+| `--cad-view-cube-front` / `--cad-view-cube-back` | `#ffffff` / `#e2e8f0` | `#34445a` / `#202d40` | CAD orientation cube faces |
+| `--cad-view-cube-hover` / `--cad-view-cube-border` / `--cad-view-cube-text` | `#cbd5e1` / `#94a3b8` / `#334155` | `#607a9b` / `#71829a` / `#e8eff9` | CAD orientation cube feedback and labels |
 | `--calendar-event-milestone` | `#16478e` | `#16478e` | Calendar milestone event with white text |
 | `--calendar-event-task-due` | `#4f46e5` | `#4f46e5` | Calendar task deadline with white text |
 | `--calendar-event-qa-due` | `#92400e` | `#92400e` | Calendar QA deadline with white text |

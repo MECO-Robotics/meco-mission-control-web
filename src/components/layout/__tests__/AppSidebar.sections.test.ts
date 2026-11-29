@@ -10,7 +10,7 @@ describe("flat sidebar navigation", () => {
     expect(markup).toContain("sidebar-section-heading");
     expect(markup).toContain("sidebar-nav-item-icon");
     expect(markup).not.toContain("sidebar-section-chevron");
-    for (const label of ["Kanban", "Schedule", "Robot", "Parts", "People", "Teams"]) expect(markup).toContain(`>${label}</span>`);
+    for (const label of ["Kanban", "Schedule", "Robot", "Parts", "People", "Teams", "Results"]) expect(markup).toContain(`>${label}</span>`);
     expect(markup.indexOf('aria-label="Team"')).toBeLessThan(markup.indexOf('aria-label="Resources"'));
     expect(markup).toContain(">Risks</span>");
     expect(markup).not.toContain("workspace-primary-navigation");
@@ -22,6 +22,13 @@ describe("flat sidebar navigation", () => {
     expect(schedule).not.toContain('aria-label="Calendar"');
     expect(schedule).not.toContain('aria-label="Agenda"');
   });
+  it("shows Results as one direct destination without QA or milestone subviews", () => {
+    const markup = renderSidebar([], "worklogs", { worklogsView: "reports" });
+    expect(markup).toContain('aria-label="Results"');
+    expect(markup).not.toContain("QA results");
+    expect(markup).not.toContain("Milestone results");
+    expect(markup).not.toContain("QA and report views");
+  });
   it("keeps destinations directly accessible when folded", () => {
     const markup = renderSidebar([], "tasks", { isCollapsed: true });
     expect(markup).not.toContain("sidebar-subtab-list");
@@ -30,21 +37,11 @@ describe("flat sidebar navigation", () => {
     expect(markup).toContain('aria-label="Parts"');
     expect(markup).not.toContain("sidebar-section-heading");
   });
-  it("opens nested view selectors on hover or keyboard focus when folded", () => {
-    const markup = renderSidebar([], "worklogs", { isCollapsed: true, worklogsView: "activity" });
+  it("keeps Work logs directly accessible when folded", () => {
+    const markup = renderSidebar([], "worklogs", { isCollapsed: true, worklogsView: "logs" });
 
-    expect(markup).toContain('aria-label="Activity views" class="sidebar-nested-nav sidebar-nested-nav-compact"');
-    expect(markup).toContain('<p class="sidebar-nested-nav-title">Activity</p>');
-    expect(markup).toContain('aria-label="Work logs"');
-    expect(markup).toContain('aria-label="Changes"');
-    expect(markup).not.toMatch(/<button[^>]*>Activity<\/button>/);
-    expect(markup).toMatch(/<div class="sidebar-nav-group" data-has-compact-subitems="true">[\s\S]*?data-tutorial-target="sidebar-view-work-activity"/);
-    expect(markup).toMatch(/<div class="sidebar-nav-group"><button(?=[^>]*data-tutorial-target="sidebar-view-resources-materials")/);
-
-    const sidebarCss = readFileSync("src/app/styles/shell/sidebar/sidebar-navigation.css", "utf8");
-    expect(sidebarCss).toContain('.sidebar-nav-group[data-has-compact-subitems="true"]:hover .sidebar-nested-nav-compact');
-    expect(sidebarCss).toContain('.sidebar-nav-group[data-has-compact-subitems="true"]:focus-within .sidebar-nested-nav-compact');
-    expect(sidebarCss).toMatch(/\.sidebar-nested-nav-title\s*\{[^}]*font-size:\s*0\.7rem;[^}]*pointer-events:\s*none;/);
+    expect(markup).toMatch(/<button(?=[^>]*aria-label="Work logs")(?=[^>]*aria-current="page")[^>]*>/);
+    expect(markup).not.toContain('aria-label="Activity views"');
   });
   it("keeps unavailable Resources subitems visible and openable", () => {
     const markup = renderSidebar([], "inventory");
@@ -64,21 +61,11 @@ describe("flat sidebar navigation", () => {
     expect(markup).not.toContain(">Structure</span>");
   });
 
-  it("greys out Robot until a robot project is selected", () => {
-    const markup = renderSidebar([], "tasks");
-    expect(markup).toMatch(/<button(?=[^>]*data-tutorial-target="sidebar-view-resources-structure")(?=[^>]*data-robot-disabled="true")(?=[^>]*aria-disabled="true")[^>]*>/);
-    const sidebarCss = readFileSync("src/app/styles/shell/sidebar/sidebar-navigation.css", "utf8");
-    expect(sidebarCss).toMatch(/\.sidebar-nav-item\[data-robot-disabled="true"\]\s*\{[^}]*opacity:\s*0\.48;[^}]*cursor:\s*not-allowed;/);
-  });
-
-  it("uses theme-aware colors for nested navigation and its keyboard focus ring", () => {
-    const sidebarCss = readFileSync("src/app/styles/shell/sidebar/sidebar-navigation.css", "utf8");
-    expect(sidebarCss).toContain("border-left: 1px solid var(--border-base)");
-    expect(sidebarCss).toContain("color: var(--text-copy)");
-    expect(sidebarCss).toContain("background: var(--meco-soft-blue)");
-    expect(sidebarCss).toContain("color: var(--text-title)");
-    expect(sidebarCss).toContain("outline: 2px solid var(--status-info-text)");
-    expect(sidebarCss).not.toMatch(/var\(--(?:border-subtle|text-secondary|sidebar-active-bg|text-primary|focus-ring),/);
+  it("opens Robot from all-project scope", () => {
+    const markup = renderSidebar([], "tasks", {
+      projects: [{ id: "robot", name: "Robot", projectType: "robot", seasonId: "season-1", description: "", status: "active" }],
+    });
+    expect(markup).toMatch(/<button(?=[^>]*data-tutorial-target="sidebar-view-resources-structure")(?=[^>]*data-enabled="true")(?![^>]*aria-disabled)[^>]*>/);
   });
 
   it("keeps shell collapse immediate and disables remaining chrome transitions for reduced motion", () => {
