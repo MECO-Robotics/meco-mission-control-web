@@ -7,7 +7,7 @@ export function ResultsReportListPrototype() {
   return (
     <PrototypeSurface className="worklogs-prototype worklogs-prototype-reports">
       <div className="report-list-prototype">
-        {Array.from({ length: 5 }, (_, index) => (
+        {Array.from({ length: 13 }, (_, index) => (
           <article className="report-prototype-entry" key={index}>
             <span className={`report-prototype-mark mark-${index % 3}`} />
             <div>

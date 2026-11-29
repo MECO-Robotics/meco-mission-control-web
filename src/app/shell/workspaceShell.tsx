@@ -1,6 +1,4 @@
 import { lazy } from "react";
-import { WorkspaceViewPrototype } from "@/features/workspace/components/WorkspaceViewPrototype";
-import type { WorkspaceViewSelection } from "@/features/workspace/components/workspaceViewRoutes";
 
 export const AppTopbar = lazy(() =>
   import("@/components/layout/AppTopbar").then((module) => ({
@@ -80,13 +78,5 @@ export function WorkspaceLoadingIndicator({ label }: { label: string }) {
       <span className="workspace-refresh-spinner" aria-hidden="true" />
       <span>{label}</span>
     </div>
-  );
-}
-
-export function WorkspaceShellLoading(selection: WorkspaceViewSelection) {
-  return (
-    <section className="workspace-shell-loading">
-      <WorkspaceViewPrototype {...selection} />
-    </section>
   );
 }

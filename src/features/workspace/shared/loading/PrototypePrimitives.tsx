@@ -64,7 +64,7 @@ export function PrototypeTable({
           <PrototypeLines count={1} key={index} />
         ))}
       </div>
-      {Array.from({ length: 6 }, (_, index) => (
+      {Array.from({ length: 16 }, (_, index) => (
         <div className="ops-table ops-row resource-table-prototype-row" key={index}>
           {cells.map((cell, column) => (
             <div

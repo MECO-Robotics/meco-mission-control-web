@@ -1,6 +1,5 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { WorkspaceShellLoading } from "@/app/shell/workspaceShell";
 import { WorkspaceViewPrototype } from "../WorkspaceViewPrototype";
 import type { WorkspaceViewSelection } from "../workspaceViewRoutes";
 
@@ -30,11 +29,9 @@ it.each([
   (selection, prototypeClass) => {
     const props = { ...defaults, ...selection };
     const prototype = renderToStaticMarkup(createElement(WorkspaceViewPrototype, props));
-    const shell = renderToStaticMarkup(createElement(WorkspaceShellLoading, props));
 
     expect(prototype).toContain(prototypeClass + '"');
     expect(prototype.match(/role="status"/g)).toHaveLength(1);
     expect(prototype.match(/class="view-prototype-surface /g)).toHaveLength(1);
-    expect(shell).toContain(prototype);
   },
 );
