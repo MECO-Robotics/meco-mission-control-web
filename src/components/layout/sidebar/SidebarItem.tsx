@@ -1,7 +1,16 @@
 import { useState } from "react";
-import { icons } from "lucide-react";
+import {
+  Activity, Bot, Boxes, ChartGantt, ClipboardCheck, FileText, LayoutDashboard,
+  ListTodo, Network, Package, ShieldAlert, ShoppingCart, Users, Wrench,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { NavigationSubItem } from "@/lib/workspaceNavigation";
+
+const sidebarIcons: Partial<Record<string, LucideIcon>> = {
+  Activity, Bot, Boxes, ChartGantt, ClipboardCheck, FileText, LayoutDashboard,
+  ListTodo, Network, Package, ShieldAlert, ShoppingCart, Users, Wrench,
+};
 
 export interface SidebarItemConfig extends NavigationSubItem {
   isEnabled: boolean;
@@ -19,7 +28,7 @@ interface SidebarItemProps {
 
 export function SidebarItem({ config, isActive, activeViewId, isCollapsed, onSelect, onDisabledSelect }: SidebarItemProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const Icon = icons[config.icon as keyof typeof icons];
+  const Icon = sidebarIcons[config.icon];
 
   return (
     <button
