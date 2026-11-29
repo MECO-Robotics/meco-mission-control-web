@@ -61,8 +61,8 @@ export function TaskQueueBoardSection({
   const isFocused = focusedBoardState !== null;
   const boardStyle = {
     "--task-queue-zoom": taskQueueZoom,
-    "--task-queue-board-column-width": `calc(15.5rem * ${taskQueueZoom})`,
-    "--task-queue-board-focused-card-width": `calc(16rem * ${taskQueueZoom})`,
+    "--task-queue-board-column-width": `calc(13.5rem * ${taskQueueZoom})`,
+    "--task-queue-board-focused-card-width": `calc(13.5rem * ${taskQueueZoom})`,
   } as CSSProperties;
 
   useTaskQueueBoardZoomInput(taskQueueBoardShellRef, zoomBoard);

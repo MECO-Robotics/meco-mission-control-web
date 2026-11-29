@@ -10,7 +10,7 @@ import { createTask, createTaskQueueBootstrap as createBootstrap } from "./taskQ
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 
 describe("Task Queue board", () => {
-  it("renders every project beyond the former batch limit and groups blocked tasks", () => {
+  it("shows every project, caps lane previews, and groups blocked tasks", () => {
     const bootstrap = createBootstrap();
     bootstrap.tasks = bootstrap.tasks.map((task) =>
       task.status === "complete" ? { ...task, status: "not-started" } : task,
@@ -51,7 +51,7 @@ describe("Task Queue board", () => {
     expect(markup).toContain("timeline-task-status-logo-signal-blocked");
     expect(markup).toContain("timeline-task-status-logo-signal-waiting-on-dependency");
     expect(markup.match(/class="task-queue-board-state-label"/g)).toHaveLength(7);
-    expect(markup).toContain('aria-expanded="true" class="kanban-project-toggle"');
+    expect(markup).toContain('aria-pressed="false" class="kanban-project-toggle"');
     expect(markup).toContain('>Robot</span></button></h3>');
     expect(markup).not.toContain("table-pagination");
     expect(markup).not.toContain("Unknown project");
@@ -69,7 +69,7 @@ describe("Task Queue board", () => {
     expect(markup.match(/data-board-state="blocked"/g)).toHaveLength(1);
     expect(markup).toContain('data-board-state="waiting-on-dependency"');
     expect(markup.match(/data-board-state="waiting-on-dependency"/g)).toHaveLength(1);
-    expect(markup.match(/data-board-state=/g)).toHaveLength(18);
+    expect(markup.match(/data-board-state=/g)).toHaveLength(16);
     expect(markup).toContain('data-board-state="unrecorded"');
     expect(markup).toContain("Task 16");
     expect(markup).toContain("Task 17");
@@ -226,8 +226,9 @@ describe("Task Queue board", () => {
     expect(markup).toContain("Arm");
     expect(markup).not.toContain("Design");
     expect(markup.match(/data-kanban-item-id="task-1"/g) ?? markup.match(/title="Task 1"/g)).toHaveLength(2);
-    expect(markup).toContain('task-queue-board-column-count kanban-swimlane-cell-count">1</span>');
-    expect(markup).toContain('task-queue-board-column-count kanban-swimlane-cell-count">2</span>');
+    const countClass = focusedState ? "kanban-swimlane-count" : "kanban-swimlane-cell-count";
+    expect(markup).toContain(`${countClass}">1</span>`);
+    expect(markup).toContain(`${countClass}">2</span>`);
     expect(markup).toContain(focusedState ? 'task-queue-board-focused-count">2</span>' : 'task-queue-board-column-count">2</span>');
   });
 

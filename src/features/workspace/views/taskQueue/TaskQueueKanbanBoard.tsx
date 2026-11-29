@@ -270,12 +270,17 @@ export function TaskQueueKanbanBoard({
             {swimlanes.length > 0 ? (
               swimlanes.map((project) => (
                 <KanbanProjectGroup key={project.id} label={project.projectName} accentColor={getProjectIconColor(cardProps.projectsById[project.id] ?? null)}>
-                  {project.lanes.map((lane) => (
+                  {(isCompact) => project.lanes.map((lane) => (
                     <KanbanSwimlane
-                      header={<TaskQueueSwimlaneLabel {...lane.label} />}
+                      header={
+                        <>
+                          <span className="kanban-swimlane-count">{lane.tasks.length}</span>
+                          <TaskQueueSwimlaneLabel {...lane.label} />
+                        </>
+                      }
+                      isCompact={isCompact}
                       key={lane.id}
                     >
-                      <span className="task-queue-board-column-count kanban-swimlane-cell-count">{lane.tasks.length}</span>
                       <div className="task-queue-board-focused-lane-grid">
                         {lane.tasks.slice(0, TASK_QUEUE_TASKS_PREVIEW_LIMIT).map((task) => (
                           <TaskQueueCard {...cardProps} key={task.id} task={task} />

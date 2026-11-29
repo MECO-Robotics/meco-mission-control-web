@@ -27,8 +27,8 @@
 }
 
 .task-queue-board .task-queue-board-column {
-  flex: 0 0 var(--task-queue-board-column-width, 15.5rem);
-  width: var(--task-queue-board-column-width, 15.5rem);
+  flex: 0 0 var(--task-queue-board-column-width, 13.5rem);
+  width: var(--task-queue-board-column-width, 13.5rem);
 }
 
 .workspace-kanban-scroll-view .task-queue-board {
@@ -77,9 +77,29 @@
 }
 
 .kanban-swimlane-cell-count {
+  position: absolute;
+  top: calc(-1.45rem * var(--task-queue-zoom, 1));
+  right: 0.7rem;
+  color: var(--text-muted);
+  font-size: calc(0.68rem * var(--task-queue-zoom, 1));
+  font-variant-numeric: tabular-nums;
+  z-index: 1;
+}
+
+.kanban-swimlane-count {
   display: flex;
-  width: fit-content;
-  margin-left: auto;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  height: 1.1rem;
+  margin-right: 0.15rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+  font-size: 0.68rem;
+  line-height: 1;
 }
 
 .kanban-swimlane-statuses {
@@ -102,8 +122,8 @@
   inset: 0;
   pointer-events: none;
   background-image: linear-gradient(to right, var(--border-grid) 1px, transparent 1px);
-  background-size: calc(var(--task-queue-board-mobile-column-width, var(--task-queue-board-column-width, 15.5rem)) + 0.7rem * var(--task-queue-zoom, 1)) 100%;
-  background-position: calc(var(--task-queue-board-mobile-column-width, var(--task-queue-board-column-width, 15.5rem)) + 0.35rem * var(--task-queue-zoom, 1)) 0;
+  background-size: calc(var(--task-queue-board-mobile-column-width, var(--task-queue-board-column-width, 13.5rem)) + 0.7rem * var(--task-queue-zoom, 1)) 100%;
+  background-position: calc(var(--task-queue-board-mobile-column-width, var(--task-queue-board-column-width, 13.5rem)) + 0.35rem * var(--task-queue-zoom, 1)) 0;
 }
 
 .has-swimlanes .kanban-swimlane-statuses::after {
@@ -112,6 +132,8 @@
 
 .workspace-kanban-scroll-view .task-queue-board.has-swimlanes .task-queue-board-column {
   grid-template-rows: auto;
+  position: relative;
+  overflow: visible;
   background: transparent;
   border-radius: 0;
   box-shadow: none;

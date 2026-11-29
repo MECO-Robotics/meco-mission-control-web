@@ -117,8 +117,9 @@ export function KanbanColumns<TState extends string, TItem>({
         >
           {column.header}
           <span className={columnCountClassName}>{column.count}</span>
-        </div> : swimlaneGroups ? (
-          <span className={`${columnCountClassName} kanban-swimlane-cell-count`}>{items.length}</span>
+        </div> : null}
+        {!showHeader && swimlaneGroups ? (
+          <span className="kanban-swimlane-cell-count">{items.length}</span>
         ) : null}
         {(!swimlaneGroups || !showHeader) ? <KanbanColumnScrollArea
           className={`${columnBodyClassName}${
@@ -158,7 +159,7 @@ export function KanbanColumns<TState extends string, TItem>({
                 </div>
               );
             })
-          ) : items.length === 0 ? (
+          ) : items.length === 0 && !swimlaneGroups ? (
             <p className={columnEmptyClassName}>{emptyLabel}</p>
           ) : null}
           {footer}
@@ -176,8 +177,19 @@ export function KanbanColumns<TState extends string, TItem>({
       ) : columns.map((column) => renderColumn(column, itemsByState[column.state], true))}
       {swimlaneGroups?.map((group) => (
         <KanbanProjectGroup key={group.id} label={group.label} accentColor={group.accentColor}>
-          {group.lanes.map((lane) => (
-            <KanbanSwimlane header={lane.header} key={lane.id}>
+          {(isCompact) => group.lanes.map((lane) => (
+            <KanbanSwimlane
+              header={(
+                <>
+                  <span className="kanban-swimlane-count">
+                    {columns.reduce((total, column) => total + lane.itemsByState[column.state].length, 0)}
+                  </span>
+                  {lane.header}
+                </>
+              )}
+              isCompact={isCompact}
+              key={lane.id}
+            >
               <div className="kanban-swimlane-columns">
                 {columns.map((column) => renderColumn(
                   column,

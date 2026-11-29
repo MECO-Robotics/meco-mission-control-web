@@ -1,7 +1,7 @@
 .task-queue-board-focused-lane-grid {
   display: grid;
   gap: 0.55rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--task-queue-board-focused-card-width, 16rem)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--task-queue-board-focused-card-width, 13.5rem)), 1fr));
 }
 
 .task-queue-board-show-more {
@@ -60,7 +60,7 @@
 
 .task-queue-board-card:focus-visible {
   outline: 2px solid var(--status-info-text);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .task-queue-board-card-title {
