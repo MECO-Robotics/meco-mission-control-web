@@ -25,7 +25,6 @@ test("renders the software preview when WebGL is unavailable", () => {
   expect(markup).toContain("<canvas");
 });
 
-
 test("paints nearer geometry over farther geometry in the software preview", () => {
   const fills: string[] = [];
   const context = {
