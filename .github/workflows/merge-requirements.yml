@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   trusted-gate:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request'
     name: trusted-merge-requirements
     runs-on: ubuntu-latest
     steps:

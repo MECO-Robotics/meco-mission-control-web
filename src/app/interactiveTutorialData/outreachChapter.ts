@@ -5,12 +5,6 @@ import type {
 
 const outreachSteps = [
   {
-    id: "project-outreach",
-    title: "Switch project to Outreach",
-    instruction: "Open the project / season selector, choose Project, then select the tutorial Outreach project.",
-    selector: '.sidebar-scope-trigger',
-  },
-  {
     id: "outreach-workflow-view",
     title: "Open Workflow",
     instruction: "Choose Structure to view the outreach workflow.",
@@ -45,7 +39,7 @@ const outreachSteps = [
 export const outreachChapter = {
   id: "outreach",
   title: "Chapter 3: Outreach Workflow",
-  summary: "Switch to Outreach, edit workflow, and add a document.",
+  summary: "Edit the tutorial Outreach workflow and add a document.",
   preferredProjectType: "outreach",
   steps: outreachSteps,
 } satisfies InteractiveTutorialChapter;

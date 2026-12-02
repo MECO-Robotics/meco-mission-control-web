@@ -8,7 +8,7 @@ export const NAVIGATION_SECTION_LABELS: Record<NavigationSection, string> = {
 };
 /* Generated from the editable sidebar catalog. */
 export const NAVIGATION_SUB_ITEMS: readonly NavigationSubItem[] = validateSidebarCatalog(
-  sidebarItems.filter((item) => item.id !== "scope-panels"),
+  sidebarItems,
 );
 export const NAVIGATION_SUB_ITEMS_BY_SECTION: Record<NavigationSection, readonly NavigationSubItem[]> = {
   home: NAVIGATION_SUB_ITEMS.filter((item) => item.section === "home"),

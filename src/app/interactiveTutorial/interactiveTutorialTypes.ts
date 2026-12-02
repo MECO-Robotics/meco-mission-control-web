@@ -15,7 +15,6 @@ export type InteractiveTutorialStepId =
   | "outreach-workflow-view"
   | "season"
   | "project-robot"
-  | "project-outreach"
   | "task-timeline"
   | "timeline-week-view"
   | "timeline-shift-period"

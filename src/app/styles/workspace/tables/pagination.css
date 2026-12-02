@@ -15,8 +15,45 @@
   gap: 0.55rem 0.75rem;
   justify-content: space-between;
   border-top: 1px solid var(--border-base);
-  margin-top: 0.2rem;
+  margin-top: auto;
   padding: 0.5rem 0.2rem 0;
+}
+
+.workspace-content-clip:has(.table-pagination) {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--shell-topbar-height));
+}
+
+.workspace-content-clip:has(.table-pagination) > .dense-shell {
+  flex: 1;
+}
+
+.dense-shell:has(.table-pagination) > .workspace-tab-panel,
+.workspace-tab-panel:has(.table-pagination) > .workspace-subtab-panel {
+  flex: 1;
+}
+
+.panel.dense-panel:has(.table-pagination) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.table-shell:has(> .table-pagination),
+.panel-subsection:has(.table-pagination) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.risk-review-workspace:has(.table-pagination) {
+  flex: 1;
+}
+
+.risk-triage:has(.table-pagination) {
+  display: flex;
+  flex-direction: column;
 }
 
 .table-pagination-summary {

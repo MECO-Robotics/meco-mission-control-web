@@ -1,3 +1,4 @@
+import { GRID_TEMPLATE } from "./workLogsTableLayout";
 import type { CSSProperties } from "react";
 
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -19,8 +20,6 @@ interface WorkLogsTableSectionProps {
   workLogPagination: WorkLogPaginationState;
   workLogs: WorkLogsViewState["workLogs"];
 }
-
-const GRID_TEMPLATE = "minmax(220px, 2.05fr) minmax(190px, 1.35fr) minmax(180px, 1fr) 0.45fr";
 
 function WorkLogsRow({
   membersById,
@@ -60,8 +59,14 @@ function WorkLogsRow({
     >
       <TableCell label="Log">
         <div className="requested-item-meta">
-          <strong className="requested-item-title font-mono">{formatDate(workLog.date)}</strong>
-          <small className="requested-item-subtitle font-mono">{workLog.hours.toFixed(1)}h logged</small>
+          <strong className="requested-item-title font-mono">{workLog.date ? formatDate(workLog.date) : "Date not recorded"}</strong>
+          <small className="requested-item-subtitle font-mono">
+            {workLog.recordType === "reconstructed"
+              ? "Reconstructed coverage · no time recorded"
+              : workLog.hours === null ? "Time not recorded" : `${workLog.hours.toFixed(1)}h logged`}
+          </small>
+          {workLog.recordType === "reconstructed" ? <small>Not evidence of work. Date basis: {workLog.dateBasis ?? "unknown"}.</small> : null}
+          {workLog.sourceReference ? <small>Source: {workLog.sourceReference}</small> : null}
           <small>{workLog.notes || "No notes recorded"}</small>
         </div>
       </TableCell>

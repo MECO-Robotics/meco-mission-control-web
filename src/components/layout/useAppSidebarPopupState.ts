@@ -1,8 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import sidebarCatalog from "./sidebar/sidebarItems.json";
-import type { ScopePanelConfig } from "./sidebar/SidebarScopePanel";
-
-const scopePanels = (sidebarCatalog.find((item) => item.id === "scope-panels")?.panels ?? []) as ScopePanelConfig[];
 
 const POPUP_VERTICAL_MARGIN = 8;
 
@@ -21,25 +17,21 @@ function clampPopupTop(
   return Math.min(Math.max(preferredTop, minimumTop), maximumTop);
 }
 
-interface UseAppSidebarPopupStateArgs {
-  projectPopupLayoutKey?: unknown;
-}
-
-export function useAppSidebarPopupState({
-  projectPopupLayoutKey,
-}: UseAppSidebarPopupStateArgs) {
+export function useAppSidebarPopupState() {
   const sidebarShellRef = useRef<HTMLDivElement | null>(null);
-  const projectPopupRef = useRef<HTMLDivElement | null>(null);
-  const projectTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const seasonPopupRef = useRef<HTMLDivElement | null>(null);
+  const seasonTriggerRef = useRef<HTMLButtonElement | null>(null);
 
-  const [projectPopupTop, setProjectPopupTop] = useState(0);
-  const [projectPopupLeft, setProjectPopupLeft] = useState(0);
-  const [isProjectPopupOpen, setIsProjectPopupOpen] = useState(false);
+  const [seasonPopupTop, setSeasonPopupTop] = useState(0);
+  const [seasonPopupLeft, setSeasonPopupLeft] = useState(0);
+  const [isSeasonPopupOpen, setIsSeasonPopupOpen] = useState(false);
 
   useEffect(() => {
-    if (!isProjectPopupOpen) {
+    if (!isSeasonPopupOpen) {
       return;
     }
+
+    seasonPopupRef.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
 
     const handlePointerDown = (event: MouseEvent) => {
       const targetNode = event.target;
@@ -47,22 +39,21 @@ export function useAppSidebarPopupState({
         return;
       }
 
-      if (projectPopupRef.current?.contains(targetNode)) {
+      if (seasonPopupRef.current?.contains(targetNode)) {
         return;
       }
 
-      if (projectTriggerRef.current?.contains(targetNode)) {
+      if (seasonTriggerRef.current?.contains(targetNode)) {
         return;
       }
 
-      if (isProjectPopupOpen) {
-        setIsProjectPopupOpen(false);
-      }
+      setIsSeasonPopupOpen(false);
     };
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsProjectPopupOpen(false);
+        setIsSeasonPopupOpen(false);
+        seasonTriggerRef.current?.focus();
       }
     };
 
@@ -73,29 +64,28 @@ export function useAppSidebarPopupState({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [isProjectPopupOpen]);
+  }, [isSeasonPopupOpen]);
 
   useEffect(() => {
-    if (!isProjectPopupOpen) {
+    if (!isSeasonPopupOpen) {
       return;
     }
 
-    const clampedTop = clampPopupTop(projectPopupRef.current, projectPopupTop);
-    if (Math.abs(clampedTop - projectPopupTop) > 0.5) {
-      setProjectPopupTop(clampedTop);
+    const clampedTop = clampPopupTop(seasonPopupRef.current, seasonPopupTop);
+    if (Math.abs(clampedTop - seasonPopupTop) > 0.5) {
+      setSeasonPopupTop(clampedTop);
     }
-  }, [isProjectPopupOpen, projectPopupLayoutKey, projectPopupTop]);
+  }, [isSeasonPopupOpen, seasonPopupTop]);
 
   return {
-    isProjectPopupOpen,
-    projectPopupRef,
-    projectPopupTop,
-    projectPopupLeft,
-    projectTriggerRef,
-    setIsProjectPopupOpen,
-    setProjectPopupTop,
-    setProjectPopupLeft,
+    isSeasonPopupOpen,
+    seasonPopupRef,
+    seasonPopupTop,
+    seasonPopupLeft,
+    seasonTriggerRef,
+    setIsSeasonPopupOpen,
+    setSeasonPopupTop,
+    setSeasonPopupLeft,
     sidebarShellRef,
-    scopePanels,
   };
 }

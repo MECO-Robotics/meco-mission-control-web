@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), cadWorkerHeaders()],
     // Discover lazy viewer dependencies up front so opening a model cannot
     // replace React's optimized module mid-session.
-    optimizeDeps: { include: ["@react-three/fiber", "@react-three/drei", "three", "occt-import-js"] },
+    optimizeDeps: { include: ["@react-three/fiber", "@react-three/drei", "three", "three/examples/jsm/loaders/GLTFLoader.js", "occt-import-js"] },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),

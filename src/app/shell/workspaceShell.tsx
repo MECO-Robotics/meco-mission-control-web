@@ -6,11 +6,11 @@ export const AppTopbar = lazy(() =>
   })),
 );
 
-export const AppSidebar = lazy(() =>
-  import("@/components/layout/AppSidebar").then((module) => ({
-    default: module.AppSidebar,
-  })),
-);
+const appSidebarModule = import("@/components/layout/AppSidebar").then((module) => ({
+  default: module.AppSidebar,
+}));
+
+export const AppSidebar = lazy(() => appSidebarModule);
 
 export const WorkspaceContent = lazy(() =>
   import("@/features/workspace/WorkspaceContent").then((module) => ({
@@ -19,21 +19,64 @@ export const WorkspaceContent = lazy(() =>
 );
 
 // Keep modal host lazily loaded from its component module to avoid re-export indirection.
-export const WorkspaceModalHost = lazy(() =>
+const loadWorkspaceModalHost = () =>
   import("@/features/workspace/components/WorkspaceModalHostView").then((module) => ({
     default: module.WorkspaceModalHost,
-  })),
-);
+  }));
 
-export function WorkspaceShellLoading() {
+export const WorkspaceModalHost = lazy(loadWorkspaceModalHost);
+
+export function preloadWorkspaceModalHost() {
+  return loadWorkspaceModalHost();
+}
+
+export function WorkspaceTopbarPrototype({
+  activeViewLabel,
+  isSidebarCollapsed,
+}: {
+  activeViewLabel: string | null;
+  isSidebarCollapsed: boolean;
+}) {
   return (
-    <section
-      aria-busy="true"
-      aria-live="polite"
-      className="workspace-shell-loading"
-      role="status"
+    <header
+      aria-hidden="true"
+      className="topbar app-topbar workspace-loading-topbar"
+      data-collapsed={isSidebarCollapsed ? "true" : "false"}
     >
-      <p className="workspace-shell-loading-copy">Loading workspace modules...</p>
-    </section>
+      <div className="app-topbar-brand"><span className="workspace-loading-block workspace-loading-brand" /></div>
+      <div className="app-topbar-left">
+        <div className="app-topbar-view-title"><h1>{activeViewLabel?.trim() || "Workspace"}</h1></div>
+      </div>
+      <div className="app-topbar-search-slot">
+        <span className="workspace-loading-block workspace-loading-search" />
+      </div>
+      <div className="app-topbar-add-root">
+        <span className="workspace-loading-block workspace-loading-add" />
+      </div>
+    </header>
+  );
+}
+
+export function WorkspaceSidebarPrototype({ isCollapsed }: { isCollapsed: boolean }) {
+  return (
+    <aside aria-hidden="true" className="sidebar-shell workspace-loading-sidebar-shell">
+      <div className="sidebar workspace-loading-sidebar" data-collapsed={isCollapsed ? "true" : "false"}>
+        {[0, 1, 2, 3, 4, 5].map((item) => (
+          <div className="workspace-loading-nav-row" key={item}>
+            <span className="workspace-loading-block workspace-loading-nav-icon" />
+            {!isCollapsed ? <span className="workspace-loading-block workspace-loading-nav-label" /> : null}
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+export function WorkspaceLoadingIndicator({ label }: { label: string }) {
+  return (
+    <div className="workspace-refresh-status" role="status" aria-live="polite" aria-atomic="true">
+      <span className="workspace-refresh-spinner" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
   );
 }

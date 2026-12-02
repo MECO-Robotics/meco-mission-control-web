@@ -1,16 +1,11 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
-import { AppSidebarAddMenu } from "./sidebar/AppSidebarAddMenu";
 import { AppProfileAssembly } from "./AppProfileAssembly";
 import type { SessionUser } from "@/lib/auth/types";
 
 interface AppSidebarQuickActionsProps {
   isCollapsed: boolean;
-  onCreateMilestone: () => void;
-  onCreatePart: () => void;
-  onCreateQaReport?: () => void;
-  onCreateTask: () => void;
   onToggleSidebar: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   onOpenProfileEditor: () => void;
   sessionUser: SessionUser | null;
@@ -18,10 +13,6 @@ interface AppSidebarQuickActionsProps {
 
 export function AppSidebarQuickActions({
   isCollapsed,
-  onCreateMilestone,
-  onCreatePart,
-  onCreateQaReport,
-  onCreateTask,
   onToggleSidebar,
   onOpenProfileEditor,
   sessionUser,
@@ -34,13 +25,6 @@ export function AppSidebarQuickActions({
           sessionUser={sessionUser}
         />
       </div>
-
-      <AppSidebarAddMenu
-        onCreateMilestone={onCreateMilestone}
-        onCreatePart={onCreatePart}
-        onCreateQaReport={onCreateQaReport}
-        onCreateTask={onCreateTask}
-      />
 
       <button
         aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}

@@ -78,3 +78,12 @@ it("offers purchase and manufacturing attachments with the same labels used by s
   expect(lookups.targetOptions).toContainEqual({ id: "manufacturing-details:task-1", name: "Manufacturing · Member one task" });
   expect(lookups.mitigationTaskOptions.map(option => option.id)).toEqual(["task-1"]);
 });
+
+it("resolves design iteration notes and the concrete work recorded in its targets", () => {
+  const bootstrap = fixture();
+  bootstrap.designIterations = [{ id: "iteration", sourceType: "qa", findingId: "finding", projectId: bootstrap.tasks[0].projectId,
+    notes: "Change belt tension", status: "planned", createdAt: "", updatedAt: "",
+    targetRefs: [{ kind: "task", id: "task-1" }, { kind: "project", id: bootstrap.tasks[0].projectId }] }];
+  expect(getRiskRecordReference({ kind: "design-iteration", id: "iteration" }, bootstrap))
+    .toMatchObject({ label: "Design iteration · Change belt tension", available: true, taskIds: ["task-1"] });
+});

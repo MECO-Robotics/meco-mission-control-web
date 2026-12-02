@@ -12,6 +12,7 @@ export interface ProductTimelineTaskLink {
 export interface ProductTimelineBarRect {
   taskId: string;
   groupKey: string;
+  collapsed?: boolean;
   left: number;
   right: number;
   top: number;
@@ -53,7 +54,7 @@ export function buildProductTimelineDependencyPaths(links: ProductTimelineTaskLi
       const sameGroup = sources.filter((source) => source.groupKey === target.groupKey);
       const candidates = sameGroup.length ? sameGroup : sources;
       const source = candidates.reduce<ProductTimelineBarRect | undefined>((nearest, candidate) => !nearest || Math.abs(centerY(candidate) - centerY(target)) < Math.abs(centerY(nearest) - centerY(target)) ? candidate : nearest, undefined);
-      if (!source || source.taskId === target.taskId) return [];
+      if (!source || source.taskId === target.taskId || source.collapsed && target.collapsed && source.groupKey === target.groupKey) return [];
       const start = { x: source.right, y: centerY(source) };
       // Keep the entire arrowhead inside the track, including minimum-width bars at its left edge.
       const clippedTarget = target.left < 6;

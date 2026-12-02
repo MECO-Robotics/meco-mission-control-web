@@ -49,7 +49,7 @@ export function isInteractiveTutorialStepComplete(
   }
 
   if (step.id === "season") return Boolean(context.tutorialSeasonId && context.selectedSeasonId === context.tutorialSeasonId);
-  if (step.id === "project-robot" || step.id === "project-outreach") return Boolean(context.tutorialProjectId && context.selectedProjectId === context.tutorialProjectId);
+  if (step.id === "project-robot") return Boolean(context.tutorialProjectId && context.selectedProjectId === context.tutorialProjectId);
 
   if (step.id === "timeline-week-view") {
     return target.getAttribute("aria-label") === "Timeline interval: Week" || Boolean(

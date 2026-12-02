@@ -3,7 +3,6 @@ import type { InteractiveTutorialStep, InteractiveTutorialStepId } from "../inte
 const DROPDOWN_STEP_IDS = new Set<InteractiveTutorialStepId>([
   "season",
   "project-robot",
-  "project-outreach",
 ]);
 
 const SEARCH_STEP_IDS = new Set<InteractiveTutorialStepId>([

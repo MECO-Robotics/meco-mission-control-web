@@ -10,6 +10,7 @@ import {
   assertTrustedCiWorkflowSha256,
   trustedCiWorkflowSha256,
   validateBootstrapContract,
+  validateExternalRepository,
   validateProductionIntegrationManifest,
 } from "./merge-requirements-gate.mjs";
 
@@ -104,7 +105,7 @@ test("trusted CI identity and revision checks reject unrelated or stale runs", (
 
 test("trusted CI digest accepts the finalized workflow and rejects PR edits", async () => {
   const workflow = await readFile(".github/workflows/ci.yml");
-  assert.equal(createHash("sha256").update(workflow).digest("hex"), "1c2097ca36254e4330f095e311879e44e1bfa76d17b524edab03a48a66e95024");
+  assert.equal(createHash("sha256").update(workflow).digest("hex"), "4eb23158513b48c7583ebbed30aa2856eb321dfb7f01786bbd8e6ef0fbf53712");
   assert.doesNotThrow(() => assertTrustedCiWorkflow(workflow));
   assert.throws(
     () => assertTrustedCiWorkflow(Buffer.concat([workflow, Buffer.from("# attacker edit\n")])),
@@ -160,9 +161,6 @@ test("trusted integration validation checks independent repositories", async () 
   assert.match(gate, /productionIntegration\.platform\.branch !== baseRef/);
   assert.doesNotMatch(gate, /let contractRevision = baseRef/);
   assert.doesNotMatch(gate, /getExternalBranchSha/);
-  assert.match(gate, /candidate\.path === "\.github\/workflows\/ci\.yml"/);
-  assert.match(gate, /candidate\.event === "pull_request"/);
-  assert.match(gate, /candidate\.event === "push"/);
   assert.match(gate, /compare\/\$\{release\.revision\}/);
   assert.match(gate, /raw\.githubusercontent\.com/);
   assert.match(verifier, /process\.env\.GITHUB_TOKEN/);
@@ -194,4 +192,35 @@ test("accepts only the reviewed CI transition digests", () => {
   assert.doesNotThrow(() => assertTrustedCiWorkflowSha256("2660805581abe2cffbb85d3db98a99fa192b20d23624ffa186da04d9c943c894"));
   assert.doesNotThrow(() => assertTrustedCiWorkflowSha256("5686aa7904ff3e24ff56cb1941572511d19dca8e4286c0a14502b7f0ec762fd5"));
   assert.throws(() => assertTrustedCiWorkflowSha256("5686aa7904ff3e24ff56cb1941572511d19dca8e4286c0a14502b7f0ec762fd6"), /digest mismatch/);
+});
+
+test("promotion uses the latest push CI for the pinned branch and SHA", async (t) => {
+  const revision = "a".repeat(40);
+  let conclusion = "failure";
+  let snapshotConclusion = "success";
+  const run = { run_attempt: 2, id: 8, head_branch: "development", head_sha: revision, event: "push", status: "completed" };
+  t.mock.method(globalThis, "fetch", async (input) => {
+    const url = new URL(input);
+    if (url.pathname.includes("/compare/")) return Response.json({ status: "ahead" });
+    if (url.pathname.endsWith("/workflows/ci.yml/runs")) {
+      assert.equal(url.searchParams.get("branch"), "development");
+      assert.equal(url.searchParams.get("head_sha"), revision);
+      assert.equal(url.searchParams.get("event"), "push");
+      assert.equal(url.searchParams.get("per_page"), "1");
+      return Response.json({ workflow_runs: [{ ...run, conclusion }, { ...run, id: 7, conclusion: "success" }] });
+    }
+    if (url.pathname.endsWith("/runs/8/attempts/2/jobs")) {
+      return Response.json({ jobs: [{ name: "snapshot-validate", status: "completed", conclusion: snapshotConclusion }] });
+    }
+    assert.ok(url.pathname.endsWith("/runs/8/attempts/1/jobs"));
+    return Response.json({ jobs: ["ci-validate", "snapshot-validate"].map(name => ({ name, status: "completed", conclusion: "success" })) });
+  });
+  const check = () => validateExternalRepository("owner/repo", { branch: "development", revision }, "test");
+  await assert.rejects(check, /Latest branch CI/);
+  conclusion = null;
+  await assert.rejects(check, /Latest branch CI/);
+  conclusion = "success";
+  await check();
+  snapshotConclusion = "failure";
+  await assert.rejects(check, /not successful/);
 });

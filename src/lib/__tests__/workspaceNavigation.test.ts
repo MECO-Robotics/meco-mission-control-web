@@ -11,6 +11,7 @@ describe("canonical workspace navigation", () => {
     expect(NAVIGATION_SUB_ITEMS.find((item) => item.id === "team-people")?.section).toBe("team");
     expect(NAVIGATION_SUB_ITEMS.find((item) => item.id === "team-teams")?.target.tab).toBe("teams");
     expect(NAVIGATION_SUB_ITEMS.find((item) => item.id === "home")?.section).toBe("work");
+    expect(NAVIGATION_SUB_ITEMS.find((item) => item.id === "work-activity")?.section).toBe("work");
     expect(new Set(NAVIGATION_SUB_ITEMS.map((item) => item.id)).size).toBe(NAVIGATION_SUB_ITEMS.length);
   });
   it.each(VIEW_AVAILABILITY_CONTEXTS)("round trips every available destination in %s", (context) => {
@@ -41,7 +42,12 @@ describe("canonical workspace navigation", () => {
     expect(readNavigationLocation("?view=resources-parts", "non-robot-project")).toEqual({ tab: "home" });
     expect(readNavigationLocation("?view=unknown", "robot-project")).toEqual({ tab: "home" });
     expect(readNavigationLocation("?view=work-schedule&presentation=cad", "robot-project")).toEqual({ tab: "tasks", taskView: "timeline" });
-    expect(getActiveNavigationSubItemId({ ...state, activeTab: "worklogs", worklogsView: "qa" })).toBe("resources-qa-reports");
+    expect(getActiveNavigationSubItemId({ ...state, activeTab: "worklogs", worklogsView: "reports" })).toBe("resources-qa-reports");
+  });
+  it("routes old milestone-results URLs to the combined Results destination", () => {
+    expect(readNavigationLocation("?view=resources-qa-reports&presentation=results", "robot-project")).toEqual({ tab: "worklogs", worklogsView: "reports" });
+    const search = writeNavigationLocation({ ...state, activeTab: "worklogs", worklogsView: "reports" }, "robot-project", "?presentation=results");
+    expect(search).toBe("?view=resources-qa-reports");
   });
   it("keeps CAD nested under Structure", () => {
     expect(writeNavigationLocation({ ...state, activeTab: "cad" }, "robot-project", "")).toBe("?view=resources-structure&mode=cad");
