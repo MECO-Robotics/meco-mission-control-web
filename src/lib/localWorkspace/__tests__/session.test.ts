@@ -438,3 +438,32 @@ it.each(["baseline", "snapshot"])("recovers a current-schema snapshot with an in
     expect((await read()).materials[0].name).toBe("Recovered");
   } finally { warning.mockRestore(); }
 });
+
+it("retains successful task edits and rejects stale fields or dependencies after a demo reopens", async () => {
+  const baseline = createBootstrap({ taskDependencies: [] });
+  globalThis.fetch = jest.fn(async () => new Response(JSON.stringify(baseline)));
+  const { id, title } = (await read()).tasks[0];
+  const patch = (body: object) => requestApi(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+  const edge = {
+    taskId: id, kind: "part-instance", refId: baseline.partInstances[0].id,
+    requiredCondition: { kind: "physical-location", value: "repair" }, dependencyType: "soft",
+  };
+  const original = { title: "Operator A", expected: { title }, dependencyEdit: { before: [], after: [edge] } };
+  await patch(original);
+  leaveLocalWorkspace();
+  enterLocalDemo();
+  const savedEdge = (await read()).taskDependencies[0];
+  await patch(original);
+  expect((await read()).taskDependencies).toEqual([savedEdge]);
+  await patch({ title: "Operator B", expected: { title: "Operator A" } });
+  await expect(patch(original)).rejects.toThrow(/changed/);
+  await expect(patch({
+    title: "Rolled back", expected: { title: "Operator B" },
+    dependencyEdit: { before: [], after: [{ ...edge, dependencyType: "hard" }] },
+  })).rejects.toThrow(/changed/);
+  leaveLocalWorkspace();
+  enterLocalDemo();
+  const final = await read();
+  expect(final.tasks[0].title).toBe("Operator B");
+  expect(final.taskDependencies).toEqual([savedEdge]);
+});
