@@ -487,3 +487,16 @@ test("conditional dependency edits reject missing targets, self-links, hard cycl
   expect(state.tasks[0].title).toBe("Work");
   expect(state.taskDependencies).toEqual([]);
 });
+
+test("replaying a conditional task patch recognizes canonical arrays and inferred subsystem parents", () => {
+  const state = snapshot();
+  state.mechanisms.push({ id: "mechanism", name: "Gear", subsystemId: "parent" } as BootstrapPayload["mechanisms"][number]);
+  const edit = () => command(state, "/tasks/task", {
+    mechanismIds: ["mechanism", "mechanism"], subsystemIds: ["primary", "primary"], expected: { mechanismIds: [], subsystemIds: [] },
+  }, "PATCH");
+  edit();
+  expect(state.tasks[0].mechanismIds).toEqual(["mechanism"]);
+  expect(state.tasks[0].subsystemIds).toEqual(["primary", "parent"]);
+  edit();
+  expect(state.tasks[0].subsystemIds).toEqual(["primary", "parent"]);
+});

@@ -1,4 +1,6 @@
 import { buildTaskDependencyPayload } from "@/features/workspace/tasks/domain/taskPayloadNormalization";
+import { resolveTaskTargetIds } from "@/lib/appUtils/taskTargets/normalization";
+import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
 import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskDependencyPayload, TaskEditCommand } from "@/types/payloads/task";
@@ -11,12 +13,30 @@ function key(value: unknown) {
 export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, task: Record<string, unknown>, command: TaskEditCommand, newId: () => string) {
   const { expected, dependencyEdit, ...fields } = command;
   const patch: Record<string, unknown> = {};
+  const normalized = (input: Record<string, unknown>) => {
+    const normalizedFields = { ...input };
+    if (["subsystemIds", "mechanismIds", "partInstanceIds"].some(field => Object.hasOwn(input, field))) {
+      Object.assign(normalizedFields, resolveTaskTargetIds(snapshot, {
+        subsystemIds: normalizeTaskTargetIds(input.subsystemIds ?? task.subsystemIds),
+        mechanismIds: normalizeTaskTargetIds(input.mechanismIds ?? task.mechanismIds),
+        partInstanceIds: normalizeTaskTargetIds(input.partInstanceIds ?? task.partInstanceIds),
+      }));
+    }
+    if (Object.hasOwn(input, "workstreamIds")) normalizedFields.workstreamIds = normalizeTaskTargetIds(input.workstreamIds);
+    if (Object.hasOwn(input, "assigneeIds") || Object.hasOwn(input, "ownerId")) {
+      const ids = normalizeTaskTargetIds(input.assigneeIds ?? task.assigneeIds);
+      const owner = Object.hasOwn(input, "ownerId") ? input.ownerId : task.ownerId;
+      normalizedFields.assigneeIds = ids.length ? ids : normalizeTaskTargetIds([owner]);
+    }
+    return normalizedFields;
+  };
+  const canonical = normalized(fields);
   const conflict = (field: string) => Object.assign(new Error(`This task's ${field} changed since you opened it. Refresh and reopen the task to review the latest changes.`), { statusCode: 409 });
   for (const [field, value] of Object.entries(fields)) {
     const current = task[field] ?? (field === "photoUrl" ? "" : null);
     if (expected) {
       if (!Object.hasOwn(expected, field)) throw new Error(`Missing original value for ${field}.`);
-      if (key(current) === key(value) || key(expected[field]) === key(value)) continue;
+      if (key(current) === key(canonical[field]) || key(expected[field]) === key(value)) continue;
       if (key(current) !== key(expected[field])) throw conflict(field);
     }
     patch[field] = value;
@@ -58,5 +78,5 @@ export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, t
       snapshot.taskDependencies = [...otherEdges, ...desired];
     }
   }
-  return patch;
+  return normalized(patch);
 }
