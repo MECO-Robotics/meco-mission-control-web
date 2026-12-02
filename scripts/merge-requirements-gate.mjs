@@ -220,11 +220,25 @@ export async function validateExternalRepository(repository, release, token) {
       run.event !== "push" || run.status !== "completed" || run.conclusion !== "success") {
     throw new Error(`Latest branch CI did not succeed for ${repository}@${release.revision}.`);
   }
-  const jobs = await fetchJson(
-    `https://api.github.com/repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`,
-    token,
-  );
-  assertRequiredCheckRuns(jobs.jobs ?? [], ["ci-validate", "snapshot-validate"]);
+  const required = ["ci-validate", "snapshot-validate"];
+  const missing = new Set(required);
+  const latestJobs = [];
+  // Partial reruns execute failed jobs and their dependents. Earlier successful jobs still count.
+  for (let attempt = run.run_attempt; attempt > 0 && missing.size; attempt--) {
+    const jobs = [];
+    for (let page = 1; ; page++) {
+      const batch = await fetchJson(
+        `https://api.github.com/repos/${repository}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100&page=${page}`,
+        token,
+      );
+      jobs.push(...batch.jobs);
+      if (batch.jobs.length < 100) break;
+    }
+    const executed = jobs.filter(job => missing.has(job.name));
+    latestJobs.push(...executed);
+    for (const job of executed) missing.delete(job.name);
+  }
+  assertRequiredCheckRuns(latestJobs, required);
   console.log(`Trusted cross-repository CI passed for ${repository}@${release.revision}.`);
 }
 
