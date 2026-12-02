@@ -16,15 +16,12 @@ import {
   DEFAULT_SUBSYSTEM_LAYOUT_ZONE,
 } from "@/lib/appUtils/subsystemLayout";
 
-export function buildEmptyPurchasePayload(bootstrap: BootstrapPayload): PurchaseItemPayload {
-  const firstPartDefinition = bootstrap.partDefinitions[0] ?? null;
-  const firstTask = bootstrap.tasks[0] ?? null;
-
+export function buildEmptyPurchasePayload(): PurchaseItemPayload {
   return {
-    title: firstPartDefinition?.name ?? "",
-    taskId: firstTask?.id ?? "",
+    title: "",
+    taskId: "",
     kind: "cots-goods",
-    partDefinitionId: firstPartDefinition?.id ?? null,
+    partDefinitionId: null,
     materialId: null,
     quantity: 1,
     quotes: [],

@@ -58,84 +58,135 @@ export function MaterialEditorModal({
   const updateDraft = <K extends keyof MaterialPayload>(field: K, value: MaterialPayload[K]) =>
     setMaterialDraft((current) => ({ ...current, [field]: value }));
 
+  const decreasesStock = movementType === "consumption" || adjustmentDirection === "decrease";
+  const missingBalance = decreasesStock && activeInventoryItem?.onHandQuantity === null;
+  const quantity = Number(transactionQuantity);
+  const canRecordTransaction = !isRecordingTransaction && Number.isFinite(quantity) && quantity > 0 && Boolean(transactionReason.trim()) && !missingBalance;
+  const recordTransaction = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeMaterialId || !canRecordTransaction) return;
+    setIsRecordingTransaction(true);
+    const payload: Omit<MaterialTransactionPayload, "operationId"> = {
+      movementType,
+      quantity,
+      ...(movementType === "adjustment" ? { adjustmentDirection } : {}),
+      reason: transactionReason.trim(),
+      ...(taskId ? { taskId } : {}),
+      ...(projectId ? { projectId } : {}),
+    };
+    try {
+      const recorded = await handleMaterialTransaction(payload);
+      if (recorded) {
+        setTransactionQuantity("");
+        setTransactionReason("");
+      }
+    } finally {
+      setIsRecordingTransaction(false);
+    }
+  };
+
   return (
     <EditorModalShell
       dialogLabel={isTool ? "Tool editor" : "Material editor"}
       eyebrowLabel={isTool ? "Tool editor" : "Material editor"}
       title={materialModalMode === "create" ? isTool ? "Add tool" : "Add material" : isTool ? "Edit tool" : "Edit material"}
       onClose={closeMaterialModal}
-      onSubmit={handleMaterialSubmit}
     >
-      <label className="field modal-wide">
-        <span style={{ color: "var(--text-title)" }}>Name</span>
-        <input
-          onChange={(event) => updateDraft("name", event.target.value)}
-          required
-          value={materialDraft.name}
+      <form className="modal-form" aria-label="Inventory item details" onSubmit={handleMaterialSubmit}>
+        <label className="field modal-wide">
+          <span style={{ color: "var(--text-title)" }}>Name</span>
+          <input
+            onChange={(event) => updateDraft("name", event.target.value)}
+            required
+            value={materialDraft.name}
+          />
+        </label>
+        <label className="field">
+          <span style={{ color: "var(--text-title)" }}>Category</span>
+          <select
+            onChange={(event) => updateDraft("category", event.target.value as MaterialPayload["category"])}
+            value={materialDraft.category}
+          >
+            <option value="metal">Metal</option>
+            <option value="plastic">Plastic</option>
+            <option value="filament">Filament</option>
+            <option value="electronics">Electronics</option>
+            <option value="hardware">Hardware</option>
+            <option value="consumable">Consumable</option>
+            <option value="tool">Tool</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+        <label className="field">
+          <span style={{ color: "var(--text-title)" }}>Reorder point</span>
+          <input
+            min="0"
+            step="any"
+            onChange={(event) => updateDraft("reorderPoint", event.target.value === "" ? null : Number(event.target.value))}
+            type="number"
+            value={materialDraft.reorderPoint ?? ""}
+          />
+        </label>
+        <label className="field">
+          <span style={{ color: "var(--text-title)" }}>Location</span>
+          <input
+            onChange={(event) => updateDraft("location", event.target.value)}
+            value={materialDraft.location}
+          />
+        </label>
+        <label className="field">
+          <span style={{ color: "var(--text-title)" }}>Preferred vendor</span>
+          <select onChange={(event) => updateDraft("preferredVendorId", event.target.value || null)} value={materialDraft.preferredVendorId ?? ""}>
+            <option value="">No preferred vendor</option>
+            {bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
+          </select>
+        </label>
+        <label className="field modal-wide">
+          <span style={{ color: "var(--text-title)" }}>Notes</span>
+          <textarea
+            onChange={(event) => updateDraft("notes", event.target.value)}
+            rows={3}
+            value={materialDraft.notes}
+          />
+        </label>
+        <PhotoUploadField
+          currentUrl={materialDraft.photoUrl ?? ""}
+          label="Material photo"
+          onChange={(value) => setMaterialDraft((current) => ({ ...current, photoUrl: value }))}
+          onUpload={(file) => {
+            const projectId = bootstrap.projects[0]?.id;
+            if (!projectId) return Promise.reject(new Error("No project is available for photo upload."));
+            return requestPhotoUpload(projectId, file);
+          }}
         />
-      </label>
-      <label className="field">
-        <span style={{ color: "var(--text-title)" }}>Category</span>
-        <select
-          onChange={(event) => updateDraft("category", event.target.value as MaterialPayload["category"])}
-          value={materialDraft.category}
-        >
-          <option value="metal">Metal</option>
-          <option value="plastic">Plastic</option>
-          <option value="filament">Filament</option>
-          <option value="electronics">Electronics</option>
-          <option value="hardware">Hardware</option>
-          <option value="consumable">Consumable</option>
-          <option value="tool">Tool</option>
-          <option value="other">Other</option>
-        </select>
-      </label>
-      <label className="field">
-        <span style={{ color: "var(--text-title)" }}>Reorder point</span>
-        <input
-          min="0"
-          onChange={(event) => updateDraft("reorderPoint", event.target.value === "" ? null : Number(event.target.value))}
-          type="number"
-          value={materialDraft.reorderPoint ?? ""}
-        />
-      </label>
-      <label className="field">
-        <span style={{ color: "var(--text-title)" }}>Location</span>
-        <input
-          onChange={(event) => updateDraft("location", event.target.value)}
-          value={materialDraft.location}
-        />
-      </label>
-      <label className="field">
-        <span style={{ color: "var(--text-title)" }}>Preferred vendor</span>
-        <select onChange={(event) => updateDraft("preferredVendorId", event.target.value || null)} value={materialDraft.preferredVendorId ?? ""}>
-          <option value="">No preferred vendor</option>
-          {bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
-        </select>
-      </label>
-      <label className="field modal-wide">
-        <span style={{ color: "var(--text-title)" }}>Notes</span>
-        <textarea
-          onChange={(event) => updateDraft("notes", event.target.value)}
-          rows={3}
-          value={materialDraft.notes}
-        />
-      </label>
-      <PhotoUploadField
-        currentUrl={materialDraft.photoUrl ?? ""}
-        label="Material photo"
-        onChange={(value) => setMaterialDraft((current) => ({ ...current, photoUrl: value }))}
-        onUpload={(file) => {
-          const projectId = bootstrap.projects[0]?.id;
-          if (!projectId) return Promise.reject(new Error("No project is available for photo upload."));
-          return requestPhotoUpload(projectId, file);
-        }}
-      />
+        <div className="modal-actions modal-wide">
+          {materialModalMode === "edit" && activeMaterialId ? (
+            <button
+              className="danger-action"
+              disabled={isDeletingMaterial || isSavingMaterial}
+              onClick={() => handleDeleteMaterial(activeMaterialId)}
+              type="button"
+            >
+              {isDeletingMaterial ? "Deleting..." : "Delete material"}
+            </button>
+          ) : null}
+          <button
+            className="secondary-action"
+            onClick={closeMaterialModal}
+            type="button"
+          >
+            Cancel
+          </button>
+          <button className="primary-action" disabled={isSavingMaterial} type="submit">
+            {isSavingMaterial ? "Saving..." : materialModalMode === "create" ? "Add material" : "Save changes"}
+          </button>
+        </div>
+      </form>
       {materialModalMode === "edit" && activeMaterialId ? (
         <section className="field modal-wide" aria-label="Stock transactions">
           <h3 className="task-details-section-title">{isTool ? "Tool inventory transactions" : "Stock transactions"}</h3>
-          <p className="muted-copy">Current balance: {bootstrap.materials.find((material) => material.id === activeMaterialId)?.onHandQuantity ?? "Unknown"} {materialDraft.unit}</p>
-          <div className="field">
+          <p className="muted-copy">Current balance: {activeInventoryItem?.onHandQuantity ?? "Unknown"} {materialDraft.unit}</p>
+          <form className="field" aria-label="Stock movement" onSubmit={recordTransaction}>
             <label className="field">
               <span style={{ color: "var(--text-title)" }}>Movement</span>
               <select value={movementType} onChange={(event) => setMovementType(event.target.value as typeof movementType)}>
@@ -174,38 +225,17 @@ export function MaterialEditorModal({
               <span style={{ color: "var(--text-title)" }}>Reason</span>
               <input maxLength={500} value={transactionReason} onChange={(event) => setTransactionReason(event.target.value)} />
             </label>
-            {(movementType === "consumption" || (movementType === "adjustment" && adjustmentDirection === "decrease")) && bootstrap.materials.find((material) => material.id === activeMaterialId)?.onHandQuantity === null ? <p className="muted-copy modal-wide">Decreasing stock is unavailable until the on-hand quantity is known. Record a count reconciliation after this pass.</p> : null}
+            {missingBalance ? <p className="muted-copy modal-wide">Decreasing stock is unavailable until the on-hand quantity is known. Record a count reconciliation after this pass.</p> : null}
             <div className="modal-actions modal-wide">
               <button
                 className="secondary-action"
-                disabled={isRecordingTransaction || !Number.isFinite(Number(transactionQuantity)) || Number(transactionQuantity) <= 0 || !transactionReason.trim() || ((movementType === "consumption" || (movementType === "adjustment" && adjustmentDirection === "decrease")) && bootstrap.materials.find((material) => material.id === activeMaterialId)?.onHandQuantity === null)}
-                onClick={async () => {
-                if (!activeMaterialId || isRecordingTransaction) return;
-                setIsRecordingTransaction(true);
-                const payload: Omit<MaterialTransactionPayload, "operationId"> = {
-                  movementType,
-                  quantity: Number(transactionQuantity),
-                  ...(movementType === "adjustment" ? { adjustmentDirection } : {}),
-                  reason: transactionReason.trim(),
-                  ...(taskId ? { taskId } : {}),
-                  ...(projectId ? { projectId } : {}),
-                };
-                try {
-                  const recorded = await handleMaterialTransaction(payload);
-                  if (recorded) {
-                    setTransactionQuantity("");
-                    setTransactionReason("");
-                  }
-                } finally {
-                  setIsRecordingTransaction(false);
-                }
-                }}
-                type="button"
+                disabled={!canRecordTransaction}
+                type="submit"
               >
                 {isRecordingTransaction ? "Recording…" : "Record transaction"}
               </button>
             </div>
-          </div>
+          </form>
           <ul className="workspace-record-list" aria-label="Material transaction history">
             {materialTransactions.filter((transaction) => transaction.materialId === activeMaterialId).sort((left, right) => right.recordedAt.localeCompare(left.recordedAt)).map((transaction) => {
               const actor = bootstrap.members.find((member) => member.id === transaction.actorMemberId)?.name ?? (transaction.actorMemberId ? "Former member" : "System");
@@ -219,28 +249,6 @@ export function MaterialEditorModal({
           </ul>
         </section>
       ) : null}
-      <div className="modal-actions modal-wide">
-        {materialModalMode === "edit" && activeMaterialId ? (
-          <button
-            className="danger-action"
-            disabled={isDeletingMaterial || isSavingMaterial}
-            onClick={() => handleDeleteMaterial(activeMaterialId)}
-            type="button"
-          >
-            {isDeletingMaterial ? "Deleting..." : "Delete material"}
-          </button>
-        ) : null}
-        <button
-          className="secondary-action"
-          onClick={closeMaterialModal}
-          type="button"
-        >
-          Cancel
-        </button>
-        <button className="primary-action" disabled={isSavingMaterial} type="submit">
-          {isSavingMaterial ? "Saving..." : materialModalMode === "create" ? "Add material" : "Save changes"}
-        </button>
-      </div>
     </EditorModalShell>
   );
 }

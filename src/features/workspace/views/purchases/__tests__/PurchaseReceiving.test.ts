@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PurchasesView } from "@/features/workspace/views/PurchasesView";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
+import type { PurchaseItemPayload } from "@/types/payloads";
 import type { PurchaseItemRecord } from "@/types/recordsInventory";
 import { createStableReceiptOperation, isDiscretePurchaseReceipt, isValidReceiptQuantity, persistReceiptOperation, receiptOperationStorageKey, reconcileAcknowledgedReceiptOperation, reconcilePendingReceiptOperation, restoreReceiptOperation, submitPersistedPurchaseReceipt, submitPurchaseReceipt, sumReceiptQuantities } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
 import { PurchaseTable } from "@/features/workspace/views/purchases/PurchaseTable";
@@ -548,7 +549,7 @@ describe("purchase receipt dialog lifetime", () => {
 
 it("uses whole-count validation only when a physical part definition is linked", () => {
   const bootstrap = createBootstrap();
-  const draft = { ...buildEmptyPurchasePayload(bootstrap), quantity: 1.5 };
+  const draft: PurchaseItemPayload = { ...buildEmptyPurchasePayload(), partDefinitionId: "part-1", quantity: 1.5 };
   const renderQuantity = (purchaseDraft: typeof draft) => renderToStaticMarkup(React.createElement(PurchaseEditorFields, {
     bootstrap, activePurchaseId: null, purchaseDraft, purchaseFinalCost: "", setPurchaseDraft: jest.fn(), setPurchaseFinalCost: jest.fn(),
   }));

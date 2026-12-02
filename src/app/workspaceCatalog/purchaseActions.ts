@@ -1,3 +1,4 @@
+import { purchaseTaskError } from "@/lib/purchaseTask";
 import { useCallback, useState } from "react";
 
 import { buildEmptyPurchasePayload } from "@/lib/appUtils/payloadBuilders";
@@ -23,7 +24,6 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
   const [purchaseFinalCost, setPurchaseFinalCost] = useState("");
   const { beginOperation, resetEditor, isSaving: isSavingPurchase } =
     useCatalogEditorLifecycle({ loadWorkspace, selectedProjectId, selectedSeasonId });
-  const makeCreatePurchaseDraft = useCallback(() => buildEmptyPurchasePayload(bootstrap), [bootstrap]);
   const {
     acknowledgeCreate,
     modalMode: purchaseModalMode,
@@ -35,8 +35,8 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     close: closePurchaseModal,
   } = useCatalogDraftEditor({
     bootstrapIsEmpty: bootstrap === EMPTY_BOOTSTRAP,
-    makeCreateDraft: makeCreatePurchaseDraft,
-    makeInitialDraft: () => buildEmptyPurchasePayload(EMPTY_BOOTSTRAP),
+    makeCreateDraft: buildEmptyPurchasePayload,
+    makeInitialDraft: buildEmptyPurchasePayload,
     records: bootstrap.purchaseItems,
     resetOperation: resetEditor,
     selectedProjectId,
@@ -66,15 +66,9 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
         setDataMessage("Choose the Kanban Task that represents this procurement work.");
         return;
       }
-      const project = bootstrap.projects.find((candidate) => candidate.id === task.projectId);
-      const workType = bootstrap.workTypes.find((candidate) => candidate.id === task.workTypeId);
-      const isManufacturingTask = project?.projectType === "robot" && workType?.code === "manufacturing";
-      if (purchaseDraft.kind === "manufacturing-service" && (!isManufacturingTask || !task.manufacturingDetails)) {
-        setDataMessage("Outsourced manufacturing purchases must link to a Robot Manufacturing Task with technical manufacturing details.");
-        return;
-      }
-      if (purchaseDraft.kind === "cots-goods" && task.manufacturingDetails) {
-        setDataMessage("COTS purchases use Purchasing only. Choose a procurement Task without Manufacturing Details.");
+      const taskError = purchaseTaskError(purchaseDraft.kind, task, bootstrap);
+      if (taskError) {
+        setDataMessage(taskError);
         return;
       }
 

@@ -1,3 +1,4 @@
+import { purchaseTaskError } from "@/lib/purchaseTask";
 import type { Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { PurchaseItemPayload } from "@/types/payloads";
@@ -17,6 +18,7 @@ function newQuoteId() {
 
 export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraft, purchaseFinalCost, setPurchaseDraft, setPurchaseFinalCost }: PurchaseEditorFieldsProps) {
   const acceptedPurchase = bootstrap.purchaseItems.find((item) => item.id === activePurchaseId);
+  const taskOptions = activePurchaseId ? bootstrap.tasks : bootstrap.tasks.filter((task) => !purchaseTaskError(purchaseDraft.kind, task, bootstrap));
   const requiresWholeQuantity = purchaseDraft.kind !== "manufacturing-service" && purchaseDraft.partDefinitionId !== null;
   const selectedQuote = purchaseDraft.quotes.find((quote) => quote.id === purchaseDraft.selectedQuoteId) ?? null;
   const updateQuote = (patch: Partial<NonNullable<typeof selectedQuote>>) => setPurchaseDraft((current) => {
@@ -29,9 +31,37 @@ export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraf
   });
 
   return <>
-    <label className="field modal-wide"><span>Procurement Task</span><select required disabled={activePurchaseId !== null} value={purchaseDraft.taskId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, taskId: event.target.value }))}><option value="">Select the human work item</option>{bootstrap.tasks.map((task) => <option key={task.id} value={task.id}>{task.title} — {bootstrap.projects.find((project) => project.id === task.projectId)?.name ?? "Project"}</option>)}</select><small>Purchasing records commercial state. The associated Task owns the human procurement work.</small></label>
-    <label className="field"><span>Acquisition</span><select disabled={activePurchaseId !== null} value={purchaseDraft.kind} onChange={(event) => setPurchaseDraft((current) => ({ ...current, kind: event.target.value as PurchaseItemPayload["kind"] }))}><option value="cots-goods">COTS goods</option><option value="manufacturing-service">Outsourced manufacturing service</option></select></label>
-    <label className="field"><span>Quantity</span><input min="1" step={requiresWholeQuantity ? "1" : "any"} type="number" value={purchaseDraft.quantity ?? ""} aria-describedby="purchase-quantity-guidance" onChange={(event) => setPurchaseDraft((current) => ({ ...current, quantity: Number(event.target.value) }))} /><small id="purchase-quantity-guidance">{requiresWholeQuantity ? "Part quantities must be whole numbers." : "Fractional quantities are allowed for materials and services."}</small></label>
+    <label className="field">
+      <span>Acquisition</span>
+      <select disabled={activePurchaseId !== null} value={purchaseDraft.kind} onChange={(event) => {
+        const kind = event.target.value as PurchaseItemPayload["kind"];
+        setPurchaseDraft((current) => ({ ...current, kind, taskId: "" }));
+      }}>
+        <option value="cots-goods">COTS goods</option>
+        <option value="manufacturing-service">Outsourced manufacturing service</option>
+      </select>
+    </label>
+    <label className="field modal-wide">
+      <span>Procurement Task</span>
+      <select required disabled={activePurchaseId !== null} value={purchaseDraft.taskId ?? ""}
+        onChange={(event) => setPurchaseDraft((current) => ({ ...current, taskId: event.target.value }))}>
+        <option value="">{taskOptions.length ? "Select a procurement task" : "No eligible tasks"}</option>
+        {taskOptions.map((task) => <option key={task.id} value={task.id}>
+          {task.title} — {bootstrap.projects.find((project) => project.id === task.projectId)?.name ?? "Project"}
+        </option>)}
+      </select>
+      <small>{purchaseDraft.kind === "manufacturing-service"
+        ? "Choose a Robot Manufacturing task marked for outsourced fulfillment."
+        : "Choose the task that owns this purchase."}</small>
+    </label>
+    <label className="field">
+      <span>Quantity</span>
+      <input min="1" step={requiresWholeQuantity ? "1" : "any"} type="number" value={purchaseDraft.quantity ?? ""}
+        aria-describedby="purchase-quantity-guidance"
+        onChange={(event) => setPurchaseDraft((current) => ({ ...current, quantity: event.target.value === "" ? null : Number(event.target.value) }))}
+        required />
+      <small id="purchase-quantity-guidance">{requiresWholeQuantity ? "Enter a whole number of parts, at least 1." : "Minimum 1. Materials and services allow decimals, such as 1.5."}</small>
+    </label>
     <label className="field modal-wide"><span>Line title</span><input required value={purchaseDraft.title} onChange={(event) => setPurchaseDraft((current) => ({ ...current, title: event.target.value }))} /></label>
     <label className="field"><span>Part definition</span><select value={purchaseDraft.partDefinitionId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, partDefinitionId: event.target.value || null }))}><option value="">Not linked to a part definition</option>{bootstrap.partDefinitions.map((part) => <option key={part.id} value={part.id}>{part.partNumber} — {part.name} (Rev {part.revision})</option>)}</select></label>
     <label className="field"><span>Inventory item</span><select value={purchaseDraft.materialId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, materialId: event.target.value || null }))}><option value="">Not linked to inventory</option>{bootstrap.materials.map((material) => <option key={material.id} value={material.id}>{material.name} ({material.category === "tool" ? "tool" : "material"})</option>)}</select></label>
