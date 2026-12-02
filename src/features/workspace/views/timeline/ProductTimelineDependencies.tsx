@@ -43,18 +43,26 @@ export function ProductTimelineDependencies({ dependencies, children }: ProductT
     const wrapper = wrapperRef.current;
     const svg = svgRef.current;
     if (!wrapper || !svg) return;
+    if (dependencies.length === 0) {
+      setPaths(previous => previous.length ? [] : previous);
+      return;
+    }
+    const linkedTaskIds = new Set(dependencies.flatMap(link => [link.sourceTaskId, link.targetTaskId]));
     let frame = 0;
     const measure = () => {
       const track = svg.getBoundingClientRect();
       const bars = Array.from(wrapper.querySelectorAll<HTMLElement>(".product-timeline-task[data-task-id][data-group-key]")).flatMap((row): ProductTimelineBarRect[] => {
+        if (!linkedTaskIds.has(row.dataset.taskId!)) return [];
         const bar = row.querySelector<HTMLElement>(".product-timeline-bar");
         if (!bar) return [];
         const rect = bar.getBoundingClientRect();
         return [{ taskId: row.dataset.taskId!, groupKey: row.dataset.groupKey!, left: rect.left - track.left, right: rect.right - track.left, top: rect.top - track.top, bottom: rect.bottom - track.top }];
       });
       const collapsedBars = Array.from(wrapper.querySelectorAll<HTMLElement>(".product-timeline-summary-span[data-task-ids][data-group-key]")).flatMap((summary): ProductTimelineBarRect[] => {
+        const ids = (summary.dataset.taskIds ?? "").split(/\s+/).filter(id => linkedTaskIds.has(id));
+        if (!ids.length) return [];
         const rect = summary.getBoundingClientRect();
-        return (summary.dataset.taskIds ?? "").split(/\s+/).filter(Boolean).map((taskId) => ({ taskId, groupKey: summary.dataset.groupKey!, collapsed: true, left: rect.left - track.left, right: rect.right - track.left, top: rect.top - track.top, bottom: rect.bottom - track.top }));
+        return ids.map((taskId) => ({ taskId, groupKey: summary.dataset.groupKey!, collapsed: true, left: rect.left - track.left, right: rect.right - track.left, top: rect.top - track.top, bottom: rect.bottom - track.top }));
       });
       const next = buildProductTimelineDependencyPaths(dependencies, [...bars, ...collapsedBars], track.width, track.height);
       setPaths((previous) => previous.length === next.length && previous.every((path, index) => path.key === next[index].key && path.d === next[index].d && path.state === next[index].state && path.type === next[index].type) ? previous : next);

@@ -139,6 +139,9 @@ jobs:
       - name: Validate deploy bundle
         run: npm run typecheck && npm run build:bundle
 
+      - name: Verify asset retention across releases and rollbacks
+        run: bash deploy/publish-web.test.sh
+
       - name: Upload validated build artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -208,10 +211,22 @@ jobs:
         run: |
           ssh "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" "mkdir -p ${REMOTE_PATH}/site ${REMOTE_PATH}/deploy"
 
-      - name: Sync static bundle to VPS
+      - name: Publish validated bundle and retain the preceding release's chunks
         shell: bash
         run: |
-          rsync -az --delete ./dist/ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${REMOTE_PATH}/site/"
+          set -euo pipefail
+          tar -czf - dist deploy/publish-web.sh | ssh "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -eu
+            root=/opt/pm-web
+            exec 9>"$root/.publish.lock"
+            flock 9
+            stage="$root/.incoming"
+            rm -rf -- "$stage"
+            mkdir -p "$stage"
+            trap "rm -rf -- \"$stage\"" EXIT
+            tar -xzf - -C "$stage"
+            bash "$stage/deploy/publish-web.sh" "$stage/dist" "$root"
+          '
 
       - name: Upload nginx config
         shell: bash
