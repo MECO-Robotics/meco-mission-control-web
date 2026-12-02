@@ -26,15 +26,38 @@ function formatMonthDayShortYearFromDay(day: string) {
 }
 
 export function datePortion(dateTime: string) {
-  return dateTime.slice(0, 10);
+  return dateTime.includes("T") ? formatLocalDate(new Date(dateTime)) : dateTime;
 }
 
 export function timePortion(dateTime: string) {
-  return dateTime.length >= 16 ? dateTime.slice(11, 16) : "12:00";
+  if (!dateTime.includes("T")) return "";
+  const date = new Date(dateTime);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-export function buildDateTime(date: string, time: string) {
-  return `${date}T${time}:00`;
+export function buildMilestoneInterval(start: string | null, end: string | null, original?: { startAt: string | null; endAt: string | null }) {
+  const localMinute = (value: string) => `${datePortion(value)}T${timePortion(value)}`;
+  const unchangedValue = (input: string | null, value?: string | null) =>
+    value && input === localMinute(value) ? value : null;
+  const originalStart = unchangedValue(start, original?.startAt);
+  const originalEnd = unchangedValue(end, original?.endAt);
+  // An unchanged endpoint establishes whether the interval uses instants or floating wall times.
+  const reference = originalStart ?? originalEnd ?? original?.startAt ?? original?.endAt;
+  const zoned = /(?:Z|[+-]\d{2}:\d{2})$/i.test(reference ?? "");
+  if (zoned && [start, end].some(input => input && localMinute(input) !== input)) return null;
+  const serialize = (input: string | null) => {
+    if (!input) return null;
+    const local = `${input}:00`;
+    if (!zoned) return local;
+    const offset = -new Date(local).getTimezoneOffset();
+    const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
+    const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
+    return `${local}${offset < 0 ? "-" : "+"}${hours}:${minutes}`;
+  };
+  return {
+    startAt: originalStart ?? serialize(start),
+    endAt: originalEnd ?? serialize(end),
+  };
 }
 
 export function compareDateTimes(a: string, b: string) {

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
 import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+import { datePortion, timePortion } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { TaskDetailReveal } from "@/features/workspace/modals/task/details/TaskDetailReveal";
 import { getMilestoneTaskBoardStateForMilestone, getMilestoneTaskBoardStateLabel, getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
 import { EVENT_TYPE_STYLES as MILESTONE_TYPE_STYLES } from "@/features/workspace/shared/events/eventStyles";
@@ -141,10 +142,10 @@ export function MilestonesEventDetailsModal({
       description: activeMilestone.description,
       projectIds: activeMilestone.projectIds,
     };
-  const editableStartDate = milestoneStartDate ?? (activeMilestone.startAt ?? activeMilestone.date ?? "").slice(0, 10);
-  const editableStartTime = milestoneStartTime ?? (activeMilestone.startAt?.slice(11, 16) || "18:00");
-  const editableEndDate = milestoneEndDate ?? activeMilestone.endAt?.slice(0, 10) ?? "";
-  const editableEndTime = milestoneEndTime ?? activeMilestone.endAt?.slice(11, 16) ?? "";
+  const editableStartDate = milestoneStartDate ?? datePortion(activeMilestone.startAt ?? activeMilestone.date ?? "");
+  const editableStartTime = milestoneStartTime ?? timePortion(activeMilestone.startAt ?? "");
+  const editableEndDate = milestoneEndDate ?? datePortion(activeMilestone.endAt ?? "");
+  const editableEndTime = milestoneEndTime ?? timePortion(activeMilestone.endAt ?? "");
   const milestoneStartLabel = formatMilestoneRecordDate(activeMilestone);
   const milestoneEndLabel = activeMilestone.startAt ? formatMilestoneEndDateTime(activeMilestone.startAt, activeMilestone.endAt) : null;
 

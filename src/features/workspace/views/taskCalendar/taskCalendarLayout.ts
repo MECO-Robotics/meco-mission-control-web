@@ -1,3 +1,4 @@
+import { formatLocalDate } from "@/lib/dateUtils";
 import type {
   TaskCalendarEvent,
   TaskCalendarEventType,
@@ -41,20 +42,9 @@ const CALENDAR_DEFAULT_PRIORITY_ORDER = 9;
 export type TaskCalendarSortMode = (typeof TASK_CALENDAR_SORT_OPTIONS)[number]["value"];
 
 export function toEventDateKey(start: string) {
-  const calendarDateMatch = start.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (calendarDateMatch) {
-    return calendarDateMatch[1];
-  }
-
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start)) return start;
   const parsed = new Date(start);
-  if (!Number.isNaN(parsed.getTime())) {
-    const year = parsed.getUTCFullYear();
-    const month = `${parsed.getUTCMonth() + 1}`.padStart(2, "0");
-    const day = `${parsed.getUTCDate()}`.padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }
-
-  return start.slice(0, 10);
+  return Number.isNaN(parsed.getTime()) ? start.slice(0, 10) : formatLocalDate(parsed);
 }
 
 function compareTaskCalendarEventsByDate(left: TaskCalendarEvent, right: TaskCalendarEvent) {

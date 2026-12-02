@@ -81,3 +81,16 @@ it("shows compact meeting markers with meeting details and selects their date", 
   marker.props.onClick();
   expect(onSelectMeetingDate).toHaveBeenCalledWith("2026-04-02");
 });
+
+it("places offset milestones and meetings on the editor's local day and opens that day's agenda", () => {
+  const start = "2026-10-01T00:15:12+09:00";
+  const stamp = new Date(start);
+  const day = stamp.toLocaleDateString("en-CA");
+  const clock = [stamp.getHours(), stamp.getMinutes()].map((value) => String(value).padStart(2, "0")).join(":");
+  const data = { days: [day], meetings: [meeting("Build", start)], milestones: [milestone("Review", start)], ...laneCallbacks };
+  const markup = renderToStaticMarkup(React.createElement(TimelineMilestoneLane, data));
+  expect(markup).toContain(`Review, Deadline, ${day}`);
+  expect(markup).toContain(`Build · Build meeting · ${day} · ${clock}`);
+  TimelineMilestoneLane(data)!.props.children[1].props.children[1][0].props.onClick();
+  expect(laneCallbacks.onSelectMeetingDate).toHaveBeenCalledWith(day);
+});

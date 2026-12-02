@@ -6,7 +6,7 @@ type EditorModalShellProps = {
   eyebrowLabel: string;
   title: string;
   onClose: () => void;
-  onSubmit: (milestone: FormEvent<HTMLFormElement>) => void;
+  onSubmit?: (milestone: FormEvent<HTMLFormElement>) => void;
   children: ReactNode;
 };
 
@@ -37,9 +37,9 @@ export function EditorModalShell({
           </button>
         </div>
 
-        <form className="modal-form" onSubmit={onSubmit} style={formStyle}>
+        {onSubmit ? <form className="modal-form" onSubmit={onSubmit} style={formStyle}>
           {children}
-        </form>
+        </form> : children}
       </section>
     </ModalDialog>
   );

@@ -113,8 +113,8 @@ describe("appUtils selection helpers", () => {
     expect(payload.participantIds).toEqual(["student-1"]);
   });
 
-  it("buildEmptyWorkLogPayload falls back to first member for invalid preferred id", () => {
+  it("buildEmptyWorkLogPayload leaves participants empty for an invalid preferred id", () => {
     const payload = buildEmptyWorkLogPayload(createBootstrap(), "missing");
-    expect(payload.participantIds).toEqual(["lead-1"]);
+    expect(payload.participantIds).toEqual([]);
   });
 });

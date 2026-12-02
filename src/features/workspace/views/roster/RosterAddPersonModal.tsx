@@ -7,7 +7,6 @@ import type { MemberRecord } from "@/types/recordsOrganization";
 import { RosterAttendanceFields } from "./RosterAttendanceFields";
 
 interface RosterAddPersonModalProps {
-  isOpen: boolean;
   memberForm: MemberPayload;
   setMemberForm: React.Dispatch<React.SetStateAction<MemberPayload>>;
   inactiveMembers: MemberRecord[];
@@ -24,7 +23,6 @@ interface RosterAddPersonModalProps {
 }
 
 export const RosterAddPersonModal: React.FC<RosterAddPersonModalProps> = ({
-  isOpen,
   memberForm,
   setMemberForm,
   inactiveMembers,
@@ -39,12 +37,16 @@ export const RosterAddPersonModal: React.FC<RosterAddPersonModalProps> = ({
   isElevatedRole,
   getEmailPlaceholder,
 }) => {
-  if (!isOpen) {
-    return null;
-  }
+  const signature = JSON.stringify([memberForm, reactivateExistingMember, reactivateMemberId]);
+  const initialDraft = React.useRef(signature);
+  const dismiss = () => {
+    if (isSavingMember) return;
+    if (signature !== initialDraft.current && !window.confirm("Discard unsaved changes?")) return;
+    onClose();
+  };
 
   return (
-    <ModalDialog label="Add person" onClose={onClose} dismissOnBackdrop>
+    <ModalDialog label="Add person" onClose={dismiss} dismissOnBackdrop>
       <section  className="modal-card roster-edit-modal" >
         <div className="panel-header compact-header roster-modal-header">
           <div className="queue-section-header">
@@ -136,7 +138,7 @@ export const RosterAddPersonModal: React.FC<RosterAddPersonModalProps> = ({
             </>
           )}
           <div className="modal-actions modal-wide">
-            <button className="secondary-action" onClick={onClose} type="button">
+            <button className="secondary-action" onClick={dismiss} type="button">
               Cancel
             </button>
             <button

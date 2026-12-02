@@ -131,7 +131,7 @@ export function buildTaskCalendarEvents({
     });
 
   const milestoneEvents: TaskCalendarEvent[] = bootstrap.milestones
-    .filter((milestone) => milestone.date !== null || milestone.startAt !== null)
+    .filter((milestone) => Boolean(milestone.startAt ?? milestone.date))
     .filter((milestone) => {
       if (activePersonFilter.length === 0) {
         return true;
@@ -162,7 +162,7 @@ export function buildTaskCalendarEvents({
     });
 
   const meetingEvents: TaskCalendarEvent[] = (bootstrap.meetings ?? [])
-    .filter((meeting) => meeting.date !== null || meeting.startAt !== null)
+    .filter((meeting) => Boolean(meeting.startAt ?? meeting.date))
     .filter((meeting) => isMeetingVisibleInProjectScope(meeting, activeProjectIds))
     .map((meeting) => {
       const meetingStart = meeting.startAt ?? meeting.date!;
@@ -186,7 +186,7 @@ export function buildTaskCalendarEvents({
     });
 
   const eventEvents: TaskCalendarEvent[] = bootstrap.events
-    .filter((event) => event.date !== null || event.startAt !== null)
+    .filter((event) => Boolean(event.startAt ?? event.date))
     .filter((event) => isMeetingVisibleInProjectScope(event, activeProjectIds))
     .map((event) => {
       const contextLabel = buildProjectContextLabel({
