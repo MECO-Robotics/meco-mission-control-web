@@ -85,6 +85,7 @@ export function MilestoneEditTitleField({
           className="task-detail-inline-edit-input task-detail-inline-edit-input-title"
           onBlur={() => setEditingField(null)}
           onChange={(milestone) => setMilestoneTitle(milestone.target.value)}
+          minLength={2}
           required
           value={milestoneTitle}
         />
@@ -152,7 +153,7 @@ export function MilestoneEditScheduleField({
           autoFocus
           className="task-detail-inline-edit-input task-detail-inline-edit-input-date"
           onChange={(milestone) => setMilestoneStartDate(milestone.target.value)}
-          required
+          required={Boolean(activeMilestone.date || activeMilestone.startAt || milestoneStartTime || milestoneEndDate || milestoneEndTime)}
           type="date"
           value={milestoneStartDate}
         />

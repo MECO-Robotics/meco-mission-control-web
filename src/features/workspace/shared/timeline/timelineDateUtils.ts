@@ -35,9 +35,27 @@ export function timePortion(dateTime: string) {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-export function buildDateTime(date: string, time: string, original?: string | null) {
-  if (original && date === datePortion(original) && time === timePortion(original)) return original;
-  return `${date}T${time}:00`;
+export function buildMilestoneInterval(start: string | null, end: string | null, original?: { startAt: string | null; endAt: string | null }) {
+  const unchangedValue = (input: string | null, value?: string | null) =>
+    value && input === `${datePortion(value)}T${timePortion(value)}` ? value : null;
+  const originalStart = unchangedValue(start, original?.startAt);
+  const originalEnd = unchangedValue(end, original?.endAt);
+  // An unchanged endpoint establishes whether the interval uses instants or floating wall times.
+  const reference = originalStart ?? originalEnd ?? original?.startAt ?? original?.endAt;
+  const zoned = /(?:Z|[+-]\d{2}:\d{2})$/i.test(reference ?? "");
+  const serialize = (input: string | null) => {
+    if (!input) return null;
+    const local = `${input}:00`;
+    if (!zoned) return local;
+    const offset = -new Date(local).getTimezoneOffset();
+    const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
+    const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
+    return `${local}${offset < 0 ? "-" : "+"}${hours}:${minutes}`;
+  };
+  return {
+    startAt: originalStart ?? serialize(start),
+    endAt: originalEnd ?? serialize(end),
+  };
 }
 
 export function compareDateTimes(a: string, b: string) {

@@ -197,3 +197,35 @@ test("shows offset timestamps in local time and preserves each unedited instant 
     date: "2026-10-01", startAt, endAt,
   }));
 });
+
+test("a TBD milestone can be retitled without scheduling it, while an explicit time needs a date", async () => {
+  const { args, useEditor } = setup();
+  useEditor().openEditMilestoneModal({ ...record, date: null, dateLabel: "TBD", startAt: null, endAt: null });
+  useEditor().setMilestoneDraft({ ...useEditor().milestoneDraft, title: " X " });
+  await useEditor().handleMilestoneSubmit(submit);
+  expect(useEditor().milestoneError).toMatch(/at least 2/);
+  useEditor().setMilestoneDraft({ ...useEditor().milestoneDraft, title: "Updated title" });
+  useEditor().setMilestoneStartTime("10:00");
+  await useEditor().handleMilestoneSubmit(submit);
+  expect(useEditor().milestoneError).toBe("Start date is required.");
+  expect(args.onSaveTimelineMilestone).not.toHaveBeenCalled();
+  useEditor().setMilestoneStartTime("");
+  await useEditor().handleMilestoneSubmit(submit);
+  const payload = (args.onSaveTimelineMilestone.mock.calls as unknown[][])[0][2];
+  expect(payload).toMatchObject({ title: "Updated title", date: null, startAt: null, endAt: null });
+  expect(payload).not.toHaveProperty("dateLabel");
+});
+
+test.each([true, false])("edited or newly added endpoints retain a zoned start's timeline (existing end %s)", async existingEnd => {
+  const { args, useEditor } = setup();
+  const startAt = "2026-10-01T16:00:00Z";
+  const end = new Date("2026-10-01T17:15:00Z");
+  useEditor().openEditMilestoneModal({ ...record, startAt, endAt: existingEnd ? "2026-10-01T17:00:00Z" : null });
+  useEditor().setMilestoneEndTime(`${String(end.getHours()).padStart(2, "0")}:15`);
+  useEditor().setMilestoneEndDate(`${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,"0")}-${String(end.getDate()).padStart(2,"0")}`);
+  await useEditor().handleMilestoneSubmit(submit);
+  const payload = (args.onSaveTimelineMilestone.mock.calls as unknown[][])[0][2] as typeof record;
+  expect(payload.startAt).toBe(startAt);
+  expect(payload.endAt).toMatch(/(?:Z|[+-]\d{2}:\d{2})$/);
+  expect(new Date(payload.endAt!).toISOString()).toBe(end.toISOString());
+});

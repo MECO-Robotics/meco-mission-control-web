@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { MilestonesEventDetailsModal } from "@/features/workspace/views/milestones/MilestonesEventDetailsModal";
+import { MilestoneEditScheduleField } from "@/features/workspace/views/milestones/MilestonesEventDetailsModalParts";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
 
@@ -180,4 +181,15 @@ describe("MilestonesEventDetailsModal", () => {
     expect(markup).not.toContain("task-detail-inline-edit-input-title");
     expect(markup).toContain("Save milestone");
   });
+});
+
+it("lets an existing undated milestone keep an empty schedule in the edit form", () => {
+  const markup = renderToStaticMarkup(React.createElement(MilestoneEditScheduleField, {
+    activeMilestone: { ...createBootstrap().milestones[0], date: null, startAt: null, endAt: null, dateLabel: "TBD" },
+    editingField: "schedule", milestoneStartDate: "", milestoneStartTime: "", milestoneEndDate: "", milestoneEndTime: "",
+    setEditingField: jest.fn(), setMilestoneEndDate: jest.fn(), setMilestoneEndTime: jest.fn(),
+    setMilestoneStartDate: jest.fn(), setMilestoneStartTime: jest.fn(),
+  }));
+  expect(markup).toMatch(/aria-label="Start date"/);
+  expect(markup).not.toMatch(/required/);
 });

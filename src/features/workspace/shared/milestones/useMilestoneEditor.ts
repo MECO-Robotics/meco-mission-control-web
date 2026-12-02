@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import type { MilestonePayload } from "@/types/payloads";
 import type { MilestoneRecord } from "@/types/recordsExecution";
 import { DEFAULT_EVENT_TYPE as DEFAULT_MILESTONE_TYPE } from "@/features/workspace/shared/events/eventStyles";
-import { buildDateTime, compareDateTimes, datePortion, localTodayDate, timePortion } from "@/features/workspace/shared/timeline/timelineDateUtils";
+import { buildMilestoneInterval, compareDateTimes, datePortion, localTodayDate, timePortion } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { emptyTimelineMilestoneDraft, timelineMilestoneDraftFromRecord } from "@/features/workspace/shared/timeline/timelineEventHelpers";
 import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
 
@@ -113,14 +113,16 @@ export function useMilestoneEditor({
       return;
     }
 
-    if (!milestoneStartDate) {
+    const original = session.current.original;
+    const originallyUndated = original && !original.startAt && !original.date;
+    if (!milestoneStartDate && (!originallyUndated || milestoneStartTime || milestoneEndDate || milestoneEndTime)) {
       setMilestoneError("Start date is required.");
       return;
     }
 
     const normalizedTitle = milestoneDraft.title.trim();
-    if (!normalizedTitle) {
-      setMilestoneError("Title is required.");
+    if (normalizedTitle.length < 2) {
+      setMilestoneError("Enter a title with at least 2 characters.");
       return;
     }
 
@@ -133,9 +135,11 @@ export function useMilestoneEditor({
       return;
     }
 
-    const original = session.current.original;
-    const startAt = milestoneStartTime ? buildDateTime(milestoneStartDate, milestoneStartTime, original?.startAt) : null;
-    const endAt = milestoneEndTime ? buildDateTime(milestoneEndDate || milestoneStartDate, milestoneEndTime, original?.endAt) : null;
+    const { startAt, endAt } = buildMilestoneInterval(
+      milestoneStartTime ? `${milestoneStartDate}T${milestoneStartTime}` : null,
+      milestoneEndTime ? `${milestoneEndDate || milestoneStartDate}T${milestoneEndTime}` : null,
+      original,
+    );
 
     if (startAt && endAt && compareDateTimes(endAt, startAt) < 0) {
       setMilestoneError("End date/time must be after the start date/time.");
@@ -152,7 +156,7 @@ export function useMilestoneEditor({
         title: normalizedTitle,
         type: milestoneDraft.type,
         status: milestoneDraft.status,
-        date: original?.startAt && startAt === original.startAt ? original.date ?? null : milestoneStartDate,
+        date: original?.startAt && startAt === original.startAt ? original.date ?? null : milestoneStartDate || null,
         startAt,
         endAt,
         description: milestoneDraft.description.trim(),

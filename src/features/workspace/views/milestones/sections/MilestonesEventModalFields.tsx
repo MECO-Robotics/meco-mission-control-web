@@ -63,6 +63,7 @@ export function MilestonesMilestoneModalFields({
               title: milestone.target.value,
             }))
           }
+          minLength={2}
           required
           style={FIELD_STYLE}
           value={milestoneDraft.title}

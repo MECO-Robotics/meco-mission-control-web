@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 
 interface PhotoUploadFieldProps {
   accept?: string;
@@ -19,26 +19,37 @@ export function PhotoUploadField({
   const [selectedFileName, setSelectedFileName] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const uploadGeneration = useRef(0);
+  useLayoutEffect(() => () => { uploadGeneration.current += 1; }, []);
+
   const isVideoUrl = (value: string) => /\.(mp4|mov|webm|m4v|ogv|avi)(\?.*)?$/i.test(value);
 
   const handleFileChange = async (milestone: ChangeEvent<HTMLInputElement>) => {
-    const file = milestone.currentTarget.files?.[0];
+    const input = milestone.currentTarget;
+    const file = input.files?.[0];
     if (!file) {
       return;
     }
 
+    const generation = ++uploadGeneration.current;
+    input.setCustomValidity("Wait for the upload to finish before saving.");
     setIsUploading(true);
     setErrorMessage(null);
     setSelectedFileName(file.name);
 
     try {
       const uploadedUrl = await onUpload(file);
-      onChange(uploadedUrl);
+      if (generation === uploadGeneration.current) onChange(uploadedUrl);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Photo upload failed.");
+      if (generation === uploadGeneration.current) {
+        setErrorMessage(error instanceof Error ? error.message : "Photo upload failed.");
+      }
     } finally {
-      setIsUploading(false);
-      milestone.currentTarget.value = "";
+      if (generation === uploadGeneration.current) {
+        input.setCustomValidity("");
+        input.value = "";
+        setIsUploading(false);
+      }
     }
   };
 
@@ -85,7 +96,6 @@ export function PhotoUploadField({
       >
         <input
           accept={accept}
-          disabled={isUploading}
           onChange={handleFileChange}
           type="file"
         />
