@@ -184,7 +184,7 @@ export function TaskQueueKanbanBoard({
             <span>{tasksDialog.tasks.length} tasks</span>
           </div>
           <button
-            aria-label="Close completed tasks"
+            aria-label={`Close ${tasksDialogTitle}`}
             className="icon-button"
             onClick={() => setTasksDialog(null)}
             type="button"

@@ -52,7 +52,7 @@ describe("Task Queue board", () => {
     expect(markup).toContain("timeline-task-status-logo-signal-waiting-on-dependency");
     expect(markup.match(/class="task-queue-board-state-label"/g)).toHaveLength(7);
     expect(markup).toContain('aria-pressed="false" class="kanban-project-toggle"');
-    expect(markup).toContain('>Robot</span></button></h3>');
+    expect(markup).toContain('>Robot</span></button></h2>');
     expect(markup).not.toContain("table-pagination");
     expect(markup).not.toContain("Unknown project");
     expect(markup).not.toContain("task-queue-board-card-priority-accented");

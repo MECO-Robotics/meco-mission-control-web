@@ -68,6 +68,9 @@ export function RiskTriageQueue({ bootstrap, activePersonFilter, pendingRiskIds,
       if (risk) onOpenRisk(risk);
     } else { onCloseRisk(); setSelectedTaskId(row.recordId); }
   };
+  const emptyQueueMessage = selection ? "No records match this chart selection. Clear the selection or adjust the filters."
+    : model.rows.length ? "No priority records in the queue. Select a chart group to review other unfinished work."
+    : "No matching risks or unfinished tasks in this scope.";
   const activeCount = Number(filters.source !== "all") + Number(filters.owner !== "all") + Number(filters.signal !== "all") + Number(includeResolvedRisks);
   return <>
     <TopbarResponsiveSearch ariaLabel="Search risks" compactPlaceholder="Search" placeholder="Search risks and affected work…" value={filters.search} onChange={(search) => updateFilters({ search })} actions={<>
@@ -79,13 +82,13 @@ export function RiskTriageQueue({ bootstrap, activePersonFilter, pendingRiskIds,
       ]} />
       <WorkspaceSortMenu label="risks" field={filters.sortField} direction={filters.sortDirection} onFieldChange={(sortField) => updateFilters({ sortField })} onDirectionChange={(sortDirection) => updateFilters({ sortDirection })} options={[{ label: "Priority", value: "priority" }, { label: "Title", value: "title" }, { label: "Due date", value: "dueDate" }]} />
     </>} />
-    {selection ? <AppTopbarSlotPortal slot="controls"><WorkspaceTopbarControls><button className="risk-chart-clear" type="button" aria-label={`Clear chart selection: ${selectionLabel}`} onClick={() => { closeContext(); setSelection(null); }}><span>{selectionLabel}</span><strong>Clear</strong></button></WorkspaceTopbarControls></AppTopbarSlotPortal> : null}
+    {selection ? <AppTopbarSlotPortal slot="controls"><WorkspaceTopbarControls><button className="risk-chart-clear" type="button" title={`Clear chart selection: ${selectionLabel}`} onClick={() => { closeContext(); setSelection(null); }}><span>{selectionLabel} </span><strong>Clear</strong></button></WorkspaceTopbarControls></AppTopbarSlotPortal> : null}
     <WorkspaceTopbarAddMenu actions={buildSingleAddMenuAction({ label: "Add risk", onSelect: onCreateRisk })} ariaLabel="Add risk" title="Add risk" />
     <RiskDashboardCharts areas={model.areas} deadlines={model.deadlines} selection={selection} onSelect={selectChart} />
     <div className={`risk-review-workspace${selected ? " has-selection" : ""}`}>
       <section className="risk-triage" aria-label="Review queue">
         <div className="risk-queue-summary"><h2>Review queue</h2><span>{model.queueRows.length} records · {model.queueRows.filter((row) => row.source === "risk").length} risks · {model.queueRows.filter((row) => row.source === "task").length} tasks</span></div>
-        {model.queueRows.length ? <ul className="workspace-record-list">{pagination.pageItems.map((row) => <RiskTriageRow key={row.key} row={row} pending={row.source === "risk" && pendingRiskIds.has(row.recordId)} selected={selected?.kind === row.source && selected.id === row.recordId} onSelect={() => selectRow(row)} />)}</ul> : <p className="empty-state">{model.rows.length ? "No records match this selection. Clear the chart selection or adjust the filters." : "No matching risks or unfinished tasks in this scope."}</p>}
+        {model.queueRows.length ? <ul className="workspace-record-list">{pagination.pageItems.map((row) => <RiskTriageRow key={row.key} row={row} pending={row.source === "risk" && pendingRiskIds.has(row.recordId)} selected={selected?.kind === row.source && selected.id === row.recordId} onSelect={() => selectRow(row)} />)}</ul> : <p className="empty-state">{emptyQueueMessage}</p>}
         <PaginationControls label="triage items" {...pagination} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />
       </section>
       {selected ? <RiskReviewContext key={`${selected.kind}:${selected.id}`} bootstrap={bootstrap} selected={selected} pending={selected.kind === "risk" && pendingRiskIds.has(selected.id)} error={selected.kind === "risk" ? riskErrors[selected.id] : undefined} onClose={closeContext} onEditRisk={onEditRisk} onUpdateRisk={onUpdateRisk} onOpenRecord={onOpenRecord} /> : null}

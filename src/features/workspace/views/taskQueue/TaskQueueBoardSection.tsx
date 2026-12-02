@@ -53,10 +53,34 @@ export function TaskQueueBoardSection({
 }: TaskQueueBoardSectionProps) {
   const taskQueueBoardShellRef = useRef<HTMLDivElement>(null);
   const startedBoard = useRef(false);
+  const overviewPosition = useRef<{ left: number; headerIndex: number } | null>(null);
+  const headerSelector = ".kanban-swimlane-statuses [role=button]";
+  const focusColumn = (state: TaskQueueBoardState) => {
+    const shell = taskQueueBoardShellRef.current;
+    if (shell) {
+      overviewPosition.current = {
+        left: shell.scrollLeft,
+        headerIndex: Array.from(shell.querySelectorAll(headerSelector)).findIndex((header) => header === document.activeElement),
+      };
+    }
+    setFocusedBoardState(state);
+  };
   const hasTasks = processedTasks.length > 0;
   useLayoutEffect(() => {
     const shell = taskQueueBoardShellRef.current;
-    if (!shell || !hasTasks || focusedBoardState || startedBoard.current) return;
+    if (!shell || !hasTasks) return;
+    const previous = overviewPosition.current;
+    if (focusedBoardState) {
+      if (previous && previous.headerIndex >= 0) shell.querySelector<HTMLElement>(".task-queue-board-focused-exit")?.focus({ preventScroll: true });
+      return;
+    }
+    if (previous) {
+      overviewPosition.current = null;
+      shell.scrollLeft = previous.left;
+      shell.querySelectorAll<HTMLElement>(headerSelector)[previous.headerIndex]?.focus({ preventScroll: true });
+      return;
+    }
+    if (startedBoard.current) return;
     startedBoard.current = true;
     if (shell.clientWidth > 700) return;
     const headers = shell.querySelector(".kanban-swimlane-statuses");
@@ -98,7 +122,7 @@ export function TaskQueueBoardSection({
           openEditTaskModal={openEditTaskModal}
           projectsById={projectsById}
           onClearFocus={() => setFocusedBoardState(null)}
-          onFocusState={setFocusedBoardState}
+          onFocusState={focusColumn}
           onReassignTaskStatus={onReassignTaskStatus}
           subsystemsById={subsystemsById}
           tasks={processedTasks}
