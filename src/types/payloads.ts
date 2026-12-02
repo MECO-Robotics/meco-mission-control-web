@@ -21,7 +21,8 @@ export interface MilestonePayload {
   title: string;
   type: MilestoneType;
   status: MilestoneStatus;
-  startAt: string;
+  date: string | null;
+  startAt: string | null;
   endAt: string | null;
   description: string;
   projectIds: string[];

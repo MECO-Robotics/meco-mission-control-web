@@ -34,17 +34,17 @@ export function useMilestoneEditor({
     emptyTimelineMilestoneDraft(DEFAULT_MILESTONE_TYPE),
   );
   const [milestoneStartDate, setMilestoneStartDate] = useState("");
-  const [milestoneStartTime, setMilestoneStartTime] = useState("18:00");
+  const [milestoneStartTime, setMilestoneStartTime] = useState("");
   const [milestoneEndDate, setMilestoneEndDate] = useState("");
   const [milestoneEndTime, setMilestoneEndTime] = useState("");
   const [milestoneError, setMilestoneError] = useState<string | null>(null);
   const [isSavingMilestone, setIsSavingMilestone] = useState(false);
   const [isDeletingMilestone, setIsDeletingMilestone] = useState(false);
 
-  const session = useRef({ pending: false });
+  const session = useRef<{ pending: boolean; original?: MilestoneRecord }>({ pending: false });
   useEffect(() => () => { session.current = { pending: false }; }, []);
-  const beginSession = useCallback(() => {
-    session.current = { pending: false };
+  const beginSession = useCallback((original?: MilestoneRecord) => {
+    session.current = { pending: false, original };
     setIsSavingMilestone(false);
     setIsDeletingMilestone(false);
   }, []);
@@ -73,7 +73,7 @@ export function useMilestoneEditor({
       projectIds: createProjectIds,
     });
     setMilestoneStartDate(day);
-    setMilestoneStartTime("18:00");
+    setMilestoneStartTime("");
     setMilestoneEndDate("");
     setMilestoneEndTime("");
     setMilestoneError(null);
@@ -96,19 +96,16 @@ export function useMilestoneEditor({
   };
 
   const openEditMilestoneModal = useCallback((milestone: MilestoneRecord) => {
-    beginSession();
+    beginSession(milestone);
     setMilestoneModalMode("edit");
     setActiveMilestoneId(milestone.id);
-    setMilestoneDraft({
-      ...timelineMilestoneDraftFromRecord(milestone),
-      projectIds: milestone.projectIds.length > 0 ? milestone.projectIds : scopedProjectIds,
-    });
+    setMilestoneDraft(timelineMilestoneDraftFromRecord(milestone));
     setMilestoneStartDate(datePortion(milestone.startAt ?? milestone.date ?? ""));
-    setMilestoneStartTime(milestone.startAt ? timePortion(milestone.startAt) : "18:00");
+    setMilestoneStartTime(milestone.startAt ? timePortion(milestone.startAt) : "");
     setMilestoneEndDate(milestone.endAt ? datePortion(milestone.endAt) : "");
     setMilestoneEndTime(milestone.endAt ? timePortion(milestone.endAt) : "");
     setMilestoneError(null);
-  }, [beginSession, scopedProjectIds]);
+  }, [beginSession]);
 
   const handleMilestoneSubmit = async (milestone: FormEvent<HTMLFormElement>) => {
     milestone.preventDefault();
@@ -127,24 +124,20 @@ export function useMilestoneEditor({
       return;
     }
 
-    const hasStartTime = milestoneStartTime.trim().length > 0;
-    const hasEndTime = milestoneEndTime.trim().length > 0;
-    if (hasStartTime !== hasEndTime) {
-      setMilestoneError("Start time and end time must both be set, or both be empty.");
+    if ((milestoneEndDate || milestoneEndTime) && !milestoneStartTime) {
+      setMilestoneError("Enter a start time to schedule an end.");
+      return;
+    }
+    if (milestoneEndDate && !milestoneEndTime) {
+      setMilestoneError("Enter an end time for the selected end date.");
       return;
     }
 
-    const normalizedStartTime = milestoneStartTime.trim().length > 0 ? milestoneStartTime : "12:00";
-    const startAt = buildDateTime(milestoneStartDate, normalizedStartTime);
-    const includeEndDate = milestoneEndDate.trim().length > 0 || milestoneEndTime.trim().length > 0;
-    const endAt = includeEndDate
-      ? buildDateTime(
-          milestoneEndDate.trim().length > 0 ? milestoneEndDate : milestoneStartDate,
-          milestoneEndTime.trim().length > 0 ? milestoneEndTime : normalizedStartTime,
-        )
-      : null;
+    const original = session.current.original;
+    const startAt = milestoneStartTime ? buildDateTime(milestoneStartDate, milestoneStartTime, original?.startAt) : null;
+    const endAt = milestoneEndTime ? buildDateTime(milestoneEndDate || milestoneStartDate, milestoneEndTime, original?.endAt) : null;
 
-    if (endAt && compareDateTimes(endAt, startAt) < 0) {
+    if (startAt && endAt && compareDateTimes(endAt, startAt) < 0) {
       setMilestoneError("End date/time must be after the start date/time.");
       return;
     }
@@ -159,6 +152,7 @@ export function useMilestoneEditor({
         title: normalizedTitle,
         type: milestoneDraft.type,
         status: milestoneDraft.status,
+        date: original?.startAt && startAt === original.startAt ? original.date ?? null : milestoneStartDate,
         startAt,
         endAt,
         description: milestoneDraft.description.trim(),

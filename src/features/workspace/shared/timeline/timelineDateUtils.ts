@@ -26,14 +26,17 @@ function formatMonthDayShortYearFromDay(day: string) {
 }
 
 export function datePortion(dateTime: string) {
-  return dateTime.slice(0, 10);
+  return dateTime.includes("T") ? formatLocalDate(new Date(dateTime)) : dateTime;
 }
 
 export function timePortion(dateTime: string) {
-  return dateTime.length >= 16 ? dateTime.slice(11, 16) : "12:00";
+  if (!dateTime.includes("T")) return "";
+  const date = new Date(dateTime);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-export function buildDateTime(date: string, time: string) {
+export function buildDateTime(date: string, time: string, original?: string | null) {
+  if (original && date === datePortion(original) && time === timePortion(original)) return original;
   return `${date}T${time}:00`;
 }
 

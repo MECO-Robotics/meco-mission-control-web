@@ -7,8 +7,7 @@ import type { MemberPayload } from "@/types/payloads";
 import { RosterAttendanceFields } from "./RosterAttendanceFields";
 
 interface RosterEditPersonModalProps {
-  isOpen: boolean;
-  memberEditDraft: MemberPayload | null;
+  memberEditDraft: MemberPayload;
   setMemberEditDraft: React.Dispatch<React.SetStateAction<MemberPayload | null>>;
   selectedMemberId: string | null;
   isSavingMember: boolean;
@@ -22,7 +21,6 @@ interface RosterEditPersonModalProps {
 }
 
 export const RosterEditPersonModal: React.FC<RosterEditPersonModalProps> = ({
-  isOpen,
   memberEditDraft,
   setMemberEditDraft,
   selectedMemberId,
@@ -35,12 +33,16 @@ export const RosterEditPersonModal: React.FC<RosterEditPersonModalProps> = ({
   isElevatedRole,
   getEmailPlaceholder,
 }) => {
-  if (!isOpen || !memberEditDraft) {
-    return null;
-  }
+  const signature = JSON.stringify(memberEditDraft);
+  const initialDraft = React.useRef(signature);
+  const dismiss = () => {
+    if (isSavingMember || isDeletingMember) return;
+    if (signature !== initialDraft.current && !window.confirm("Discard unsaved changes?")) return;
+    onClose();
+  };
 
   return (
-    <ModalDialog label="Edit person" onClose={onClose} dismissOnBackdrop>
+    <ModalDialog label="Edit person" onClose={dismiss} dismissOnBackdrop>
       <section  className="modal-card roster-edit-modal" >
         <div className="panel-header compact-header roster-modal-header">
           <div className="queue-section-header">
@@ -108,7 +110,7 @@ export const RosterEditPersonModal: React.FC<RosterEditPersonModalProps> = ({
               <IconTrash />
               {isDeletingMember ? "Deleting..." : "Delete"}
             </button>
-            <button className="secondary-action" onClick={onClose} type="button">
+            <button className="secondary-action" onClick={dismiss} type="button">
               Cancel
             </button>
             <button className="primary-action" disabled={isSavingMember} type="submit">
