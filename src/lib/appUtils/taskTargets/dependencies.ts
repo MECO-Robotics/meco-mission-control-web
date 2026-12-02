@@ -8,7 +8,7 @@ export function getTaskDependencyDrafts(
 ): TaskDependencyDraft[] {
   return (bootstrap?.taskDependencies ?? [])
     .filter((dependency) => dependency.taskId === task.id)
-    .map(({ id, kind, refId, requiredState, dependencyType }) => ({
-      id, kind, refId, requiredState, dependencyType,
+    .map(({ id, kind, refId, requiredState, requiredCondition, dependencyType }) => ({
+      id, kind, refId, requiredState, requiredCondition, dependencyType,
     }));
 }

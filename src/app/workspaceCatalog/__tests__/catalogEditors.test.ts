@@ -297,27 +297,49 @@ it("routes purchase approval and order metadata through their domain commands", 
   expect(read().mode).toBeNull();
 });
 
-it("retries uncertain stock writes with the submitted operation until acknowledged", async () => {
-  const { read, record } = setup(cases.find((item) => item.name === "material")!);
-  const submit = (quantity: number) => (read().raw as ReturnType<typeof useMaterialEditor>).handleMaterialTransaction({
-    movementType: "consumption", quantity, reason: "Fixture assembly",
-  });
+it("recovers a stock operation after reopening without losing another operator's movement", async () => {
+  const records = new Map<string, string>();
+  const storage = {
+    get length() { return records.size; },
+    key: (index: number) => [...records.keys()][index],
+    getItem: (key: string) => records.get(key) ?? null,
+    setItem: (key: string, value: string) => { records.set(key, value); },
+    removeItem: (key: string) => { records.delete(key); },
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: storage } });
+  const material = cases.find((item) => item.name === "material")!;
+  const open = (accountId: string) => {
+    const { read, record, dependencies } = setup(material);
+    Object.assign(dependencies, { accountId });
+    read().openEdit(record);
+    return () => read().raw as ReturnType<typeof useMaterialEditor>;
+  };
+  const ledger = new Map<string, number>();
+  let loseReply = true;
   const create = jest.mocked(inventory.createMaterialTransactionRecord);
-  create.mockRejectedValueOnce(new Error("Connection lost"));
-  create.mockResolvedValueOnce({ operationId: "unexpected" } as never);
-  create.mockImplementation(async (materialId, payload) => ({ materialId, operationId: payload.operationId }) as never);
-  read().openEdit(record);
-  expect(await submit(2)).toBe(false);
-  expect(await submit(1)).toBe(false);
-  read().close();
-  read().openEdit(record);
-  expect(await submit(2)).toBe(true);
-  expect(await submit(1)).toBe(true);
-  expect(await submit(2)).toBe(true);
-  const ids = create.mock.calls.map(([, payload]) => payload.operationId);
-  expect(ids[0]).toBe(ids[2]);
-  expect(ids[1]).toBe(ids[3]);
-  expect(new Set(ids).size).toBe(3);
+  create.mockImplementation(async (materialId, payload) => {
+    ledger.set(payload.operationId, payload.quantity);
+    if (loseReply) { loseReply = false; throw new Error("Reply lost"); }
+    return { operationId: payload.operationId, materialId } as never;
+  });
+  const draft = { movementType: "consumption", quantity: 2, reason: "Fixture assembly" } as const;
+  try {
+    expect(await open("one")().handleMaterialTransaction(draft)).toBe(false);
+    const other = open("two");
+    expect(other().pendingMaterialTransaction).toBeNull();
+    expect(await other().handleMaterialTransaction(draft)).toBe(true);
+    const reopened = open("one");
+    const previous = reopened().pendingMaterialTransaction!;
+    expect(previous).toMatchObject(draft);
+    expect(await reopened().handleMaterialTransaction({ ...draft, quantity: 3 })).toBe(false);
+    expect(await reopened().handleMaterialTransaction(previous, previous.operationId)).toBe(true);
+    expect([...ledger.values()]).toEqual([2, 2]);
+    expect(reopened().pendingMaterialTransaction).toBeNull();
+    expect(await reopened().handleMaterialTransaction(draft)).toBe(true);
+    expect(ledger.size).toBe(3);
+  } finally {
+    Reflect.deleteProperty(globalThis, "window");
+  }
 });
 
 it("keeps short purchase titles in the draft and omits immutable source fields on edit", async () => {

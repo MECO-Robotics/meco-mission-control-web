@@ -25,6 +25,7 @@ export function renderMaterialModal(materialModalMode: "create" | "edit") {
       setMaterialDraft: jest.fn(),
       bootstrap: EMPTY_BOOTSTRAP,
       requestPhotoUpload: jest.fn(async () => "https://example.test/material.png"),
+      pendingMaterialTransaction: null, forgetMaterialTransaction: jest.fn(),
       handleMaterialTransaction: jest.fn(async () => true),
       materialTransactions: [],
     }),
