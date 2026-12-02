@@ -1,5 +1,6 @@
 import { getMemberActiveSeasonIds, isMemberActiveInSeason } from "@/lib/appUtils/common";
 import { localTodayDate } from "@/lib/dateUtils";
+import { applyLocalTaskEdit } from "./taskEdit";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
 
@@ -523,7 +524,7 @@ function removeReferences(snapshot: BootstrapPayload, resource: string, id: stri
 export function applyLocalCommand(snapshot: BootstrapPayload, path: string, options: RequestInit = {}, actorMemberId?: string | null): unknown {
   const pathname = path.split("?")[0].replace(/^\/api\//, "").replace(/^\//, "");
   const method = (options.method ?? "GET").toUpperCase();
-  const body: Record<string, unknown> = typeof options.body === "string" ? JSON.parse(options.body) : {};
+  let body: Record<string, unknown> = typeof options.body === "string" ? JSON.parse(options.body) : {};
   if (!body || Array.isArray(body) || typeof body !== "object") throw new Error("Expected a JSON command object.");
 
   const parts = pathname.split("/");
@@ -559,6 +560,10 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   if (id && index < 0) throw new Error(`The ${resource} record no longer exists in this local workspace.`);
   if (method === "GET") return id ? { item: rows[index] } : { items: rows };
   if (!((method === "POST" && !id) || ((method === "PATCH" || method === "DELETE") && id))) throw new Error(`This local workspace does not support ${method} /${pathname}; nothing was synced.`);
+
+  if (resource === "tasks" && id && method === "PATCH" && (body.expected || body.dependencyEdit)) {
+    body = applyLocalTaskEdit(snapshot, id, rows[index], body, newLocalId);
+  }
 
   if (resource === "materials" && Object.hasOwn(body, "onHandQuantity")) throw localCommandError("Stock quantities are managed by material transactions.", 400);
 

@@ -471,3 +471,19 @@ test("preserves the task and actor recorded in material history", () => {
   expect(() => command(state, "/members/actor", {}, "DELETE")).toThrow("material history");
   expect(state).toEqual(saved);
 });
+
+test("conditional dependency edits reject missing targets, self-links, hard cycles and unresolved completed-task links", () => {
+  const state = snapshot();
+  state.tasks.push({ ...state.tasks[0], id: "other" });
+  const edge = { taskId: "task", kind: "task" as const, refId: "other", requiredState: "complete", dependencyType: "hard" as const };
+  const edit = (refId: string) => command(state, "/tasks/task", { expected: { title: "Work" }, title: "Changed", dependencyEdit: { before: [], after: [{ ...edge, refId }] } }, "PATCH");
+  expect(() => edit("deleted")).toThrow("existing dependency target");
+  expect(() => edit("task")).toThrow("existing dependency target");
+  state.taskDependencies.push({ ...edge, id: "reverse", taskId: "other", refId: "task", createdAt: "today" });
+  expect(() => edit("other")).toThrow("cycle");
+  state.taskDependencies = [];
+  state.tasks[0].status = "complete";
+  expect(() => edit("other")).toThrow("required dependencies");
+  expect(state.tasks[0].title).toBe("Work");
+  expect(state.taskDependencies).toEqual([]);
+});
