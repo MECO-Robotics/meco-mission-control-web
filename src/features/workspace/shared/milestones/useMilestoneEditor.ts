@@ -135,12 +135,17 @@ export function useMilestoneEditor({
       return;
     }
 
-    const { startAt, endAt } = buildMilestoneInterval(
+    const interval = buildMilestoneInterval(
       milestoneStartTime ? `${milestoneStartDate}T${milestoneStartTime}` : null,
       milestoneEndTime ? `${milestoneEndDate || milestoneStartDate}T${milestoneEndTime}` : null,
       original,
     );
 
+    if (!interval) {
+      setMilestoneError("This time does not exist on the selected date in your time zone. Choose another time.");
+      return;
+    }
+    const { startAt, endAt } = interval;
     if (startAt && endAt && compareDateTimes(endAt, startAt) < 0) {
       setMilestoneError("End date/time must be after the start date/time.");
       return;

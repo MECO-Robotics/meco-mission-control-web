@@ -229,3 +229,17 @@ test.each([true, false])("edited or newly added endpoints retain a zoned start's
   expect(payload.endAt).toMatch(/(?:Z|[+-]\d{2}:\d{2})$/);
   expect(new Date(payload.endAt!).toISOString()).toBe(end.toISOString());
 });
+
+test("zoned edits accept only times that exist in the operator's time zone", async () => {
+  const { args, useEditor } = setup();
+  useEditor().openEditMilestoneModal({ ...record, startAt: "2026-03-07T16:00:00Z", endAt: null });
+  useEditor().setMilestoneStartDate("2026-03-08");
+  useEditor().setMilestoneStartTime("02:30");
+  await useEditor().handleMilestoneSubmit(submit);
+  if (new Date("2026-03-08T02:30:00").getHours() !== 2) {
+    expect(useEditor().milestoneError).toMatch(/does not exist/);
+    expect(args.onSaveTimelineMilestone).not.toHaveBeenCalled();
+  } else {
+    expect(args.onSaveTimelineMilestone).toHaveBeenCalledTimes(1);
+  }
+});

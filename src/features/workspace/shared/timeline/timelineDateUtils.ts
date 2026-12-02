@@ -36,13 +36,15 @@ export function timePortion(dateTime: string) {
 }
 
 export function buildMilestoneInterval(start: string | null, end: string | null, original?: { startAt: string | null; endAt: string | null }) {
+  const localMinute = (value: string) => `${datePortion(value)}T${timePortion(value)}`;
   const unchangedValue = (input: string | null, value?: string | null) =>
-    value && input === `${datePortion(value)}T${timePortion(value)}` ? value : null;
+    value && input === localMinute(value) ? value : null;
   const originalStart = unchangedValue(start, original?.startAt);
   const originalEnd = unchangedValue(end, original?.endAt);
   // An unchanged endpoint establishes whether the interval uses instants or floating wall times.
   const reference = originalStart ?? originalEnd ?? original?.startAt ?? original?.endAt;
   const zoned = /(?:Z|[+-]\d{2}:\d{2})$/i.test(reference ?? "");
+  if (zoned && [start, end].some(input => input && localMinute(input) !== input)) return null;
   const serialize = (input: string | null) => {
     if (!input) return null;
     const local = `${input}:00`;
