@@ -451,7 +451,12 @@ test("local material transactions compare normalized quantities and reject zero 
   expect(command(state, path, payload)).toMatchObject({ replayed: true });
   expect(() => command(state, path, { ...payload, operationId: "tiny", quantity: 1e-14 })).toThrow("zero");
   expect(() => command(state, path, { ...payload, operationId: "consume", movementType: "consumption" })).toThrow("Tools");
-  expect(state.materialTransactions).toHaveLength(1);
+  command(state, "/materials/tool", { category: "metal" }, "PATCH");
+  const consumed = { movementType: "consumption", operationId: "before-tool", quantity: 1, reason: "Build use" };
+  command(state, path, consumed);
+  command(state, "/materials/tool", { category: "tool" }, "PATCH");
+  expect(command(state, path, consumed)).toMatchObject({ replayed: true });
+  expect(state.materialTransactions).toHaveLength(2);
 });
 
 test("preserves the task and actor recorded in material history", () => {

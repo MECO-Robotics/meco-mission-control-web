@@ -309,7 +309,6 @@ function createLocalMaterialTransaction(snapshot: BootstrapPayload, materialId: 
   }
   if (movementType === "adjustment" && adjustmentDirection !== "increase" && adjustmentDirection !== "decrease") throw localCommandError("Choose whether the adjustment increases or decreases stock.", 400);
   if (movementType !== "adjustment" && adjustmentDirection !== undefined) throw localCommandError("Adjustment direction only applies to adjustments.", 400);
-  if (material.category === "tool" && movementType === "consumption") throw localCommandError("Tools cannot be consumed.", 409);
   const signedQuantity = movementType === "consumption" || (movementType === "adjustment" && adjustmentDirection === "decrease") ? -quantity : quantity;
   const quantityDelta = Number(signedQuantity.toFixed(12));
   if (!quantityDelta) throw localCommandError("Material transaction quantity rounds to zero.", 400);
@@ -319,6 +318,7 @@ function createLocalMaterialTransaction(snapshot: BootstrapPayload, materialId: 
     if (!samePayload) throw localCommandError("This operationId was already used with a different material transaction.", 409);
     return { item: material, transaction: previous, replayed: true };
   }
+  if (material.category === "tool" && movementType === "consumption") throw localCommandError("Tools cannot be consumed.", 409);
   const currentBalance = recalculateLocalMaterialBalance(snapshot, materialId)?.onHandQuantity ?? null;
   if (quantityDelta < 0) {
     if (currentBalance === null) throw localCommandError("A count reconciliation is required before decreasing stock.", 409);
