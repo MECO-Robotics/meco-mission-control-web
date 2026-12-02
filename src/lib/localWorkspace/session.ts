@@ -1,3 +1,4 @@
+import type { MaterialTransactionPayload } from "@/types/payloads";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { normalizeBootstrapPayload } from "@/lib/auth/bootstrap/payload";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
@@ -5,15 +6,28 @@ import { localRosterInsights } from "./roster";
 import { applyLocalCommand, refreshLocalTaskState } from "./commands";
 
 const STORAGE_KEY = "meco.local-demo.v1";
+export const DEMO_STOCK_RETRY_PREFIX = "meco.local-demo.stock-retry.v1:";
 const SNAPSHOT_SCHEMA_VERSION = 4;
 export type LocalWorkspaceMode = "demo" | "tutorial" | null;
-type Workspace = { mode: Exclude<LocalWorkspaceMode, null>; snapshot: BootstrapPayload | null; readError?: Error; ready: Promise<void> | null };
+type Workspace = { mode: Exclude<LocalWorkspaceMode, null>; snapshot: BootstrapPayload | null; tutorialStockRetries?: Map<string, MaterialTransactionPayload>; readError?: Error; ready: Promise<void> | null };
 let active: Workspace | null = null;
 let beforeTutorial: Workspace | null = null;
 let seed: BootstrapPayload | null = null;
 let generation = 0;
 export function getLocalWorkspaceGeneration() { return generation; }
 const listeners = new Set<() => void>();
+
+export function getTutorialStockRetries() {
+  return active?.mode === "tutorial" ? (active.tutorialStockRetries ??= new Map<string, MaterialTransactionPayload>()) : null;
+}
+
+function clearDemoStockRetries() {
+  const storage = window.sessionStorage;
+  for (let index = storage.length - 1; index >= 0; index--) {
+    const key = storage.key(index);
+    if (key?.startsWith(DEMO_STOCK_RETRY_PREFIX)) storage.removeItem(key);
+  }
+}
 
 export function getLocalWorkspaceMode(): LocalWorkspaceMode { return active?.mode ?? null; }
 export function subscribeLocalWorkspace(listener: () => void) {
@@ -117,6 +131,7 @@ async function initialize(workspace: Workspace, loadSeed: () => Promise<Bootstra
 
 export function resetLocalDemo() {
   // Remove first: storage failure must not report a successful reset.
+  clearDemoStockRetries();
   window.sessionStorage.removeItem(STORAGE_KEY);
   seed = null;
   active = { mode: "demo", snapshot: null, ready: null };
@@ -165,7 +180,10 @@ export async function requestLocalWorkspace<T>(
   if (pathname === "/tutorial/session/reset") {
     if (workspace.mode !== "tutorial") throw new Error("No local tutorial is active.");
     const body = typeof options.body === "string" ? JSON.parse(options.body) as { mode?: string } : {};
-    if (body.mode === "baseline") workspace.snapshot = structuredClone(seed!);
+    if (body.mode === "baseline") {
+      workspace.snapshot = structuredClone(seed!);
+      workspace.tutorialStockRetries?.clear();
+    }
     else {
       active = beforeTutorial;
       beforeTutorial = null;

@@ -1,3 +1,4 @@
+import { materialTransactionRetry } from "@/app/workspaceCatalog/materialTransactionRetry";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { requestApi } from "@/lib/auth/core/request";
@@ -9,6 +10,8 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 const originalFetch = globalThis.fetch;
 const data = new Map<string, string>();
 const storage = {
+  get length() { return data.size; },
+  key: (index: number) => [...data.keys()][index] ?? null,
   getItem: (key: string) => data.get(key) ?? null,
   setItem: jest.fn((key: string, value: string) => { data.set(key, value); }),
   removeItem: (key: string) => { data.delete(key); },
@@ -33,6 +36,21 @@ it("saves demo edits locally across reopening and never sends mutation or refres
   expect((await read()).materials[0].name).toBe("Local edit");
   expect(fetch).toHaveBeenCalledTimes(calls);
   expect(jest.mocked(fetch).mock.calls.every(([, options]) => !options?.method || options.method === "GET")).toBe(true);
+});
+
+it("recovers an unconfirmed local stock debit in the same tab and clears its receipt when the demo is reset", async () => {
+  const draft = { operationId: "demo-debit", movementType: "consumption", reason: "Build", quantity: 1 } as const;
+  await read();
+  await requestApi("/materials/material/transactions", { method: "POST", body: JSON.stringify({ ...draft, movementType: "receipt", operationId: "opening", quantity: 2 }) });
+  materialTransactionRetry(null, "material").save(draft);
+  const submit = () => requestApi<{replayed: boolean}>("/materials/material/transactions", { method: "POST", body: JSON.stringify(draft) });
+  expect((await submit()).replayed).toBe(false);
+  leaveLocalWorkspace(); enterLocalDemo();
+  expect(materialTransactionRetry(null, "material").read()).toEqual(draft);
+  expect((await submit()).replayed).toBe(true);
+  expect((await read()).materials[0].onHandQuantity).toBe(1);
+  resetLocalDemo();
+  expect(materialTransactionRetry(null, "material").read()).toBeNull();
 });
 
 it("keeps created milestones visible in their project season after reopening the local demo", async () => {

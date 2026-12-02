@@ -1,18 +1,17 @@
 import { apiBaseUrl } from "@/lib/auth/core/request";
-import { getLocalWorkspaceGeneration, getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
+import { DEMO_STOCK_RETRY_PREFIX, getLocalWorkspaceMode, getTutorialStockRetries } from "@/lib/localWorkspace/session";
 import type { MaterialTransactionPayload } from "@/types/payloads";
 
-// Local tutorial and demo commands never leave the tab.
-const localRetries = new Map<string, MaterialTransactionPayload>();
-
 export function materialTransactionRetry(accountId: string | null, materialId: string) {
-  const local = getLocalWorkspaceMode();
-  const scope = JSON.stringify(local ? [local, getLocalWorkspaceGeneration(), materialId] : [apiBaseUrl, accountId, materialId]);
-  const prefix = `meco.stock-retry.v1:${scope}:`;
+  const demo = getLocalWorkspaceMode() === "demo";
+  const tutorial = getTutorialStockRetries();
+  const storageForWorkspace = () => demo ? window.sessionStorage : window.localStorage;
+  const scope = JSON.stringify([apiBaseUrl, accountId, materialId]);
+  const prefix = demo ? DEMO_STOCK_RETRY_PREFIX + JSON.stringify(materialId) + ":" : `meco.stock-retry.v1:${scope}:`;
   return {
     read(): MaterialTransactionPayload | null {
-      if (local) return localRetries.get(prefix) ?? null;
-      const storage = window.localStorage;
+      if (tutorial) return tutorial.get(materialId) ?? null;
+      const storage = storageForWorkspace();
       for (let index = 0; index < storage.length; index++) {
         const key = storage.key(index);
         if (!key?.startsWith(prefix)) continue;
@@ -25,13 +24,13 @@ export function materialTransactionRetry(accountId: string | null, materialId: s
       return null;
     },
     save(payload: MaterialTransactionPayload) {
-      if (local) localRetries.set(prefix, payload);
-      else window.localStorage.setItem(prefix + payload.operationId, JSON.stringify(payload));
+      if (tutorial) tutorial.set(materialId, payload);
+      else storageForWorkspace().setItem(prefix + payload.operationId, JSON.stringify(payload));
     },
     remove(operationId: string) {
-      if (local) {
-        if (localRetries.get(prefix)?.operationId === operationId) localRetries.delete(prefix);
-      } else window.localStorage.removeItem(prefix + operationId);
+      if (tutorial) {
+        if (tutorial.get(materialId)?.operationId === operationId) tutorial.delete(materialId);
+      } else storageForWorkspace().removeItem(prefix + operationId);
     },
   };
 }
