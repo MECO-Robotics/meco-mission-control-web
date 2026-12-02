@@ -52,7 +52,8 @@ export function useCadStepWorkflow({
   const [isFinalizing, setIsFinalizing] = useState(false);
   const selectedCadSnapshotIdRef = useRef("");
   const snapshotListRequestRef = useRef(0);
-  const uploadRequestRef = useRef(0);
+  const activeUpload = useRef<AbortController | null>(null);
+  useEffect(() => () => activeUpload.current?.abort(), [projectId, seasonId]);
   const groupRepeatedInstancesRef = useRef(groupRepeatedInstances);
   const latestCadSnapshotScopeRef = useRef({ projectId, seasonId });
   latestCadSnapshotScopeRef.current = { projectId, seasonId };
@@ -113,12 +114,6 @@ export function useCadStepWorkflow({
     && latestCadSnapshotScopeRef.current.seasonId === requestedSeasonId
   ), []);
 
-  const isCurrentUpload = useCallback((
-    requestId: number,
-    requestedProjectId?: string | null,
-    requestedSeasonId?: string | null,
-  ) => uploadRequestRef.current === requestId && isCurrentScope(requestedProjectId, requestedSeasonId), [isCurrentScope]);
-
   const loadCadSnapshots = useCallback(async (preferredSnapshotId?: string) => {
     const requestId = snapshotListRequestRef.current + 1;
     snapshotListRequestRef.current = requestId;
@@ -175,25 +170,29 @@ export function useCadStepWorkflow({
       return;
     }
 
-    const requestId = uploadRequestRef.current + 1;
-    uploadRequestRef.current = requestId;
+    activeUpload.current?.abort();
+    const upload = new AbortController();
+    activeUpload.current = upload;
     const requestedProjectId = projectId;
     const requestedSeasonId = seasonId;
+    const isCurrentUpload = () => !upload.signal.aborted && isCurrentScope(requestedProjectId, requestedSeasonId);
     setIsUploadingStep(true);
     setMessage("Preparing optimized glTF preview…");
     try {
-      const optimizedModel = await createOptimizedCadFile(stepFile);
-      if (!isCurrentUpload(requestId, requestedProjectId, requestedSeasonId)) return;
+      const optimizedModel = await createOptimizedCadFile(stepFile, upload.signal);
+      if (!isCurrentUpload()) return;
       setMessage("Uploading source STEP and optimized preview…");
       const response = await uploadCadStepFile({
         file: stepFile,
         optimizedModel,
+        signal: upload.signal,
         label: stepLabel,
         projectId,
         seasonId,
       });
+      if (!isCurrentUpload()) return;
       const didLoadSnapshots = await loadCadSnapshots(response.snapshot.id);
-      if (!didLoadSnapshots || !isCurrentUpload(requestId, requestedProjectId, requestedSeasonId)) {
+      if (!didLoadSnapshots || !isCurrentUpload()) {
         return;
       }
       setPreviewFile(optimizedModel);
@@ -204,11 +203,12 @@ export function useCadStepWorkflow({
         `STEP import ready for review: ${response.summary.assemblyCount} assemblies, ${response.summary.partDefinitionCount} part definitions, ${response.summary.warningCount} warnings.`,
       );
     } catch (error) {
-      if (isCurrentUpload(requestId, requestedProjectId, requestedSeasonId)) {
+      if (isCurrentUpload()) {
         setMessage(getCadWorkflowErrorMessage(error));
       }
     } finally {
-      if (uploadRequestRef.current === requestId) {
+      if (activeUpload.current === upload && !upload.signal.aborted) {
+        activeUpload.current = null;
         setIsUploadingStep(false);
       }
     }
@@ -318,7 +318,13 @@ export function useCadStepWorkflow({
     stepMappings, stepSummary, stepTree, stepWarnings,
     isFinalizing, isSavingMapping, isUploadingStep,
     previewFile,
-    setStepFile: (file: File | null) => { setStepFile(file); setPreviewFile(null); },
+    setStepFile: (file: File | null) => {
+      activeUpload.current?.abort();
+      activeUpload.current = null;
+      setIsUploadingStep(false);
+      setStepFile(file);
+      setPreviewFile(null);
+    },
     setStepLabel,
     handleConfirmHierarchyDecision, handleConfirmMapping, handleFinalize, handleGroupRepeatedInstancesChange,
     handleSnapshotChange, handleStepUpload,

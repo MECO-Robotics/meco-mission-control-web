@@ -3,6 +3,9 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { WorkspaceCadSection } from "@/features/workspace/components/sections/WorkspaceCadSection";
+import { createOptimizedCadFile } from "../viewer/createOptimizedCadFile";
+import { useCadStepWorkflow } from "../hooks/useCadStepWorkflow";
 import { uploadCadStepFile } from "../api/cadStepApi";
 import {
   createOnshapeDocumentRef,
@@ -19,6 +22,8 @@ import type {
   OnshapeOverview
 } from "../model/onshapeCadTypes";
 import { parseOnshapeUrl } from "../model/onshapeUrlParser";
+
+jest.mock("../viewer/createOptimizedCadFile");
 
 jest.mock("../api/cadStepApi", () => ({
   fetchCadSnapshots: jest.fn(),
@@ -132,6 +137,45 @@ describe("CAD STEP mapper basics", () => {
     expect(markup).toContain("API budget");
     expect(markup.indexOf("Detect CAD structure")).toBeLessThan(markup.indexOf("CAD / Onshape integration"));
     expect(markup).not.toContain("<h2>STEP import</h2>");
+    expect(uploadCadStepFile).not.toHaveBeenCalled();
+  });
+
+  it("remounts the CAD workspace for project and season changes", () => {
+    function scopeKey(projectId: string, seasonId: string) {
+      let key: React.Key | null = null;
+      function Probe() {
+        const section = WorkspaceCadSection({
+          selectedProject: { id: projectId }, selectedSeasonId: seasonId,
+          mechanismsById: {}, partDefinitionsById: {}, subsystemsById: {},
+        } as React.ComponentProps<typeof WorkspaceCadSection>);
+        const view = React.Children.toArray(section.props.children.props.children)
+          .find((child) => React.isValidElement(child) && child.type === CadIntegrationView);
+        if (React.isValidElement(view)) key = view.key;
+        return null;
+      }
+      renderToStaticMarkup(React.createElement(Probe));
+      return key;
+    }
+    expect(new Set([scopeKey("a", "1"), scopeKey("b", "1"), scopeKey("a", "2")]).size).toBe(3);
+  });
+
+  it("drops a pending model conversion when the selected file changes", async () => {
+    const source = new File(["model"], "original.step");
+    let workflow!: ReturnType<typeof useCadStepWorkflow>;
+    function Probe() {
+      workflow = useCadStepWorkflow({ projectId: "robot", seasonId: "season" });
+      if (!workflow.stepFile) workflow.setStepFile(source);
+      return null;
+    }
+    renderToStaticMarkup(React.createElement(Probe));
+    let finish!: (file: File) => void;
+    jest.mocked(createOptimizedCadFile).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const pending = workflow.handleStepUpload({ preventDefault() {} } as React.FormEvent<HTMLFormElement>);
+    const [, signal] = jest.mocked(createOptimizedCadFile).mock.lastCall!;
+    workflow.setStepFile(null);
+    expect(signal.aborted).toBe(true);
+    finish(new File(["preview"], "original.glb"));
+    await pending;
     expect(uploadCadStepFile).not.toHaveBeenCalled();
   });
 
