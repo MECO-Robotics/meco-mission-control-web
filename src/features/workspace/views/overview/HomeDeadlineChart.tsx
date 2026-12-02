@@ -29,12 +29,14 @@ export function HomeDeadlineChart({ model, onSelect }: {
     <div className="home-deadline-columns" role="group" aria-label="Daily task deadlines and milestone dates">
       {model.days.map(day => {
         const date = parseLocalDate(day.key)!;
+        const dayLabel = date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        const milestonesLabel = day.milestones.length ? `◆ ${day.milestones.length} ` : "";
         const statuses = deadlineStatuses.map(status => ({ ...status, count: day.tasks.filter(task => task.status === status.id).length }));
         const breakdown = statuses.map(status => `${status.label}: ${status.count}`).join(", ");
         const description = `${day.key}: ${counts(day)}${day.tasks.length ? `. ${breakdown}` : ""}`;
         return <button className="home-deadline-day" key={day.key} type="button"
-          aria-label={description} title={description} onClick={() => onSelect(day.key)}>
-          <span className="home-deadline-count" aria-hidden="true">{day.tasks.length}</span>
+          aria-label={`${day.tasks.length} ${milestonesLabel}${dayLabel} — ${description}`} title={description} onClick={() => onSelect(day.key)}>
+          <span className="home-deadline-count" aria-hidden="true">{day.tasks.length} </span>
           <span className="home-deadline-track" aria-hidden="true">
             <span className="home-deadline-bar"
               style={{ height: `${model.maxTaskCount ? day.tasks.length / model.maxTaskCount * 100 : 0}%` }}>
@@ -42,9 +44,9 @@ export function HomeDeadlineChart({ model, onSelect }: {
                 className={`home-deadline-segment home-tone-${status.tone}`} style={{ flexGrow: status.count }} />)}
             </span>
           </span>
-          <span className="home-deadline-milestones" aria-hidden="true">{day.milestones.length ? <>◆ {day.milestones.length}</> : "\u00a0"}</span>
+          <span className="home-deadline-milestones" aria-hidden="true">{day.milestones.length ? <>◆ {day.milestones.length}</> : "\u00a0"} </span>
           <time className="home-deadline-date" dateTime={day.key}>
-            {date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+            {dayLabel}
           </time>
         </button>;
       })}

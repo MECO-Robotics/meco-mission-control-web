@@ -44,7 +44,7 @@ describe("KanbanColumns", () => {
     expect(markup).not.toContain("No items");
     expect(markup).toContain("Software");
     expect(markup).toContain('aria-pressed="false" class="kanban-project-toggle"');
-    expect(markup).toContain('>Robot</span></button></h3>');
+    expect(markup).toContain('>Robot</span></button></h2>');
     expect(markup.match(/class="kanban-project-group"/g)).toHaveLength(2);
   });
 

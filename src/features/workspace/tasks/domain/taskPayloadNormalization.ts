@@ -10,6 +10,11 @@ export function normalizeTaskPayload(taskDraft: TaskPayload): TaskPayload {
     ...taskDraft,
     title: taskDraft.title.trim(),
     summary: taskDraft.summary.trim(),
+    manufacturingDetails: taskDraft.manufacturingDetails && {
+      ...taskDraft.manufacturingDetails,
+      tolerances: taskDraft.manufacturingDetails.tolerances.map((line) => line.trim()).filter(Boolean),
+      qaRequirements: taskDraft.manufacturingDetails.qaRequirements.map((line) => line.trim()).filter(Boolean),
+    },
     assigneeIds: Array.from(new Set(taskDraft.assigneeIds)),
     taskDependencies: (taskDraft.taskDependencies ?? []).map((dependency) => ({
       ...dependency,

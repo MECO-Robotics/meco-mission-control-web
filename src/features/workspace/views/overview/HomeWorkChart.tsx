@@ -26,27 +26,30 @@ export function HomeWorkChart({ groupBy, onGroupChange, model, onSelectWorkload,
       <button className="home-workload-risks" type="button" onClick={() => onSelectRisks(null)}
         disabled={!model.risks.length} aria-label={`All ${riskCountLabel(model.risks.length)}`}>{riskCountLabel(model.risks.length)}</button>
     </div>
-    <div className="home-workload-legend" aria-label="Task states">
-      {HOME_WORKLOAD_STATES.map(state => <span key={state.id}>
-        <span className={`home-task-status-swatch home-tone-${state.tone}`} aria-hidden="true" />{state.label}
-      </span>)}
-    </div>
     <div className="home-workload-rows" role="region" aria-label="Work distribution groups" tabIndex={0}>
-      {model.rows.map(row => <div className="home-workload-row" key={row.id}>
-        <button className="home-workload-label" type="button" disabled={!row.tasks.length}
-          onClick={() => onSelectWorkload(row.id, null)} aria-label={`${row.label}: ${row.tasks.length} unfinished tasks`}>{row.label}</button>
-        <div className="home-workload-track" style={{ width: `${row.tasks.length / max * 100}%` }}>
-          {HOME_WORKLOAD_STATES.map(state => {
-            const count = row.tasksByState[state.id].length;
-            return count ? <button className={`home-workload-segment home-tone-${state.tone}`} key={state.id} type="button"
-              style={{ flexGrow: count }} onClick={() => onSelectWorkload(row.id, state.id)}
-              aria-label={`${row.label}, ${state.label}: ${count} tasks`} title={`${state.label}: ${count}`}>{count}</button> : null;
-          })}
-        </div>
-        <strong className="home-workload-count">{row.tasks.length}</strong>
-        <button className="home-workload-risks" type="button" disabled={!row.risks.length}
-          onClick={() => onSelectRisks(row.id)} aria-label={`${row.label}: ${riskCountLabel(row.risks.length)}`}>{riskCountLabel(row.risks.length)}</button>
-      </div>)}
+      {model.rows.map(row => {
+        const states = HOME_WORKLOAD_STATES.map(state => ({ ...state, count: row.tasksByState[state.id].length,
+          controlId: `workload-${encodeURIComponent(row.id)}-${state.id}` }))
+          .filter(state => state.count > 0);
+        return <div className="home-workload-row" key={row.id}>
+          <button className="home-workload-label" type="button" disabled={!row.tasks.length}
+            onClick={() => onSelectWorkload(row.id, null)} aria-label={`${row.label}: ${row.tasks.length} unfinished tasks`}>{row.label}</button>
+          <div className="home-workload-track" aria-hidden="true" style={{ width: `${row.tasks.length / max * 100}%` }}>
+            {states.map(state => <label key={state.id} htmlFor={state.controlId} title={`${state.label}: ${state.count}`} className={`home-workload-segment home-tone-${state.tone}`}
+              style={{ flexGrow: state.count }} />)}
+          </div>
+          <strong className="home-workload-count">{row.tasks.length}</strong>
+          <button className="home-workload-risks" type="button" disabled={!row.risks.length}
+            onClick={() => onSelectRisks(row.id)} aria-label={`${row.label}: ${riskCountLabel(row.risks.length)}`}>{riskCountLabel(row.risks.length)}</button>
+          {states.length > 0 && <div className="chart-segment-actions">
+            {states.map(state => <button type="button" id={state.controlId} key={state.id}
+              aria-label={`${state.label} ${state.count} — ${row.label}`} onClick={() => onSelectWorkload(row.id, state.id)}>
+              <span className={`home-task-status-swatch home-tone-${state.tone}`} aria-hidden="true" />
+              {state.label} {state.count}
+            </button>)}
+          </div>}
+        </div>;
+      })}
     </div>
     {!model.rows.length ? <p className="empty-state">No unfinished tasks or active risks in this scope.</p> : null}
     <p className="home-chart-caption">Pressure highlights blocked, overdue, due-soon and QA tasks. Risks are counted separately.

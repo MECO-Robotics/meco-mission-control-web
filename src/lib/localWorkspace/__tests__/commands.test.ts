@@ -76,17 +76,56 @@ test("local QA review returns an unfinalizable pass to work and allows another r
   }, "POST", "participant").item;
   expect(request).toMatchObject({ requestedById: "participant", status: "requested" });
 
-  command(state, "/qa-reports/submit", {
+  const cancelled = { ...request, id: "earlier-review", status: "cancelled" as const };
+  state.qaRequests.unshift(cancelled);
+  const review = {
     reportType: "qa", projectId: "robot-project", targetRefs: [{ kind: "task", id: "task" }], participantIds: ["participant"],
     summary: "Pass without work log", notes: "Reviewed", result: "pass", status: "reviewed",
-  }, "POST", "mentor");
-  expect(state.qaRequests).toEqual([]);
+  };
+  expect(() => command(state, "/qa-reports/submit", {
+    ...review, targetRefs: [...review.targetRefs, { kind: "qa-request", id: cancelled.id }],
+  }, "POST", "mentor")).toThrow("no longer available");
+  command(state, "/qa-reports/submit", review, "POST", "mentor");
+  expect(state.qaRequests).toEqual([cancelled]);
   expect(state.tasks[0].status).toBe("in-progress");
 
   state.workLogs.push({ id: "work-log", taskId: "task", date: "2026-10-16", hours: 1, participantIds: ["participant"], notes: "Work completed" });
   expect(command(state, "/qa-requests", {
     projectId: "robot-project", targetRefs: [{ kind: "task", id: "task" }], subject: "Ready again", mentorId: "mentor",
   }, "POST", "participant").item).toMatchObject({ requestedById: "participant", status: "requested" });
+});
+
+test("local standalone reviews require an explicit request and its complete scope", () => {
+  const state = snapshot();
+  state.members.push({ id: "mentor", name: "Mentor", email: "", role: "mentor", elevated: true, seasonId: "season" });
+  const projectId = state.projects[0].id;
+  const project = { kind: "project" as const, id: projectId };
+  const material = { kind: "material" as const, id: command(state, "/materials", { name: "Stock", category: "stock", unit: "each" }).item.id };
+  const request: BootstrapPayload["qaRequests"][number] = {
+    id: "review-stock", projectId, targetRefs: [project, material], subject: "Review stock", requestedById: "mentor",
+    mentorId: "mentor", createdAt: "2026-11-01", status: "in-review",
+  };
+  const subjectOnly = { ...request, id: "briefing", projectId: "", targetRefs: [] };
+  state.qaRequests.push(request, subjectOnly);
+  const ref = { kind: "qa-request", id: request.id };
+  const subjectRef = { kind: "qa-request", id: subjectOnly.id };
+  const review = (targetRefs: { kind: string; id: string }[], status = "reviewed") =>
+    command(state, "/qa-reports/submit", { reportType: "qa", projectId, targetRefs, status, result: "pass",
+      summary: "Checked", notes: "Checked", participantIds: ["mentor"] }, "POST", "mentor");
+  review([project, material]);
+  expect(state.reports.at(-1)?.requestedById).toBeNull();
+  for (const refs of [[ref], [ref, project], [ref, subjectRef, project, material]]) {
+    expect(() => review(refs)).toThrow("no longer available");
+    expect(state.reports).toHaveLength(1);
+  }
+  for (const status of ["draft", "submitted", "reviewed"]) {
+    review([project, material, ref], status);
+    expect(state.reports.at(-1)?.requestedById).toBe("mentor");
+    expect(state.qaRequests).toEqual(status === "reviewed" ? [subjectOnly] : [request, subjectOnly]);
+  }
+  review([subjectRef]);
+  expect(state.qaRequests).toEqual([]);
+  expect(() => review([subjectRef])).toThrow("no longer available");
 });
 
 test("local QA requests require a task and actual requester and cancellation preserves other workflow state", () => {

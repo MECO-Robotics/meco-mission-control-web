@@ -18,8 +18,8 @@
 .risk-area-name { display: grid; gap: .1rem; min-width: 0; padding: .15rem 0; border: 0; background: transparent; color: var(--text-title); text-align: left; font: inherit; font-size: .78rem; cursor: pointer; }
 .risk-area-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .risk-area-name > small { color: var(--text-muted); font-size: .65rem; }
-.risk-area-bar { display: flex; width: var(--risk-bar-width); min-width: 1.75rem; height: 1.75rem; gap: 2px; }
-.risk-bar-segment { flex-basis: 0; min-width: 1.2rem; padding: 0; border: 0; border-radius: 2px; background: var(--risk-tone-fg); color: var(--risk-tone-bg); font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }
+.risk-area-bar { display: flex; width: var(--risk-bar-width); height: 1.75rem; }
+.risk-bar-segment { cursor: pointer; flex-basis: 0; min-width: 0; background: var(--risk-tone-fg); }
 .risk-area-total { color: var(--text-copy); font-size: .75rem; text-align: right; font-variant-numeric: tabular-nums; }
 .risk-chart-note, .risk-chart-empty { margin: .65rem 0 0; color: var(--text-muted); font-size: .69rem; line-height: 1.45; }
 .risk-chart-empty { padding: 1rem 0; }

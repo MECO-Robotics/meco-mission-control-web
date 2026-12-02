@@ -169,8 +169,8 @@ export function ProductTimelineGrid({ bootstrap, tasks, days, groupBy, zoom = 1,
         {isAllProjectsView && <div ref={projectHeaderRef} className="product-timeline-project-column">Project</div>}
         <div ref={workHeaderRef} className="product-timeline-work">Work</div>
         <div ref={datesRef} className="product-timeline-dates">
-          {days.map((day) => <button type="button" key={day} className={`product-timeline-day${day === today ? " is-today" : ""}${day === selectedDate ? " is-selected" : ""}${weekEnds.has(day) ? " is-week-end" : ""}${day === startOfTimelineWeek(day) ? " is-week-start" : ""}${day === hoveredDay ? " is-hovered" : ""}`} aria-label={`Show agenda for ${day}`} aria-pressed={day === selectedDate} title={dateLabel(day, { dateStyle: "full" })} onClick={() => onSelectDate(day)}>
-            <span>{dateLabel(day, { weekday: "narrow" })}</span><span>{day.slice(8)}</span>
+          {days.map((day) => <button type="button" key={day} className={`product-timeline-day${day === today ? " is-today" : ""}${day === selectedDate ? " is-selected" : ""}${weekEnds.has(day) ? " is-week-end" : ""}${day === startOfTimelineWeek(day) ? " is-week-start" : ""}${day === hoveredDay ? " is-hovered" : ""}`} aria-label={`${dateLabel(day, { weekday: "narrow" })} ${day.slice(8)} — Show agenda for ${dateLabel(day, { dateStyle: "full" })}`} aria-pressed={day === selectedDate} title={dateLabel(day, { dateStyle: "full" })} onClick={() => onSelectDate(day)}>
+            <span>{dateLabel(day, { weekday: "narrow" })} </span><span>{day.slice(8)}</span>
           </button>)}
         </div>
       </div>

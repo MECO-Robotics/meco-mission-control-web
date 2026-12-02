@@ -48,7 +48,7 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
   const updateProvisionalPart = (patch: { partNumber?: string; revision?: string }) => {
     if (details?.part.kind === "provisional") update({ part: { ...details.part, ...patch } });
   };
-  const updateLines = (field: "tolerances" | "qaRequirements", value: string) => update({ [field]: value.split("\n").map((line) => line.trim()).filter(Boolean) });
+  const updateLines = (field: "tolerances" | "qaRequirements", value: string) => update({ [field]: value.split("\n") });
   const saveProcess = async () => {
     const name = newProcessName.trim();
     const code = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
