@@ -1,3 +1,4 @@
+import { getMemberActiveSeasonIds, isMemberActiveInSeason } from "@/lib/appUtils/common";
 import { localTodayDate } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
@@ -168,7 +169,7 @@ function submitLocalQaRequest(snapshot: BootstrapPayload, body: Record<string, u
   const requestedBy = snapshot.members.find((member) => member.id === actorMemberId);
   if (!requestedBy) throw localCommandError("A roster member is required to request task QA.", 403);
   const isActiveForTask = (member: typeof snapshot.members[number]) =>
-    Boolean(project && [...new Set([...(member.activeSeasonIds ?? []), member.seasonId])].includes(project.seasonId));
+    Boolean(project && isMemberActiveInSeason(member, project.seasonId));
   const assignedRequester = task && (task.ownerId === requestedBy.id || task.assigneeIds.includes(requestedBy.id));
   if (!task || !isActiveForTask(requestedBy) || !assignedRequester || !(requestedBy.role === "student" || requestedBy.role === "lead")) {
     throw localCommandError("Only assigned students and leads in the task season can request QA.", 403);
@@ -429,7 +430,7 @@ function reconcileTeamPrimaries(snapshot: BootstrapPayload, preferredGroupId?: s
   const assigned = new Map(snapshot.responsibleGroups.map(group => [group.id, [] as string[]]));
   for (const member of snapshot.members) {
     if (member.role !== "student" && member.role !== "lead") continue;
-    for (const seasonId of new Set(member.activeSeasonIds ?? [member.seasonId])) {
+    for (const seasonId of getMemberActiveSeasonIds(member)) {
       const groups = eligible.filter(group => group.seasonId === seasonId && group.memberIds.includes(member.id));
       const existing = groups.filter(group => group.primaryMemberIds.includes(member.id));
       const primary = existing.find(group => group.id === preferredGroupId) ?? existing[0] ?? groups[0];
@@ -577,7 +578,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   const item = { ...(method === "POST" ? defaults(resource, snapshot) : rows[index]), ...body, id: id ?? newLocalId() } as Row;
   validateRosterReferences(snapshot, item);
   if (resource === "responsible-groups") {
-    if (!snapshot.seasons.some(season => season.id === item.seasonId) || (item.projectIds as string[]).some(projectId => !snapshot.projects.some(project => project.id === projectId && project.seasonId === item.seasonId)) || (item.memberIds as string[]).some(memberId => !snapshot.members.some(member => member.id === memberId && (member.activeSeasonIds ?? [member.seasonId]).includes(String(item.seasonId))))) throw new Error("Teams must reference projects and members in the selected season.");
+    if (!snapshot.seasons.some(season => season.id === item.seasonId) || (item.projectIds as string[]).some(projectId => !snapshot.projects.some(project => project.id === projectId && project.seasonId === item.seasonId)) || (item.memberIds as string[]).some(memberId => !snapshot.members.some(member => member.id === memberId && isMemberActiveInSeason(member, String(item.seasonId))))) throw new Error("Teams must reference projects and members in the selected season.");
     const memberIds = item.memberIds as string[];
     const primaryMemberIds = item.primaryMemberIds as string[];
     if (primaryMemberIds.some(memberId => !memberIds.includes(memberId) || !snapshot.members.some(member => member.id === memberId && (member.role === "student" || member.role === "lead")))) throw new Error("Primary team members must be selected students or leads.");
