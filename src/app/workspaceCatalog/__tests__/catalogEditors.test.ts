@@ -319,3 +319,20 @@ it("retries uncertain stock writes with the submitted operation until acknowledg
   expect(ids[1]).toBe(ids[3]);
   expect(new Set(ids).size).toBe(3);
 });
+
+it("keeps short purchase titles in the draft and omits immutable source fields on edit", async () => {
+  const { read, record, dependencies } = setup(cases.find((item) => item.name === "purchase")!);
+  const imported = { ...record, sourceReference: "Imported invoice", taskId: null, quantity: null };
+  read().openEdit(imported);
+  read().setDraft({ ...read().draft, title: "  AB  " });
+  await read().submit();
+  expect(production.updatePurchaseItemRecord).not.toHaveBeenCalled();
+  expect(dependencies.setDataMessage).toHaveBeenLastCalledWith("Enter a purchase title with at least three characters.");
+  read().setDraft({ ...read().draft, title: "Updated invoice" });
+  await read().submit();
+  const patch = jest.mocked(production.updatePurchaseItemRecord).mock.calls[0][1];
+  expect(patch.title).toBe("Updated invoice");
+  expect(patch).not.toHaveProperty("taskId");
+  expect(patch).not.toHaveProperty("kind");
+  expect(patch).not.toHaveProperty("quantity");
+});

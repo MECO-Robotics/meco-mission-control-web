@@ -61,20 +61,23 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     setDataMessage(null);
 
     try {
-      const task = bootstrap.tasks.find((candidate) => candidate.id === purchaseDraft.taskId);
-      if (!task) {
-        setDataMessage("Choose the Kanban Task that represents this procurement work.");
+      const title = purchaseDraft.title.trim();
+      if (title.length < 3) {
+        setDataMessage("Enter a purchase title with at least three characters.");
         return;
       }
-      const taskError = purchaseTaskError(purchaseDraft.kind, task, bootstrap);
-      if (taskError) {
-        setDataMessage(taskError);
-        return;
+      if (purchaseModalMode === "create") {
+        const task = bootstrap.tasks.find((candidate) => candidate.id === purchaseDraft.taskId);
+        const taskError = task ? purchaseTaskError(purchaseDraft.kind, task, bootstrap) : "Choose the Kanban Task that represents this procurement work.";
+        if (taskError) {
+          setDataMessage(taskError);
+          return;
+        }
       }
 
       const payload: PurchaseItemPayload = {
         ...purchaseDraft,
-        title: purchaseDraft.title.trim(),
+        title,
         approvalStatus: "pending", approvedById: null, approvedAt: null,
         orderStatus: "not-ordered", purchaseOrderNumber: null, finalCost: null, orderedAt: null, deliveredAt: null,
       };
@@ -92,7 +95,8 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
         if (operation.isCurrent()) acknowledgeCreate(saved.id);
       } else if (activePurchaseId) {
         const commercial: Partial<PurchaseItemPayload> = { ...payload };
-        for (const field of ["approvalStatus", "approvedById", "approvedAt", "orderStatus", "purchaseOrderNumber", "finalCost", "orderedAt", "deliveredAt"] as const) delete commercial[field];
+        for (const field of ["taskId", "kind", "approvalStatus", "approvedById", "approvedAt", "orderStatus", "purchaseOrderNumber", "finalCost", "orderedAt", "deliveredAt"] as const) delete commercial[field];
+        if (commercial.quantity === null) delete commercial.quantity;
         saved = await updatePurchaseItemRecord(activePurchaseId, commercial, handleUnauthorized);
       } else return;
       try {
