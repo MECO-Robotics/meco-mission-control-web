@@ -1,3 +1,4 @@
+import { purchaseTaskError } from "@/lib/purchaseTask";
 import { useCallback, useState } from "react";
 
 import { buildEmptyPurchasePayload } from "@/lib/appUtils/payloadBuilders";
@@ -23,7 +24,6 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
   const [purchaseFinalCost, setPurchaseFinalCost] = useState("");
   const { beginOperation, resetEditor, isSaving: isSavingPurchase } =
     useCatalogEditorLifecycle({ loadWorkspace, selectedProjectId, selectedSeasonId });
-  const makeCreatePurchaseDraft = useCallback(() => buildEmptyPurchasePayload(bootstrap), [bootstrap]);
   const {
     acknowledgeCreate,
     modalMode: purchaseModalMode,
@@ -35,8 +35,8 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     close: closePurchaseModal,
   } = useCatalogDraftEditor({
     bootstrapIsEmpty: bootstrap === EMPTY_BOOTSTRAP,
-    makeCreateDraft: makeCreatePurchaseDraft,
-    makeInitialDraft: () => buildEmptyPurchasePayload(EMPTY_BOOTSTRAP),
+    makeCreateDraft: buildEmptyPurchasePayload,
+    makeInitialDraft: buildEmptyPurchasePayload,
     records: bootstrap.purchaseItems,
     resetOperation: resetEditor,
     selectedProjectId,
@@ -61,26 +61,23 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     setDataMessage(null);
 
     try {
-      const task = bootstrap.tasks.find((candidate) => candidate.id === purchaseDraft.taskId);
-      if (!task) {
-        setDataMessage("Choose the Kanban Task that represents this procurement work.");
+      const title = purchaseDraft.title.trim();
+      if (title.length < 3) {
+        setDataMessage("Enter a purchase title with at least three characters.");
         return;
       }
-      const project = bootstrap.projects.find((candidate) => candidate.id === task.projectId);
-      const workType = bootstrap.workTypes.find((candidate) => candidate.id === task.workTypeId);
-      const isManufacturingTask = project?.projectType === "robot" && workType?.code === "manufacturing";
-      if (purchaseDraft.kind === "manufacturing-service" && (!isManufacturingTask || !task.manufacturingDetails)) {
-        setDataMessage("Outsourced manufacturing purchases must link to a Robot Manufacturing Task with technical manufacturing details.");
-        return;
-      }
-      if (purchaseDraft.kind === "cots-goods" && task.manufacturingDetails) {
-        setDataMessage("COTS purchases use Purchasing only. Choose a procurement Task without Manufacturing Details.");
-        return;
+      if (purchaseModalMode === "create") {
+        const task = bootstrap.tasks.find((candidate) => candidate.id === purchaseDraft.taskId);
+        const taskError = task ? purchaseTaskError(purchaseDraft.kind, task, bootstrap) : "Choose the Kanban Task that represents this procurement work.";
+        if (taskError) {
+          setDataMessage(taskError);
+          return;
+        }
       }
 
       const payload: PurchaseItemPayload = {
         ...purchaseDraft,
-        title: purchaseDraft.title.trim(),
+        title,
         approvalStatus: "pending", approvedById: null, approvedAt: null,
         orderStatus: "not-ordered", purchaseOrderNumber: null, finalCost: null, orderedAt: null, deliveredAt: null,
       };
@@ -98,7 +95,8 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
         if (operation.isCurrent()) acknowledgeCreate(saved.id);
       } else if (activePurchaseId) {
         const commercial: Partial<PurchaseItemPayload> = { ...payload };
-        for (const field of ["approvalStatus", "approvedById", "approvedAt", "orderStatus", "purchaseOrderNumber", "finalCost", "orderedAt", "deliveredAt"] as const) delete commercial[field];
+        for (const field of ["taskId", "kind", "approvalStatus", "approvedById", "approvedAt", "orderStatus", "purchaseOrderNumber", "finalCost", "orderedAt", "deliveredAt"] as const) delete commercial[field];
+        if (commercial.quantity === null) delete commercial.quantity;
         saved = await updatePurchaseItemRecord(activePurchaseId, commercial, handleUnauthorized);
       } else return;
       try {

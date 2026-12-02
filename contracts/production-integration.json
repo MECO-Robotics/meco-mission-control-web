@@ -2,10 +2,10 @@
   "version": 1,
   "platform": {
     "branch": "development",
-    "revision": "22b58b3e7decdde057bc1a73a77b309e305abbdf"
+    "revision": "e0c6b9f9628741935393cce2bf5c0b6d7a3a4cf3"
   },
   "mobile": {
     "branch": "development",
-    "revision": "77af8e477e767f441d742f8592b13734e814d8b8"
+    "revision": "6160b45c84620c5e4586e4ed98acae93c961bdce"
   }
 }

@@ -10,7 +10,7 @@ export function buildEmptyWorkLogPayload(
     defaultParticipantId &&
     bootstrap.members.some((member) => member.id === defaultParticipantId)
       ? defaultParticipantId
-      : bootstrap.members[0]?.id ?? null;
+      : null;
 
   return {
     taskId: bootstrap.tasks[0]?.id ?? "",

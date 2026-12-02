@@ -43,7 +43,7 @@ function setup() {
   bootstrap.tasks.push(task);
   bootstrap.milestones.push(milestone);
   const state = {
-    bootstrap, scopedBootstrap: bootstrap, activePersonFilter: [], selectedProjectId: null as string | null, selectedSeasonId: null as string | null,
+    bootstrap, scopedBootstrap: bootstrap, activePersonFilter: [] as string[], selectedProjectId: null as string | null, selectedSeasonId: null as string | null,
     sessionUser: { accountId: "account-lead", email: bootstrap.members[0].email, name: bootstrap.members[0].name } as AppWorkspaceModel["sessionUser"], signedInMember: bootstrap.members[0] as AppWorkspaceModel["signedInMember"], isPublicDemoSession: false,
     loadWorkspace: jest.fn(async () => true), handleUnauthorized: jest.fn(), setDataMessage: jest.fn(),
     workLogDraft: {} as AppWorkspaceModel["workLogDraft"], qaReportDraft: {} as AppWorkspaceModel["qaReportDraft"], milestoneReportDraft: {} as AppWorkspaceModel["milestoneReportDraft"], milestoneReportFindings: "", activeTimelineTaskDetailId: task.id,
@@ -91,6 +91,20 @@ it("opens work logging for the chosen task, removes its overlay, and restores de
   actions.closeWorkLogModal();
   render();
   expect(state.activeTimelineTaskDetailId).toBe(task.id);
+});
+
+it("attributes new work to the selected person or signed-in member and requires an explicit choice otherwise", () => {
+  const { state, render, task } = setup();
+  state.signedInMember = state.bootstrap.members.find(member => member.id === "student-1")!;
+  render().openCreateWorkLogModal(task.id);
+  expect(state.workLogDraft.participantIds).toEqual(["student-1"]);
+  state.activePersonFilter = ["lead-1"];
+  render().openCreateWorkLogModal(task.id);
+  expect(state.workLogDraft.participantIds).toEqual(["lead-1"]);
+  state.activePersonFilter = [];
+  state.signedInMember = null;
+  render().openCreateWorkLogModal(task.id);
+  expect(state.workLogDraft.participantIds).toEqual([]);
 });
 
 it("hands an eligible assigned student to the assigned mentor through one QA request", async () => {

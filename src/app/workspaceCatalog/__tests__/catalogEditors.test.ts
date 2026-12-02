@@ -1,3 +1,5 @@
+import { purchaseTaskError } from "@/lib/purchaseTask";
+import type { ManufacturingDetailsRecord } from "@/types/recordsExecution";
 import { useMaterialEditor } from "../materialActions";
 import { usePurchaseActions } from "../purchaseActions";
 import { buildEmptyMaterialPayload, buildEmptyPurchasePayload } from "@/lib/appUtils/payloadBuilders";
@@ -74,6 +76,23 @@ const cases = [
 
 beforeEach(() => jest.resetAllMocks());
 
+it("limits outsourced purchase tasks to outsourced robot manufacturing work", () => {
+  const bootstrap = createBootstrap();
+  const workType = { ...bootstrap.workTypes[0], code: "manufacturing" };
+  bootstrap.workTypes = [workType];
+  const manufacturingDetails: ManufacturingDetailsRecord = {
+    part: { kind: "provisional", partNumber: "FRC-42", revision: "B" },
+    quantity: 1, processId: "lathe", fulfillmentSource: "outsourced",
+    material: { kind: "specified-material", name: "aluminum" },
+    fileArtifactIds: [], tolerances: [], qaRequirements: [],
+  };
+  const task = { ...bootstrap.tasks[0], projectId: bootstrap.projects[0].id, workTypeId: workType.id, manufacturingDetails };
+  expect(purchaseTaskError("manufacturing-service", task, bootstrap)).toBeNull();
+  expect(purchaseTaskError("manufacturing-service", { ...task, manufacturingDetails: { ...manufacturingDetails, fulfillmentSource: "in-house" } }, bootstrap)).toBeTruthy();
+  bootstrap.workTypes = [{ ...workType, projectType: "outreach" }];
+  expect(purchaseTaskError("manufacturing-service", task, bootstrap)).toBeTruthy();
+});
+
 type Draft = Record<string, unknown>;
 function setup(item: typeof cases[number]) {
   const render = hookState();
@@ -99,7 +118,7 @@ function setup(item: typeof cases[number]) {
     };
   };
   read();
-  const defaults = item.name === "purchase" ? buildEmptyPurchasePayload(bootstrap)
+  const defaults = item.name === "purchase" ? { ...buildEmptyPurchasePayload(), taskId: "task-1" }
     : item.name === "material" ? buildEmptyMaterialPayload() : {};
   const record = { ...defaults, ...bootstrap[item.collection][0], id: "editor-record", projectId: bootstrap.projects[0].id, title: "Record", name: "Record", risks: [] } as Draft;
   dependencies.bootstrap = { ...bootstrap, [item.collection]: [record] };
@@ -115,7 +134,11 @@ describe.each(cases)("$name editor ownership", (item) => {
     read().openCreate();
     const owner = read();
     expect(owner.mode).toBe("create");
-    await owner.submit();
+    if (item.name === "purchase") {
+      expect(owner.draft).toMatchObject({ taskId: "", title: "", partDefinitionId: null });
+      owner.setDraft({ ...owner.draft, taskId: "task-1", title: "Order bearings" });
+    }
+    await read().submit();
     expect(item.create).toHaveBeenCalledTimes(1);
     expect(dependencies.loadWorkspace).toHaveBeenCalledTimes(1);
     expect(read().mode).toBeNull();
@@ -227,7 +250,7 @@ it.each(["", "0", "123.45"])("stores purchase final cost %j as a commercial amou
   read().openCreate();
   const editor = read().raw as ReturnType<typeof usePurchaseActions>;
   editor.setPurchaseFinalCost(finalCost);
-  read().setDraft({ ...read().draft, title: "Stale free text" });
+  read().setDraft({ ...read().draft, taskId: "task-1", title: "Stale free text" });
   jest.mocked(production.transitionPurchaseItemRecord).mockResolvedValue({ id: "saved-purchase", finalCost: finalCost === "" ? null : { amount: Number(finalCost), currency: "USD" } } as never);
   await read().submit();
   if (finalCost) expect(production.transitionPurchaseItemRecord).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ finalCost: { amount: Number(finalCost), currency: "USD" } }), dependencies.handleUnauthorized);
@@ -245,6 +268,7 @@ it("retains an accepted purchase identity when final-cost transition fails and r
   jest.mocked(production.updatePurchaseItemRecord).mockResolvedValue(accepted as never);
   jest.mocked(production.transitionPurchaseItemRecord).mockRejectedValueOnce(new Error("Cost update rejected"));
   read().openCreate();
+  read().setDraft({ ...read().draft, taskId: "task-1", title: "Order bearings" });
   (read().raw as ReturnType<typeof usePurchaseActions>).setPurchaseFinalCost("45");
   await read().submit();
   expect(read().mode).toBe("edit");
@@ -294,4 +318,21 @@ it("retries uncertain stock writes with the submitted operation until acknowledg
   expect(ids[0]).toBe(ids[2]);
   expect(ids[1]).toBe(ids[3]);
   expect(new Set(ids).size).toBe(3);
+});
+
+it("keeps short purchase titles in the draft and omits immutable source fields on edit", async () => {
+  const { read, record, dependencies } = setup(cases.find((item) => item.name === "purchase")!);
+  const imported = { ...record, sourceReference: "Imported invoice", taskId: null, quantity: null };
+  read().openEdit(imported);
+  read().setDraft({ ...read().draft, title: "  AB  " });
+  await read().submit();
+  expect(production.updatePurchaseItemRecord).not.toHaveBeenCalled();
+  expect(dependencies.setDataMessage).toHaveBeenLastCalledWith("Enter a purchase title with at least three characters.");
+  read().setDraft({ ...read().draft, title: "Updated invoice" });
+  await read().submit();
+  const patch = jest.mocked(production.updatePurchaseItemRecord).mock.calls[0][1];
+  expect(patch.title).toBe("Updated invoice");
+  expect(patch).not.toHaveProperty("taskId");
+  expect(patch).not.toHaveProperty("kind");
+  expect(patch).not.toHaveProperty("quantity");
 });

@@ -350,11 +350,10 @@ export const RosterView: React.FC<RosterViewProps> = ({
           />
         ))}
       </div>
-      <RosterAddPersonModal
+      {isAddPersonOpen && <RosterAddPersonModal
         getEmailPlaceholder={getEmailPlaceholder}
         inactiveMembers={inactiveMembers}
         isElevatedRole={isElevatedRole}
-        isOpen={isAddPersonOpen}
         isSavingMember={isSavingMember}
         memberForm={memberForm}
         onClose={closeAddPersonPopup}
@@ -365,12 +364,12 @@ export const RosterView: React.FC<RosterViewProps> = ({
         setMemberForm={setMemberForm}
         setReactivateExistingMember={setReactivateExistingMember}
         setReactivateMemberId={setReactivateMemberId}
-      />
-      <RosterEditPersonModal
+      />}
+      {isEditPersonOpen && memberEditDraft && <RosterEditPersonModal
+        key={selectedMemberId}
         getEmailPlaceholder={getEmailPlaceholder}
         isDeletingMember={isDeletingMember}
         isElevatedRole={isElevatedRole}
-        isOpen={isEditPersonOpen}
         isSavingMember={isSavingMember}
         memberEditDraft={memberEditDraft}
         onClose={() => setIsEditPersonOpen(false)}
@@ -379,7 +378,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
         requestMemberPhotoUpload={requestMemberPhotoUpload}
         selectedMemberId={selectedMemberId}
         setMemberEditDraft={setMemberEditDraft}
-      />
+      />}
     </section>
   );
 };

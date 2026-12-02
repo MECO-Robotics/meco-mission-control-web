@@ -582,6 +582,11 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
 
   const item = { ...(method === "POST" ? defaults(resource, snapshot) : rows[index]), ...body, id: id ?? newLocalId() } as Row;
   validateRosterReferences(snapshot, item);
+  if (resource === "milestones") {
+    const projectIds = Array.isArray(item.projectIds) ? item.projectIds : [];
+    const projectSeason = projectIds.map(id => snapshot.projects.find(project => project.id === id)?.seasonId).find(Boolean);
+    item.seasonId = projectSeason ?? rows[index]?.seasonId ?? snapshot.seasons[0]?.id ?? "default-season";
+  }
   if (resource === "responsible-groups") {
     if (!snapshot.seasons.some(season => season.id === item.seasonId) || (item.projectIds as string[]).some(projectId => !snapshot.projects.some(project => project.id === projectId && project.seasonId === item.seasonId)) || (item.memberIds as string[]).some(memberId => !snapshot.members.some(member => member.id === memberId && isMemberActiveInSeason(member, String(item.seasonId))))) throw new Error("Teams must reference projects and members in the selected season.");
     const memberIds = item.memberIds as string[];

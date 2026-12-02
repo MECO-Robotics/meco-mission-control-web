@@ -1,3 +1,4 @@
+import { purchaseTaskError } from "@/lib/purchaseTask";
 import type { Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { PurchaseItemPayload } from "@/types/payloads";
@@ -17,28 +18,66 @@ function newQuoteId() {
 
 export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraft, purchaseFinalCost, setPurchaseDraft, setPurchaseFinalCost }: PurchaseEditorFieldsProps) {
   const acceptedPurchase = bootstrap.purchaseItems.find((item) => item.id === activePurchaseId);
+  const taskOptions = activePurchaseId ? bootstrap.tasks : bootstrap.tasks.filter((task) => !purchaseTaskError(purchaseDraft.kind, task, bootstrap));
   const requiresWholeQuantity = purchaseDraft.kind !== "manufacturing-service" && purchaseDraft.partDefinitionId !== null;
   const selectedQuote = purchaseDraft.quotes.find((quote) => quote.id === purchaseDraft.selectedQuoteId) ?? null;
+  const savedQuote = acceptedPurchase?.quotes.find((quote) => quote.id === selectedQuote?.id);
+  const price = selectedQuote?.amount ?? savedQuote?.amount;
+  const currency = price ? price.currency : "USD";
   const updateQuote = (patch: Partial<NonNullable<typeof selectedQuote>>) => setPurchaseDraft((current) => {
     const existing = current.quotes.find((quote) => quote.id === current.selectedQuoteId);
-    if (!existing) {
-      const quote = { id: newQuoteId(), vendorId: "", reference: null, amount: null, quotedAt: null, ...patch };
-      return { ...current, quotes: [...current.quotes, quote], selectedQuoteId: quote.id };
-    }
+    if (!existing) return current;
     return { ...current, quotes: current.quotes.map((quote) => quote.id === existing.id ? { ...quote, ...patch } : quote) };
   });
 
+  const selectVendor = (vendorId: string) => setPurchaseDraft((current) => {
+    if (!vendorId) return { ...current, selectedQuoteId: null };
+    const existing = current.quotes.find((quote) => quote.vendorId === vendorId && quote.id === current.selectedQuoteId) ??
+      current.quotes.find((quote) => quote.vendorId === vendorId);
+    if (existing) return { ...current, selectedQuoteId: existing.id };
+    const quote = { id: newQuoteId(), vendorId, reference: null, amount: null, quotedAt: new Date().toISOString() };
+    return { ...current, quotes: [...current.quotes, quote], selectedQuoteId: quote.id };
+  });
+
   return <>
-    <label className="field modal-wide"><span>Procurement Task</span><select required disabled={activePurchaseId !== null} value={purchaseDraft.taskId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, taskId: event.target.value }))}><option value="">Select the human work item</option>{bootstrap.tasks.map((task) => <option key={task.id} value={task.id}>{task.title} — {bootstrap.projects.find((project) => project.id === task.projectId)?.name ?? "Project"}</option>)}</select><small>Purchasing records commercial state. The associated Task owns the human procurement work.</small></label>
-    <label className="field"><span>Acquisition</span><select disabled={activePurchaseId !== null} value={purchaseDraft.kind} onChange={(event) => setPurchaseDraft((current) => ({ ...current, kind: event.target.value as PurchaseItemPayload["kind"] }))}><option value="cots-goods">COTS goods</option><option value="manufacturing-service">Outsourced manufacturing service</option></select></label>
-    <label className="field"><span>Quantity</span><input min="1" step={requiresWholeQuantity ? "1" : "any"} type="number" value={purchaseDraft.quantity ?? ""} aria-describedby="purchase-quantity-guidance" onChange={(event) => setPurchaseDraft((current) => ({ ...current, quantity: Number(event.target.value) }))} /><small id="purchase-quantity-guidance">{requiresWholeQuantity ? "Part quantities must be whole numbers." : "Fractional quantities are allowed for materials and services."}</small></label>
-    <label className="field modal-wide"><span>Line title</span><input required value={purchaseDraft.title} onChange={(event) => setPurchaseDraft((current) => ({ ...current, title: event.target.value }))} /></label>
+    <label className="field">
+      <span>Acquisition</span>
+      <select disabled={activePurchaseId !== null} value={purchaseDraft.kind} onChange={(event) => {
+        const kind = event.target.value as PurchaseItemPayload["kind"];
+        setPurchaseDraft((current) => ({ ...current, kind, taskId: "" }));
+      }}>
+        <option value="cots-goods">COTS goods</option>
+        <option value="manufacturing-service">Outsourced manufacturing service</option>
+      </select>
+    </label>
+    <label className="field modal-wide">
+      <span>Procurement Task</span>
+      <select required disabled={activePurchaseId !== null} value={purchaseDraft.taskId ?? ""}
+        onChange={(event) => setPurchaseDraft((current) => ({ ...current, taskId: event.target.value }))}>
+        <option value="">{acceptedPurchase?.sourceReference && !acceptedPurchase.taskId ? acceptedPurchase.sourceReference : taskOptions.length ? "Select a procurement task" : "No eligible tasks"}</option>
+        {taskOptions.map((task) => <option key={task.id} value={task.id}>
+          {task.title} — {bootstrap.projects.find((project) => project.id === task.projectId)?.name ?? "Project"}
+        </option>)}
+      </select>
+      <small>{purchaseDraft.kind === "manufacturing-service"
+        ? "Choose a Robot Manufacturing task marked for outsourced fulfillment."
+        : "Choose the task that owns this purchase."}</small>
+    </label>
+    <label className="field">
+      <span>Quantity</span>
+      <input min="1" step={requiresWholeQuantity ? "1" : "any"} type="number" value={purchaseDraft.quantity ?? ""}
+        aria-describedby="purchase-quantity-guidance"
+        onChange={(event) => setPurchaseDraft((current) => ({ ...current, quantity: event.target.value === "" ? null : Number(event.target.value) }))}
+        required={!activePurchaseId || acceptedPurchase?.quantity != null} />
+      <small id="purchase-quantity-guidance">{requiresWholeQuantity ? "Enter a whole number of parts, at least 1." : "Minimum 1. Materials and services allow decimals, such as 1.5."}</small>
+    </label>
+    <label className="field modal-wide"><span>Line title</span><input required minLength={3} value={purchaseDraft.title} onChange={(event) => setPurchaseDraft((current) => ({ ...current, title: event.target.value }))} /></label>
     <label className="field"><span>Part definition</span><select value={purchaseDraft.partDefinitionId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, partDefinitionId: event.target.value || null }))}><option value="">Not linked to a part definition</option>{bootstrap.partDefinitions.map((part) => <option key={part.id} value={part.id}>{part.partNumber} — {part.name} (Rev {part.revision})</option>)}</select></label>
     <label className="field"><span>Inventory item</span><select value={purchaseDraft.materialId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, materialId: event.target.value || null }))}><option value="">Not linked to inventory</option>{bootstrap.materials.map((material) => <option key={material.id} value={material.id}>{material.name} ({material.category === "tool" ? "tool" : "material"})</option>)}</select></label>
-    <label className="field"><span>Quote vendor</span><select value={selectedQuote?.vendorId ?? ""} onChange={(event) => updateQuote({ vendorId: event.target.value, quotedAt: new Date().toISOString() })}><option value="">No quote selected</option>{bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>
-    <label className="field"><span>Quote reference</span><input value={selectedQuote?.reference ?? ""} onChange={(event) => updateQuote({ reference: event.target.value || null })} /></label>
-    <label className="field"><span>Quote amount (USD)</span><input min="0" step="0.01" type="number" value={selectedQuote?.amount?.amount ?? ""} onChange={(event) => updateQuote({ amount: event.target.value ? { amount: Number(event.target.value), currency: "USD" } : null })} /></label>
-    <label className="field"><span>Quote URL</span><input type="url" value={selectedQuote?.url ?? ""} onChange={(event) => updateQuote({ url: event.target.value || undefined })} /></label>
+    <label className="field"><span>Quote vendor</span><select value={selectedQuote?.vendorId ?? ""} onChange={(event) => selectVendor(event.target.value)}><option value="">No quote selected</option>{bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>
+    <label className="field"><span>Quote reference</span><input disabled={!selectedQuote} value={selectedQuote?.reference ?? ""} onChange={(event) => updateQuote({ reference: event.target.value || null })} /></label>
+    <label className="field"><span>Quote amount{currency ? ` (${currency})` : ""}</span><input disabled={!selectedQuote} min="0" step="0.01" type="number" value={selectedQuote?.amount?.amount ?? ""} onChange={(event) => updateQuote({ amount: event.target.value ? { amount: Number(event.target.value), currency } : null })} /></label>
+    <label className="field"><span>Quote URL</span><input disabled={!selectedQuote} type="url" value={selectedQuote?.url ?? ""} onChange={(event) => updateQuote({ url: event.target.value || undefined })} /></label>
     <label className="field"><span>Approval</span><select disabled={Boolean(acceptedPurchase && acceptedPurchase.approvalStatus !== "pending")} value={purchaseDraft.approvalStatus} onChange={(event) => setPurchaseDraft((current) => ({ ...current, approvalStatus: event.target.value as PurchaseItemPayload["approvalStatus"] }))}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
     <label className="field"><span>Approved by</span><input readOnly value={bootstrap.members.find((member) => member.id === (acceptedPurchase?.approvedById ?? purchaseDraft.approvedById))?.name ?? "Pending review"} /></label>
     <label className="field"><span>PO number</span><input value={purchaseDraft.purchaseOrderNumber ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, purchaseOrderNumber: event.target.value || null }))} /></label>

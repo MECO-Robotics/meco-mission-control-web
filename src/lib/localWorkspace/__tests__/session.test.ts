@@ -35,6 +35,27 @@ it("saves demo edits locally across reopening and never sends mutation or refres
   expect(jest.mocked(fetch).mock.calls.every(([, options]) => !options?.method || options.method === "GET")).toBe(true);
 });
 
+it("keeps created milestones visible in their project season after reopening the local demo", async () => {
+  const baseline = createBootstrap();
+  const project = baseline.projects[0];
+  const other = { ...baseline.seasons[0], id: "other-season" };
+  baseline.seasons.unshift(other);
+  globalThis.fetch = jest.fn(async () => new Response(JSON.stringify(baseline)));
+  const create = async (projectIds: string[]) => (await requestApi<{ item: BootstrapPayload["milestones"][number] }>(
+    "/milestones", { method: "POST", body: JSON.stringify({ title: "Review", type: "deadline", date: "2026-10-08", startAt: null, endAt: null, projectIds }) },
+  )).item;
+  const assigned = await create([project.id]);
+  const unassigned = await create([]);
+  leaveLocalWorkspace();
+  enterLocalDemo();
+  const restored = await read();
+  expect(scopeBootstrapBySelection(restored, project.seasonId, null).milestones).toContainEqual(assigned);
+  expect(scopeBootstrapBySelection(restored, other.id, null).milestones).toContainEqual(unassigned);
+  await requestApi(`/milestones/${assigned.id}`, { method: "PATCH", body: JSON.stringify({ projectIds: [] }) });
+  const edited = scopeBootstrapBySelection(await read(), project.seasonId, null);
+  expect(edited.milestones).toContainEqual({ ...assigned, projectIds: [] });
+});
+
 it("restores a current-schema saved demo without the optional actions collection before workspace scoping", async () => {
   const withoutActions = (payload: BootstrapPayload) => {
     const saved = structuredClone(payload) as Partial<BootstrapPayload>;

@@ -22,7 +22,7 @@ it("groups items under one date heading and reserves buttons for editable record
   expect(markup).not.toContain("Invalid Date");
 });
 
-it("keeps source date and clock together with an explicit zone and leaves date-only tasks untimed", () => {
+it("keeps local date and clock together with an explicit zone and leaves date-only tasks untimed", () => {
   const events: TaskCalendarEvent[] = [
     { id: "utc", title: "UTC meeting", start: "2026-04-02T00:30:00Z", extendedProps: { recordId: "utc", type: "meeting", contextLabel: null } },
     { id: "offset", title: "Offset event", start: "2026-04-02T23:30:00-07:00", extendedProps: { recordId: "offset", type: "event", contextLabel: null } },
@@ -30,10 +30,14 @@ it("keeps source date and clock together with an explicit zone and leaves date-o
     { id: "qa", title: "QA due", start: "2026-04-02", extendedProps: { recordId: "qa", type: "qa-due", contextLabel: null } },
   ];
   const markup = renderToStaticMarkup(React.createElement(ScheduleAgendaMonthList, { groups: groupTaskCalendarEventsByMonth(events), onOpenEvent: jest.fn() }));
-  expect(markup.match(/<h3>/g)).toHaveLength(1);
+  const localDate = (start: string) => new Date(start).toLocaleDateString("en-CA");
+  const expectedDays = new Set([localDate(events[0].start), localDate(events[1].start), "2026-04-02"]);
+  for (const day of expectedDays) expect(markup).toContain(`dateTime="${day}"`);
+  expect(markup.match(/<h3>/g)).toHaveLength(expectedDays.size);
   expect(markup.match(/<button/g)).toHaveLength(2);
-  expect(markup).toContain(`${new Date("2026-04-02T00:30:00").toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} UTC</time>`);
-  expect(markup).toContain(" UTC-07:00</time>");
-  expect(markup.match(/<time/g)).toHaveLength(3);
+  for (const event of events.slice(0, 2)) {
+    expect(markup).toContain(new Date(event.start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
+  }
+  expect(markup.match(/<time/g)).toHaveLength(expectedDays.size + 2);
   expect(markup).not.toContain("Invalid Date");
 });

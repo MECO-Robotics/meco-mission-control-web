@@ -54,11 +54,19 @@ test("editing keeps record dates and projects; cancel and create reset drafts wi
   useEditor().openCreateMilestoneModalForDay("2026-11-03");
   expect(useEditor()).toMatchObject({
     milestoneModalMode: "create", activeMilestoneId: null, milestoneStartDate: "2026-11-03",
-    milestoneStartTime: "18:00", milestoneEndDate: "", milestoneEndTime: "",
+    milestoneStartTime: "", milestoneEndDate: "", milestoneEndTime: "",
     milestoneDraft: { title: "", projectIds: ["filter"] },
   });
-  useEditor().openEditMilestoneModal({ ...record, projectIds: [] });
-  expect(useEditor().milestoneDraft.projectIds).toEqual(["scope"]);
+});
+
+test("editing an all-projects date-only milestone keeps its scope and calendar date", async () => {
+  const { args, useEditor } = setup();
+  useEditor().openEditMilestoneModal({ ...record, projectIds: [], date: "2026-10-01", startAt: null, endAt: null });
+  useEditor().setMilestoneDraft({ ...useEditor().milestoneDraft, title: "New title" });
+  await useEditor().handleMilestoneSubmit(submit);
+  expect(args.onSaveTimelineMilestone).toHaveBeenCalledWith("edit", record.id, expect.objectContaining({
+    title: "New title", projectIds: [], date: "2026-10-01", startAt: null, endAt: null,
+  }));
 });
 
 test("time pairs and date order block saves; failed edits remain open and a retry saves normalized fields", async () => {
@@ -66,7 +74,7 @@ test("time pairs and date order block saves; failed edits remain open and a retr
   useEditor().openEditMilestoneModal(record);
   useEditor().setMilestoneEndTime("");
   await useEditor().handleMilestoneSubmit(submit);
-  expect(useEditor().milestoneError).toMatch(/must both be set/);
+  expect(useEditor().milestoneError).toMatch(/end time for the selected end date/);
   useEditor().setMilestoneEndTime("08:00");
   useEditor().setMilestoneEndDate("2026-10-01");
   await useEditor().handleMilestoneSubmit(submit);
@@ -83,13 +91,12 @@ test("time pairs and date order block saves; failed edits remain open and a retr
   expect(useEditor().milestoneModalMode).toBeNull();
 });
 
-test("untimed events use noon and optional end dates; detail mode cannot submit or delete", async () => {
+test("new events save with just a title and the default date; detail mode cannot submit or delete", async () => {
   const { args, useEditor } = setup();
   useEditor().openCreateMilestoneModalForDay("2026-11-03");
-  useEditor().setMilestoneStartTime("");
   useEditor().setMilestoneDraft({ ...useEditor().milestoneDraft, title: "Untimed" });
   await useEditor().handleMilestoneSubmit(submit);
-  expect(args.onSaveTimelineMilestone).toHaveBeenLastCalledWith("create", null, expect.objectContaining({ startAt: "2026-11-03T12:00:00", endAt: null }));
+  expect(args.onSaveTimelineMilestone).toHaveBeenLastCalledWith("create", null, expect.objectContaining({ date: "2026-11-03", startAt: null, endAt: null }));
   useEditor().openMilestoneDetailsModal(record);
   await useEditor().handleMilestoneSubmit(submit);
   await useEditor().handleMilestoneDelete();
@@ -157,4 +164,82 @@ test("return from a milestone report restores details only while that editor ses
   useEditor().openCreateMilestoneModalForDay("2026-11-01");
   staleRestore();
   expect(useEditor()).toMatchObject({ milestoneModalMode: "create", activeMilestoneId: null });
+});
+
+test("a start time alone saves and an end time requires a start", async () => {
+  const { args, useEditor } = setup();
+  useEditor().openCreateMilestoneModalForDay("2026-11-03");
+  useEditor().setMilestoneDraft({ ...useEditor().milestoneDraft, title: "Kickoff" });
+  useEditor().setMilestoneEndTime("19:00");
+  await useEditor().handleMilestoneSubmit(submit);
+  expect(useEditor().milestoneError).toMatch(/start time/);
+  expect(args.onSaveTimelineMilestone).not.toHaveBeenCalled();
+  useEditor().setMilestoneEndTime("");
+  useEditor().setMilestoneStartTime("18:00");
+  await useEditor().handleMilestoneSubmit(submit);
+  expect(args.onSaveTimelineMilestone).toHaveBeenCalledWith("create", null, expect.objectContaining({
+    date: "2026-11-03", startAt: "2026-11-03T18:00:00", endAt: null,
+  }));
+});
+
+test("shows offset timestamps in local time and preserves each unedited instant exactly", async () => {
+  const { args, useEditor } = setup();
+  const startAt = "2026-10-01T00:15:12.345+09:00";
+  const endAt = "2026-10-01T01:15:43.123+09:00";
+  const local = new Date(startAt);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  useEditor().openEditMilestoneModal({ ...record, date: "2026-10-01", startAt, endAt });
+  expect(useEditor().milestoneStartDate).toBe(`${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}`);
+  expect(useEditor().milestoneStartTime).toBe(`${pad(local.getHours())}:${pad(local.getMinutes())}`);
+  useEditor().setMilestoneDraft({ ...useEditor().milestoneDraft, title: "Retitled" });
+  await useEditor().handleMilestoneSubmit(submit);
+  expect(args.onSaveTimelineMilestone).toHaveBeenCalledWith("edit", record.id, expect.objectContaining({
+    date: "2026-10-01", startAt, endAt,
+  }));
+});
+
+test("a TBD milestone can be retitled without scheduling it, while an explicit time needs a date", async () => {
+  const { args, useEditor } = setup();
+  useEditor().openEditMilestoneModal({ ...record, date: null, dateLabel: "TBD", startAt: null, endAt: null });
+  useEditor().setMilestoneDraft({ ...useEditor().milestoneDraft, title: " X " });
+  await useEditor().handleMilestoneSubmit(submit);
+  expect(useEditor().milestoneError).toMatch(/at least 2/);
+  useEditor().setMilestoneDraft({ ...useEditor().milestoneDraft, title: "Updated title" });
+  useEditor().setMilestoneStartTime("10:00");
+  await useEditor().handleMilestoneSubmit(submit);
+  expect(useEditor().milestoneError).toBe("Start date is required.");
+  expect(args.onSaveTimelineMilestone).not.toHaveBeenCalled();
+  useEditor().setMilestoneStartTime("");
+  await useEditor().handleMilestoneSubmit(submit);
+  const payload = (args.onSaveTimelineMilestone.mock.calls as unknown[][])[0][2];
+  expect(payload).toMatchObject({ title: "Updated title", date: null, startAt: null, endAt: null });
+  expect(payload).not.toHaveProperty("dateLabel");
+});
+
+test.each([true, false])("edited or newly added endpoints retain a zoned start's timeline (existing end %s)", async existingEnd => {
+  const { args, useEditor } = setup();
+  const startAt = "2026-10-01T16:00:00Z";
+  const end = new Date("2026-10-01T17:15:00Z");
+  useEditor().openEditMilestoneModal({ ...record, startAt, endAt: existingEnd ? "2026-10-01T17:00:00Z" : null });
+  useEditor().setMilestoneEndTime(`${String(end.getHours()).padStart(2, "0")}:15`);
+  useEditor().setMilestoneEndDate(`${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,"0")}-${String(end.getDate()).padStart(2,"0")}`);
+  await useEditor().handleMilestoneSubmit(submit);
+  const payload = (args.onSaveTimelineMilestone.mock.calls as unknown[][])[0][2] as typeof record;
+  expect(payload.startAt).toBe(startAt);
+  expect(payload.endAt).toMatch(/(?:Z|[+-]\d{2}:\d{2})$/);
+  expect(new Date(payload.endAt!).toISOString()).toBe(end.toISOString());
+});
+
+test("zoned edits accept only times that exist in the operator's time zone", async () => {
+  const { args, useEditor } = setup();
+  useEditor().openEditMilestoneModal({ ...record, startAt: "2026-03-07T16:00:00Z", endAt: null });
+  useEditor().setMilestoneStartDate("2026-03-08");
+  useEditor().setMilestoneStartTime("02:30");
+  await useEditor().handleMilestoneSubmit(submit);
+  if (new Date("2026-03-08T02:30:00").getHours() !== 2) {
+    expect(useEditor().milestoneError).toMatch(/does not exist/);
+    expect(args.onSaveTimelineMilestone).not.toHaveBeenCalled();
+  } else {
+    expect(args.onSaveTimelineMilestone).toHaveBeenCalledTimes(1);
+  }
 });
