@@ -51,6 +51,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [activeTimelineTaskDetailId, setActiveTimelineTaskDetailId] = useState<string | null>(null);
   const [taskDraft, setTaskDraft] = useState<TaskPayload>(() => buildEmptyTaskPayload(EMPTY_BOOTSTRAP));
+  const [taskSaveError, setTaskSaveError] = useState<string | null>(null);
   const [showTimelineCreateToggleInTaskModal, setShowTimelineCreateToggleInTaskModal] = useState(false);
   const [timelineMilestoneCreateSignal, setTimelineMilestoneCreateSignal] = useState(0);
   const { beginOperation, captureWorkspace, captureEditor, resetEditor, isSaving: isSavingTask, isDeleting: isDeletingTask } =
@@ -60,6 +61,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
 
   const closeTaskModal = useCallback(() => {
     resetEditor();
+    setTaskSaveError(null);
     setTaskModalMode(null);
     setActiveTaskId(null);
     setShowTimelineCreateToggleInTaskModal(false);
@@ -73,6 +75,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
 
   function openCreateTaskModal(options: { memberId?: string; fromTimeline?: boolean } = {}) {
     resetEditor();
+    setTaskSaveError(null);
     setActiveTimelineTaskDetailId(null);
     setActiveTaskId(null);
     const draft = buildEmptyTaskPayload(scopedBootstrap, selectedProjectId);
@@ -82,6 +85,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
   }
   function openEditTaskModal(task: TaskRecord, options?: OpenEditTaskModalOptions) {
     resetEditor();
+    setTaskSaveError(null);
     setActiveTimelineTaskDetailId(null);
     setActiveTaskId(task.id);
     setTaskDraft(applyTaskEditIntentToDraft(taskToPayload(task, scopedBootstrap), options));
@@ -102,29 +106,28 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     setTimelineMilestoneCreateSignal((current) => current + 1);
   }
 
+  const isRobotManufacturing = taskModalMode &&
+    bootstrap.projects.some((project) => project.id === taskDraft.projectId && project.projectType === "robot") &&
+    bootstrap.workTypes.some((type) => type.id === taskDraft.workTypeId && type.code === "manufacturing");
+  let manufacturingError: string | null = null;
+  if (isRobotManufacturing && !taskDraft.manufacturingDetails) {
+    manufacturingError = "Open Advanced and add manufacturing details before saving this task.";
+  } else if (taskModalMode && !isRobotManufacturing && taskDraft.manufacturingDetails) {
+    manufacturingError = "Choose the Manufacturing work type in a robot project to save these manufacturing details.";
+  }
+
   async function handleTaskSubmit(milestone: React.FormEvent<HTMLFormElement>) {
     milestone.preventDefault();
-    if (!taskModalMode || (taskModalMode === "edit" && !activeTaskId)) return;
+    if (manufacturingError || !taskModalMode || (taskModalMode === "edit" && !activeTaskId)) return;
     const operation = beginOperation();
     if (!operation) return;
     const workspace = captureWorkspace();
     const publish = (update: (current: BootstrapPayload) => BootstrapPayload) =>
       setBootstrap((current) => workspace.isCurrent() ? update(current) : current);
-    setDataMessage(null);
+    setTaskSaveError(null);
 
     try {
       const payload = normalizeTaskPayload(taskDraft);
-      const taskProject = bootstrap.projects.find((project) => project.id === payload.projectId);
-      const taskWorkType = bootstrap.workTypes.find((workType) => workType.id === payload.workTypeId);
-      const isRobotManufacturing = taskProject?.projectType === "robot" && taskWorkType?.code === "manufacturing";
-      if (isRobotManufacturing && !payload.manufacturingDetails) {
-        setDataMessage("Add the technical manufacturing details before saving this Robot Manufacturing Task.");
-        return;
-      }
-      if (payload.manufacturingDetails && !isRobotManufacturing) {
-        setDataMessage("Manufacturing details can only be attached to a Robot Manufacturing Task.");
-        return;
-      }
       const isEdit = taskModalMode === "edit";
       let savedTask: TaskRecord;
 
@@ -167,7 +170,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
         closeTaskModal();
       }
     } catch (error) {
-      if (operation.isCurrent()) setDataMessage(toErrorMessage(error));
+      if (operation.isCurrent()) setTaskSaveError(toErrorMessage(error));
     } finally {
       operation.finish();
     }
@@ -200,7 +203,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     }
   }
   return {
-    taskModalMode, activeTaskId, taskDraft, setTaskDraft, activeTask,
+    taskModalMode, activeTaskId, taskDraft, setTaskDraft, taskSaveError: manufacturingError ?? taskSaveError, activeTask,
     activeTimelineTaskDetailId, activeTimelineTaskDetail, isSavingTask, isDeletingTask,
     showTimelineCreateToggleInTaskModal, timelineMilestoneCreateSignal,
     closeTaskModal, openCreateTaskModal, openEditTaskModal, restoreTimelineTaskDetails, leaveTaskDetails,

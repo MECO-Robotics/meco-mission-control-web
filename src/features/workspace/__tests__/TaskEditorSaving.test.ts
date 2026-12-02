@@ -50,3 +50,29 @@ it.each(["create", "edit"] as const)("freezes the %s form and refuses close/canc
   settled.details.closeTaskDetailsModal();
   expect(close).toHaveBeenCalledTimes(1);
 });
+
+it("keeps a dirty timeline task when switching to a milestone is declined", () => {
+  const bootstrap = createBootstrap();
+  const initial = buildEmptyTaskPayload(bootstrap);
+  jest.mocked(useRef).mockImplementation((value) => ({ current: typeof value === "string" ? JSON.stringify(initial) : value }));
+  const confirm = jest.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { confirm } });
+  try {
+    const switchType = jest.fn();
+    const form = TaskEditorModal({
+      bootstrap, taskDraft: { ...initial, title: "Entered title" }, taskModalMode: "create",
+      showCreateTypeToggle: true, onSwitchCreateTypeToMilestone: switchType,
+    } as unknown as ComponentProps<typeof TaskEditorModal>)!;
+    const details = form.props.children.props.children.props;
+    const switchFromFooter = details.footerActions.props.onSwitchCreateTypeToMilestone;
+    switchFromFooter();
+    expect(switchType).not.toHaveBeenCalled();
+    switchFromFooter();
+    expect(switchType).toHaveBeenCalledTimes(1);
+    expect(confirm).toHaveBeenCalledTimes(2);
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});

@@ -57,6 +57,7 @@ it("retries dependency creation after the Task write has succeeded", async () =>
   await pending;
   expect(render().activeTaskId).toBe("new-task");
   expect(render().taskModalMode).toBe("edit");
+  expect(render().taskSaveError).toBe("dependency unavailable");
   expect(render().taskDraft.title).toBe("Retry task");
   await render().handleTaskSubmit(event);
   expect(createTask).toHaveBeenCalledTimes(1);
@@ -87,6 +88,7 @@ it.each([false, true])("does not alter a newer draft when an older save complete
   expect(render().taskDraft.title).toBe("New draft");
   expect(render().taskDraft.assigneeIds).toEqual(["new-member"]);
   expect(render().isSavingTask).toBe(false);
+  expect(render().taskSaveError).toBeNull();
   expect(dependencies.setDataMessage).not.toHaveBeenCalledWith("old error");
   expect(dependencies.loadWorkspace).toHaveBeenCalledTimes(reject ? 0 : 1);
 });
@@ -149,4 +151,16 @@ it("does not announce a reconciled status change when the refresh failed", async
   await render().handleTaskStatusChange(task, task.status === "complete" ? "not-started" : "complete");
   expect(updateTaskRecord).toHaveBeenCalledTimes(1);
   expect(dependencies.enqueueTaskEditNotice).not.toHaveBeenCalled();
+});
+
+it("keeps manufacturing guidance in the draft until the requirement is corrected", async () => {
+  const { render, dependencies } = setup();
+  const project = dependencies.bootstrap.projects.find(project => project.projectType === "robot")!;
+  dependencies.bootstrap.workTypes.push({ id: "manufacturing-test", projectType: "robot", code: "manufacturing", name: "Manufacturing", isActive: true });
+  render().setTaskDraft(draft => ({ ...draft, projectId: project.id, workTypeId: "manufacturing-test" }));
+  expect(render().taskSaveError).toContain("Open Advanced");
+  await render().handleTaskSubmit(event);
+  expect(createTask).not.toHaveBeenCalled();
+  render().setTaskDraft(draft => ({ ...draft, workTypeId: "design" }));
+  expect(render().taskSaveError).toBeNull();
 });

@@ -21,6 +21,7 @@ interface TaskEditorModalProps {
   onTaskEditCanceled: () => void;
   setAdvancedSectionOpen: Dispatch<SetStateAction<boolean>>;
   taskDraft: TaskPayload;
+  taskSaveError: string | null;
   taskModalMode: "create" | "edit";
   showCreateTypeToggle?: boolean;
   onSwitchCreateTypeToMilestone?: () => void;
@@ -94,6 +95,7 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
     setAdvancedSectionOpen,
     taskDraft,
     taskModalMode,
+    taskSaveError,
     showCreateTypeToggle,
     onSwitchCreateTypeToMilestone,
     setTaskDraft,
@@ -179,15 +181,16 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
               </details>
             </>
           ) : undefined}
-          beforeFooterContent={isCreateTaskModal ? (
-            <>
+          beforeFooterContent={<>
+            {isCreateTaskModal && (<>
               <TaskEditorCreateMetadataSection
                 setTaskDraft={updateDraftWhenIdle}
                 taskDraft={taskDraft}
               />
               {!hasTaskPerson ? <p role="status" style={{ color: "var(--status-warning-text)", fontSize: ".82rem" }}>Assign a student or lead, or choose a mentor, before creating this task.</p> : null}
-            </>
-          ) : undefined}
+            </>)}
+            {taskSaveError && <p className="modal-wide" role="alert">{taskSaveError}</p>}
+          </>}
           dependencyTargetProjectId={isCreateTaskModal ? taskDraft.projectId : undefined}
           editableMemberOptions={isCreateTaskModal ? props.students : undefined}
           eyebrowLabel={isCreateTaskModal ? "Create Task Details" : undefined}
@@ -197,7 +200,7 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
               isSaving={isSavingTask}
               onCancel={isCreateTaskModal ? closeWhenIdle : handleTaskEditCancel}
               onSwitchCreateTypeToMilestone={isCreateTaskModal && showCreateTypeToggle && onSwitchCreateTypeToMilestone
-                ? () => { if (!busyRef.current) onSwitchCreateTypeToMilestone(); }
+                ? () => { if (!busyRef.current && confirmDiscard()) onSwitchCreateTypeToMilestone(); }
                 : undefined}
               saveLabel={isCreateTaskModal ? "Create task" : "Save changes"}
               savingLabel="Saving..."

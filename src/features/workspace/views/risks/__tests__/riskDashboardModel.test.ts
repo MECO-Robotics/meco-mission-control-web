@@ -25,6 +25,16 @@ it("includes ordinary unfinished work in charts and contextual selection, keepin
   expect(selected.areas).toEqual(model.areas);
 });
 
+it("shows unassigned-only tasks when the operator explicitly filters by signal or owner", () => {
+  const bootstrap = createBootstrap();
+  bootstrap.risks = [];
+  bootstrap.tasks = bootstrap.tasks.map(task => ({ ...task, dueDate: "2026-06-01", ownerId: null }));
+  for (const scope of [{ signal: "unassigned" }, { owner: "unassigned" }]) {
+    const { queueRows } = buildRiskDashboard({ bootstrap, activePersonFilter: [], filters: { ...filters, ...scope }, today });
+    expect(queueRows.map(row => row.recordId).sort()).toEqual(bootstrap.tasks.map(task => task.id).sort());
+  }
+});
+
 it("buckets task and risk dates separately with local calendar boundaries and invalid dates", () => {
   const bootstrap = createBootstrap();
   bootstrap.tasks[0].dueDate = "2026-04-23";

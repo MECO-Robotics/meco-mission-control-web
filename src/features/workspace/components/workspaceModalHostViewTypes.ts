@@ -18,7 +18,7 @@ import type { MaterialEditorModal } from "../modals/assetCatalog/MaterialEditorM
 export interface WorkspaceModalHostViewProps {
   taskEditor: Pick<ComponentProps<typeof TaskEditorModal>,
     "activeTask" | "closeTaskModal" |
-    "handleTaskSubmit" | "isDeletingTask" | "isSavingTask" | "setTaskDraft" | "taskDraft"
+    "handleTaskSubmit" | "isDeletingTask" | "isSavingTask" | "setTaskDraft" | "taskDraft" | "taskSaveError"
   > & {
     taskModalMode: "create" | "edit" | null;
     activeTimelineTaskDetail: TaskRecord | null;

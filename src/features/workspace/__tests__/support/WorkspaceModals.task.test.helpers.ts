@@ -39,6 +39,7 @@ export function renderTaskModal(
       students: bootstrap.members.filter((member) => member.role !== "mentor"),
       taskDraft,
       taskModalMode,
+      taskSaveError: null,
       setTaskDraft: jest.fn(),
     }),
   );
