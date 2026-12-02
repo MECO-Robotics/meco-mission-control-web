@@ -17,7 +17,7 @@ interface MaterialEditorModalProps {
   setMaterialDraft: Dispatch<SetStateAction<MaterialPayload>>;
   bootstrap: BootstrapPayload;
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
-  handleMaterialTransaction: (payload: MaterialTransactionPayload) => Promise<boolean>;
+  handleMaterialTransaction: (payload: Omit<MaterialTransactionPayload, "operationId">) => Promise<boolean>;
   materialTransactions: MaterialTransactionRecord[];
 }
 
@@ -182,8 +182,7 @@ export function MaterialEditorModal({
                 onClick={async () => {
                 if (!activeMaterialId || isRecordingTransaction) return;
                 setIsRecordingTransaction(true);
-                const payload: MaterialTransactionPayload = {
-                  operationId: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                const payload: Omit<MaterialTransactionPayload, "operationId"> = {
                   movementType,
                   quantity: Number(transactionQuantity),
                   ...(movementType === "adjustment" ? { adjustmentDirection } : {}),
