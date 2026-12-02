@@ -4,7 +4,7 @@ import type { MilestoneRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "@/features/workspace/shared/table/workspaceTableChrome";
 import { MilestoneTaskStateIcon } from "@/features/workspace/shared/milestones/milestoneTaskState";
 import type { TaskQueueBoardState } from "@/features/workspace/views/taskQueue/taskQueueKanbanBoardState";
-import { formatMilestoneDateTime, formatMilestoneRecordDate, formatMilestoneEndDateTime } from "./milestonesViewUtils";
+import { formatMilestoneRecordDate, formatMilestoneEndDateTime } from "./milestonesViewUtils";
 import type { MilestoneDetailEditableField } from "./sections/MilestonesEventDetailEditor";
 
 export function MilestoneDetailValue({
@@ -133,15 +133,6 @@ export function MilestoneEditScheduleField({
   setMilestoneStartDate: (value: string) => void;
   setMilestoneStartTime: (value: string) => void;
 }) {
-  const startValue =
-    milestoneStartDate && milestoneStartTime
-      ? formatMilestoneDateTime(`${milestoneStartDate}T${milestoneStartTime}:00`)
-      : formatMilestoneRecordDate(activeMilestone);
-  const endValue =
-    milestoneEndDate && milestoneEndTime
-      ? formatMilestoneDateTime(`${milestoneEndDate}T${milestoneEndTime}:00`)
-      : activeMilestone.startAt ? formatMilestoneEndDateTime(activeMilestone.startAt, activeMilestone.endAt) : null;
-
   if (editingField === "schedule") {
     return (
       <div
@@ -182,6 +173,14 @@ export function MilestoneEditScheduleField({
       </div>
     );
   }
+
+  const startAt = milestoneStartDate && milestoneStartTime ? `${milestoneStartDate}T${milestoneStartTime}:00` : null;
+  const endDay = milestoneEndDate || milestoneStartDate;
+  const endAt = endDay && milestoneEndTime ? `${endDay}T${milestoneEndTime}:00` : null;
+  const startValue = formatMilestoneRecordDate({ date: milestoneStartDate, startAt, dateLabel: activeMilestone.dateLabel });
+  const endValue = endAt && startAt
+    ? formatMilestoneEndDateTime(startAt, endAt)
+    : milestoneEndDate || endAt ? formatMilestoneRecordDate({ date: milestoneEndDate, startAt: endAt }) : null;
 
   return (
     <MilestoneDetailValue appearance="inline" onOpenEditMilestone={() => setEditingField("schedule")}>

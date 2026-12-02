@@ -193,3 +193,23 @@ it("lets an existing undated milestone keep an empty schedule in the edit form",
   expect(markup).toMatch(/aria-label="Start date"/);
   expect(markup).not.toMatch(/required/);
 });
+
+it("previews the draft schedule after switching to a different inline field", () => {
+  const activeMilestone = { ...createBootstrap().milestones[0], date: "2026-10-01", startAt: null, endAt: null, dateLabel: "TBD" };
+  const fields = {
+    activeMilestone, editingField: "title" as const,
+    milestoneStartDate: "2026-10-08", milestoneStartTime: "", milestoneEndDate: "", milestoneEndTime: "",
+    setEditingField: jest.fn(), setMilestoneEndDate: jest.fn(), setMilestoneEndTime: jest.fn(),
+    setMilestoneStartDate: jest.fn(), setMilestoneStartTime: jest.fn(),
+  };
+  const render = (props: Partial<React.ComponentProps<typeof MilestoneEditScheduleField>> = {}) =>
+    renderToStaticMarkup(React.createElement(MilestoneEditScheduleField, { ...fields, ...props }));
+  const displayedDate = new Date("2026-10-08T12:00:00").toLocaleDateString();
+  expect(render()).toContain(displayedDate);
+  const removedTimes = render({ activeMilestone: { ...activeMilestone, startAt: "2026-10-01T09:00:00", endAt: "2026-10-01T11:00:00" } });
+  expect(removedTimes).toContain(displayedDate);
+  expect(removedTimes).not.toContain(" to ");
+  expect(render({ activeMilestone: { ...activeMilestone, date: null }, milestoneStartDate: "" })).toContain("TBD");
+  const sameDay = render({ milestoneStartTime: "09:00", milestoneEndTime: "10:15" });
+  expect(sameDay).toContain(new Date("2026-10-08T10:15:00").toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+});
