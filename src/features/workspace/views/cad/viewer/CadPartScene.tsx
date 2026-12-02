@@ -121,7 +121,7 @@ function SoftwareCadPreview({ meshes, selected, selectedMeshes, isolated, wirefr
           triangles.push({ points: [a, b, c], depth: (a[2] + b[2] + c[2]) / 3, color: `rgb(${tint.map((v) => Math.round(v * light)).join(",")})` });
         }
       }
-      triangles.sort((a, b) => b.depth - a.depth);
+      triangles.sort((a, b) => a.depth - b.depth);
       for (const triangle of triangles) {
         context.beginPath();
         context.moveTo(triangle.points[0][0], triangle.points[0][1]);
