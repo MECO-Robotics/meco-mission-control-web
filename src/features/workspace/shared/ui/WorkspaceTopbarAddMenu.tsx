@@ -1,6 +1,5 @@
 import {
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   useEffect,
   useRef,
   useState,
@@ -33,6 +32,8 @@ export function WorkspaceTopbarAddMenu({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const openAtEnd = useRef(false);
   const hasMenu = actions.length > 1;
   const primaryAction = actions[0];
 
@@ -40,6 +41,10 @@ export function WorkspaceTopbarAddMenu({
     if (!isMenuOpen || !hasMenu) {
       return;
     }
+
+    const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    if (items?.length) items[openAtEnd.current ? items.length - 1 : 0].focus();
+    openAtEnd.current = false;
 
     const dismissOnOutsidePointer = (event: PointerEvent) => {
       if (menuRef.current?.contains(event.target as Node)) {
@@ -49,20 +54,10 @@ export function WorkspaceTopbarAddMenu({
       setIsMenuOpen(false);
     };
 
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      setIsMenuOpen(false);
-    };
-
     document.addEventListener("pointerdown", dismissOnOutsidePointer);
-    document.addEventListener("keydown", closeOnEscape);
 
     return () => {
       document.removeEventListener("pointerdown", dismissOnOutsidePointer);
-      document.removeEventListener("keydown", closeOnEscape);
     };
   }, [hasMenu, isMenuOpen]);
 
@@ -75,21 +70,33 @@ export function WorkspaceTopbarAddMenu({
     setIsMenuOpen((current) => !current);
   };
 
-  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== "Escape") {
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!hasMenu) return;
+    if (event.key === "Escape" && isMenuOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setIsMenuOpen(false);
+      triggerRef.current?.focus();
       return;
     }
-
-    setIsMenuOpen(false);
-    event.currentTarget.blur();
-  };
-
-  const handleMenuSelect =
-    (onSelect: TopbarAddMenuAction["onSelect"]) => (event: ReactMouseEvent<HTMLButtonElement>) => {
-      onSelect();
+    if (event.key === "Tab" && isMenuOpen) {
       setIsMenuOpen(false);
-      event.currentTarget.blur();
-    };
+      triggerRef.current?.focus();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    if (!isMenuOpen) {
+      openAtEnd.current = event.key === "ArrowUp" || event.key === "End";
+      setIsMenuOpen(true);
+      return;
+    }
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 :
+      (index + (event.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+    items[next]?.focus();
+  };
 
   if (!primaryAction) {
     return null;
@@ -100,6 +107,8 @@ export function WorkspaceTopbarAddMenu({
       className="topbar-add-menu"
       data-open={isMenuOpen ? "true" : "false"}
       ref={menuRef}
+      onKeyDown={handleMenuKeyDown}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setIsMenuOpen(false); }}
     >
       <button
         aria-expanded={hasMenu ? (isMenuOpen ? "true" : "false") : undefined}
@@ -108,7 +117,7 @@ export function WorkspaceTopbarAddMenu({
         className="topbar-add-button topbar-add-menu-trigger secondary-action icon-button"
         data-tutorial-target={tutorialTarget}
         onClick={handleMenuToggle}
-        onKeyDown={handleMenuKeyDown}
+        ref={triggerRef}
         title={title}
         type="button"
       >
@@ -121,7 +130,8 @@ export function WorkspaceTopbarAddMenu({
             <button
               className="topbar-add-menu-item"
               key={action.label}
-              onClick={handleMenuSelect(action.onSelect)}
+              tabIndex={-1}
+              onClick={() => { setIsMenuOpen(false); triggerRef.current?.focus(); action.onSelect(); }}
               role="menuitem"
               type="button"
             >

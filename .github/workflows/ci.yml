@@ -15,6 +15,7 @@ on:
       - "staging/**"
       - main
     paths:
+      - "contracts/**"
       - "AGENTS.md"
       - "CONTRIBUTING.md"
       - ".github/workflows/ci.yml"

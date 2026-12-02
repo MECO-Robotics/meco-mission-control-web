@@ -6,7 +6,7 @@ import * as React from "react";
 import { renderSidebar, signedInUser } from "./AppSidebar.testUtils";
 
 describe("AppSidebar chrome", () => {
-  it("renders the top triplet as Profile, Add, and Fold above the scope selector", () => {
+  it("renders Profile and Fold above the scope selector", () => {
     const markup = renderSidebar(
       [
         {
@@ -21,12 +21,11 @@ describe("AppSidebar chrome", () => {
     );
     const quickIndex = markup.indexOf("sidebar-quick-actions");
     const profileIndex = markup.indexOf("sidebar-quick-action-profile");
-    const addIndex = markup.indexOf("sidebar-quick-action-add");
+    expect(markup).not.toContain("sidebar-quick-action-add");
     const foldIndex = markup.indexOf("sidebar-quick-action-fold");
 
     expect(profileIndex).toBeGreaterThan(quickIndex);
-    expect(profileIndex).toBeLessThan(addIndex);
-    expect(addIndex).toBeLessThan(foldIndex);
+    expect(profileIndex).toBeLessThan(foldIndex);
     expect(markup).toMatch(
       /<button(?=[^>]*class="[^"]*sidebar-quick-action-fold)(?=[^>]*aria-label="Collapse sidebar")[^>]*>[\s\S]*lucide-panel-left-close[\s\S]*<\/button>/,
     );
@@ -41,7 +40,7 @@ describe("AppSidebar chrome", () => {
     expect(markup).not.toContain("profile-menu-context-picker");
   });
 
-  it("keeps the folded sidebar expand button in the top triplet", () => {
+  it("keeps the folded sidebar expand button available", () => {
     const markup = renderSidebar(
       [
         {
@@ -61,7 +60,7 @@ describe("AppSidebar chrome", () => {
     expect(markup).toMatch(
       /<button(?=[^>]*class="[^"]*sidebar-quick-action-fold)(?=[^>]*aria-label="Expand sidebar")[^>]*>[\s\S]*lucide-panel-left-open[\s\S]*<\/button>/,
     );
-    expect(markup.indexOf("sidebar-quick-action-fold")).toBeGreaterThan(markup.indexOf("sidebar-quick-action-add"));
+    expect(markup).not.toContain("sidebar-quick-action-add");
     expect(markup).not.toContain("sidebar-profile-fold-button");
   });
 

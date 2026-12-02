@@ -29,11 +29,7 @@ interface AppSidebarProps {
   isCollapsed: boolean;
   isNotificationQueueOpen: boolean;
   notificationCount: number;
-  onCreateMilestone: () => void;
-  onCreatePart: () => void;
-  onCreateQaReport?: () => void;
   onCreateSeason: () => void;
-  onCreateTask: () => void;
   onRefreshWorkspace: () => void;
   onSignIn: () => void;
   onSelectSeason: (seasonId: string | null) => void;
@@ -65,11 +61,7 @@ export function AppSidebar({
   isCollapsed,
   isNotificationQueueOpen,
   notificationCount,
-  onCreateMilestone,
-  onCreatePart,
-  onCreateQaReport,
   onCreateSeason,
-  onCreateTask,
   onRefreshWorkspace,
   onSignIn,
   onSelectSeason,
@@ -178,10 +170,6 @@ export function AppSidebar({
       >
         <AppSidebarQuickActions
           isCollapsed={isCollapsed}
-          onCreateMilestone={onCreateMilestone}
-          onCreatePart={onCreatePart}
-          onCreateQaReport={onCreateQaReport}
-          onCreateTask={onCreateTask}
           onToggleSidebar={handleSidebarFoldClick}
           onOpenProfileEditor={onOpenProfileEditor}
           sessionUser={sessionUser}

@@ -1,3 +1,4 @@
+import { getMemberActiveSeasonIds, isMemberActiveInSeason } from "@/lib/appUtils/common";
 import { localTodayDate } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
@@ -109,6 +110,37 @@ function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<string, un
     snapshot.tasks = snapshot.tasks.map((task) => task.id === reportTask.id
       ? { ...task, status: result === "pass" && canFinalize ? "complete" : "in-progress" }
       : task);
+    if (result !== "pass") {
+      const iteration = result === "iteration-worthy";
+      const correctiveTaskId = newLocalId();
+      const riskId = iteration ? newLocalId() : null;
+      const title = iteration ? "Iterate after QA" : "Fix QA finding";
+      const correctiveTask = { ...reportTask, id: correctiveTaskId,
+        title: typeof body.followUpTaskTitle === "string" && body.followUpTaskTitle.trim() || `${title}: ${reportTask.title}`,
+        summary: [report.summary, report.notes, report.evidenceNotes].filter(Boolean).join("\n"),
+        priority: iteration ? "high" as const : "medium" as const, status: "not-started" as const,
+        startDate: now.slice(0, 10), dueDate: now.slice(0, 10), createdAt: now, checklistItems: [],
+        estimatedHours: 0, actualHours: 0, isBlocked: false, isWaitingOnDependency: false,
+      };
+      delete correctiveTask.serial;
+      delete correctiveTask.serialNumber;
+      delete correctiveTask.completionScopeReviewOrder;
+      snapshot.tasks.push(correctiveTask);
+      report.followUpTaskId = correctiveTaskId;
+      report.followUpRiskId = riskId;
+      if (riskId) snapshot.risks.push({
+        id: riskId, projectId, title: `QA iteration: ${reportTask.title}`, detail: report.summary,
+        category: "qa", severity: "medium", status: "open", blocksWork: true,
+        source: { kind: "report", id: report.id }, relatedTargets: [{ kind: "task", id: reportTask.id }],
+        mitigationTaskId: correctiveTaskId, ownerGroupId: reportTask.responsibleGroupId, ownerMemberId: null,
+        mitigationDueDate: null, createdAt: now, updatedAt: now, resolvedAt: null,
+      });
+      snapshot.qaFindings.push({ id: newLocalId(), projectId, reportId: report.id, title,
+        detail: report.notes || report.summary, targetRefs: report.targetRefs.filter(ref => ref.kind !== "qa-request"),
+        severity: iteration ? "medium" : "low", status: "open", createdAt: now, updatedAt: now,
+        correctiveTaskId, riskId,
+      });
+    }
     refreshLocalTaskState(snapshot);
   }
   return { item: report };
@@ -137,7 +169,7 @@ function submitLocalQaRequest(snapshot: BootstrapPayload, body: Record<string, u
   const requestedBy = snapshot.members.find((member) => member.id === actorMemberId);
   if (!requestedBy) throw localCommandError("A roster member is required to request task QA.", 403);
   const isActiveForTask = (member: typeof snapshot.members[number]) =>
-    Boolean(project && [...new Set([...(member.activeSeasonIds ?? []), member.seasonId])].includes(project.seasonId));
+    Boolean(project && isMemberActiveInSeason(member, project.seasonId));
   const assignedRequester = task && (task.ownerId === requestedBy.id || task.assigneeIds.includes(requestedBy.id));
   if (!task || !isActiveForTask(requestedBy) || !assignedRequester || !(requestedBy.role === "student" || requestedBy.role === "lead")) {
     throw localCommandError("Only assigned students and leads in the task season can request QA.", 403);
@@ -267,12 +299,15 @@ function createLocalMaterialTransaction(snapshot: BootstrapPayload, materialId: 
   const reason = typeof body.reason === "string" ? body.reason.trim() : "";
   const taskId = typeof body.taskId === "string" ? body.taskId : undefined;
   const projectId = typeof body.projectId === "string" ? body.projectId : undefined;
-  if (!operationId || operationId.length > 200 || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 || !reason || reason.length > 500 || !["receipt", "consumption", "adjustment"].includes(String(movementType))) {
+  if (!operationId || operationId.length > 200 || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 || !reason || reason.length > 1000 || !["receipt", "consumption", "adjustment"].includes(String(movementType))) {
     throw localCommandError("Material transaction details are invalid.", 400);
   }
   if (movementType === "adjustment" && adjustmentDirection !== "increase" && adjustmentDirection !== "decrease") throw localCommandError("Choose whether the adjustment increases or decreases stock.", 400);
   if (movementType !== "adjustment" && adjustmentDirection !== undefined) throw localCommandError("Adjustment direction only applies to adjustments.", 400);
-  const quantityDelta = movementType === "consumption" || (movementType === "adjustment" && adjustmentDirection === "decrease") ? -quantity : quantity;
+  if (material.category === "tool" && movementType === "consumption") throw localCommandError("Tools cannot be consumed.", 409);
+  const signedQuantity = movementType === "consumption" || (movementType === "adjustment" && adjustmentDirection === "decrease") ? -quantity : quantity;
+  const quantityDelta = Number(signedQuantity.toFixed(12));
+  if (!quantityDelta) throw localCommandError("Material transaction quantity rounds to zero.", 400);
   const previous = (snapshot.materialTransactions ?? []).find((entry) => entry.materialId === materialId && entry.operationId === operationId);
   if (previous) {
     const samePayload = previous.movementType === movementType && previous.quantityDelta === quantityDelta && previous.reason === reason && previous.taskId === taskId && previous.projectId === projectId;
@@ -282,14 +317,14 @@ function createLocalMaterialTransaction(snapshot: BootstrapPayload, materialId: 
   const currentBalance = recalculateLocalMaterialBalance(snapshot, materialId)?.onHandQuantity ?? null;
   if (quantityDelta < 0) {
     if (currentBalance === null) throw localCommandError("A count reconciliation is required before decreasing stock.", 409);
-    if (currentBalance + quantityDelta < -Number.EPSILON * Math.max(1, currentBalance, quantity) * 8) throw localCommandError("This transaction would make stock negative.", 409);
+    if (Number((currentBalance + quantityDelta).toFixed(12)) < 0) throw localCommandError("This transaction would make stock negative.", 409);
   }
   if (taskId && !snapshot.tasks.some((task) => task.id === taskId)) throw localCommandError("The linked task does not exist.", 400);
   if (projectId && !snapshot.projects.some((project) => project.id === projectId)) throw localCommandError("The linked project does not exist.", 400);
   const transaction = {
     id: newLocalId(), operationId, materialId,
     movementType: movementType as "receipt" | "consumption" | "adjustment",
-    quantityDelta: Number(quantityDelta.toFixed(12)), reason, recordedAt: new Date().toISOString(),
+    quantityDelta, reason, recordedAt: new Date().toISOString(),
     actorMemberId: snapshot.members.some((member) => member.id === actorMemberId) ? actorMemberId ?? null : null,
     ...(taskId ? { taskId } : {}), ...(projectId ? { projectId } : {}),
   };
@@ -390,6 +425,26 @@ function defaults(resource: string, snapshot: BootstrapPayload): Record<string, 
   }
 }
 
+function reconcileTeamPrimaries(snapshot: BootstrapPayload, preferredGroupId?: string) {
+  const eligible = snapshot.responsibleGroups.filter(group => !group.isArchived);
+  const assigned = new Map(snapshot.responsibleGroups.map(group => [group.id, [] as string[]]));
+  for (const member of snapshot.members) {
+    if (member.role !== "student" && member.role !== "lead") continue;
+    for (const seasonId of getMemberActiveSeasonIds(member)) {
+      const groups = eligible.filter(group => group.seasonId === seasonId && group.memberIds.includes(member.id));
+      const existing = groups.filter(group => group.primaryMemberIds.includes(member.id));
+      const primary = existing.find(group => group.id === preferredGroupId) ?? existing[0] ?? groups[0];
+      if (primary) assigned.get(primary.id)!.push(member.id);
+    }
+  }
+  for (const group of snapshot.responsibleGroups) group.primaryMemberIds = assigned.get(group.id)!;
+}
+
+function assertLocalTaskCanBeDeleted(snapshot: BootstrapPayload, id: string) {
+  if (snapshot.materialTransactions.some(entry => entry.taskId === id)) throw localCommandError("Tasks referenced in material history cannot be deleted.", 409);
+  if (snapshot.purchaseItems.some(item => item.taskId === id)) throw localCommandError("A linked purchase must be retargeted before deleting its task.", 409);
+}
+
 function removeReferences(snapshot: BootstrapPayload, resource: string, id: string) {
   if (resource === "subsystems") {
     for (const child of snapshot.subsystems.filter((subsystem) => subsystem.parentSubsystemId === id)) {
@@ -410,6 +465,7 @@ function removeReferences(snapshot: BootstrapPayload, resource: string, id: stri
     const removedIds = new Set(removedParts.map((part) => part.id));
     if (resource !== "part-definitions") {
       const removedTasks = snapshot.tasks.filter((task) => task.partInstanceIds.some((partId) => removedIds.has(partId)));
+      for (const task of removedTasks) assertLocalTaskCanBeDeleted(snapshot, task.id);
       const removedTaskIds = new Set(removedTasks.map((task) => task.id));
       snapshot.tasks = snapshot.tasks.filter((task) => !removedTaskIds.has(task.id));
       for (const task of removedTasks) removeReferences(snapshot, "tasks", task.id);
@@ -419,6 +475,7 @@ function removeReferences(snapshot: BootstrapPayload, resource: string, id: stri
   }
   if (resource === "subsystems" || resource === "mechanisms") {
     const removedTasks = snapshot.tasks.filter((task) => resource === "subsystems" ? task.subsystemIds.includes(id) : task.mechanismIds.includes(id));
+    for (const task of removedTasks) assertLocalTaskCanBeDeleted(snapshot, task.id);
     const removedIds = new Set(removedTasks.map((task) => task.id));
     snapshot.tasks = snapshot.tasks.filter((task) => !removedIds.has(task.id));
     for (const task of removedTasks) removeReferences(snapshot, "tasks", task.id);
@@ -430,7 +487,6 @@ function removeReferences(snapshot: BootstrapPayload, resource: string, id: stri
   if (resource === "tasks") {
     snapshot.taskDependencies = snapshot.taskDependencies.filter((dependency) => dependency.taskId !== id);
     snapshot.workLogs = snapshot.workLogs.filter((log) => log.taskId !== id);
-    snapshot.purchaseItems = snapshot.purchaseItems.filter((item) => item.taskId !== id);
     for (const risk of snapshot.risks) if (risk.mitigationTaskId === id) risk.mitigationTaskId = null;
   }
   if (resource === "members") {
@@ -502,9 +558,19 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   if (resource === "materials" && Object.hasOwn(body, "onHandQuantity")) throw localCommandError("Stock quantities are managed by material transactions.", 400);
 
   if (method === "DELETE") {
+    if (resource === "tasks" && id) assertLocalTaskCanBeDeleted(snapshot, id);
+    if (resource === "members" && snapshot.materialTransactions.some(entry => entry.actorMemberId === id)) throw localCommandError("Members referenced in material history cannot be deleted.", 409);
+    if (resource === "purchases" && snapshot.purchaseItems.some(item => item.id === id && item.receipts?.length)) throw localCommandError("Purchases with receipts cannot be deleted.", 409);
+    if (resource === "materials" && (
+      snapshot.materialTransactions.some(entry => entry.materialId === id) ||
+      snapshot.purchaseItems.some(item => item.materialId === id) ||
+      snapshot.partDefinitions.some(part => part.materialId === id) ||
+      snapshot.tasks.some(task => task.manufacturingDetails?.material.kind === "inventory-material" && task.manufacturingDetails.material.materialId === id)
+    )) throw localCommandError("This material is still referenced.", 409);
     if (resource === "part-definitions" && snapshot.tasks.some((task) => task.manufacturingDetails?.part.kind === "part-definition" && task.manufacturingDetails.part.partDefinitionId === id)) throw new Error("Retarget or remove manufacturing work before deleting its part definition.");
     const [removed] = rows.splice(index, 1);
     removeReferences(snapshot, resource, removed.id);
+    if (resource === "members" || resource === "responsible-groups") reconcileTeamPrimaries(snapshot);
     refreshLocalTaskState(snapshot);
     return { item: removed };
   }
@@ -512,14 +578,10 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   const item = { ...(method === "POST" ? defaults(resource, snapshot) : rows[index]), ...body, id: id ?? newLocalId() } as Row;
   validateRosterReferences(snapshot, item);
   if (resource === "responsible-groups") {
-    if (!snapshot.seasons.some(season => season.id === item.seasonId) || (item.projectIds as string[]).some(projectId => !snapshot.projects.some(project => project.id === projectId && project.seasonId === item.seasonId)) || (item.memberIds as string[]).some(memberId => !snapshot.members.some(member => member.id === memberId && (member.activeSeasonIds ?? [member.seasonId]).includes(String(item.seasonId))))) throw new Error("Teams must reference projects and members in the selected season.");
+    if (!snapshot.seasons.some(season => season.id === item.seasonId) || (item.projectIds as string[]).some(projectId => !snapshot.projects.some(project => project.id === projectId && project.seasonId === item.seasonId)) || (item.memberIds as string[]).some(memberId => !snapshot.members.some(member => member.id === memberId && isMemberActiveInSeason(member, String(item.seasonId))))) throw new Error("Teams must reference projects and members in the selected season.");
     const memberIds = item.memberIds as string[];
     const primaryMemberIds = item.primaryMemberIds as string[];
     if (primaryMemberIds.some(memberId => !memberIds.includes(memberId) || !snapshot.members.some(member => member.id === memberId && (member.role === "student" || member.role === "lead")))) throw new Error("Primary team members must be selected students or leads.");
-    for (const group of snapshot.responsibleGroups) {
-      if (group.id === item.id || group.seasonId !== item.seasonId || group.isArchived) continue;
-      group.primaryMemberIds = group.primaryMemberIds.filter(memberId => !primaryMemberIds.includes(memberId));
-    }
   }
   if (resource === "subsystems") {
     if (method === "PATCH" && rows[index].projectId !== item.projectId) throw new Error("Subsystems cannot move between projects.");
@@ -571,6 +633,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   if (resource === "purchases" && item.taskId !== null && !snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("Purchasing records must link to a procurement or manufacturing Task.");
   if (resource === "purchases" && item.taskId === null && !item.sourceReference) throw new Error("Purchasing records must link to a procurement Task or a source record.");
   if (method === "POST") rows.push(item); else rows[index] = item;
+  if (resource === "members" || resource === "responsible-groups") reconcileTeamPrimaries(snapshot, resource === "responsible-groups" ? item.id : undefined);
   refreshLocalTaskState(snapshot);
   return { item };
 }

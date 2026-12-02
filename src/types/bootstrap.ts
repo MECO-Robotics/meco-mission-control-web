@@ -36,7 +36,7 @@ export interface BootstrapPayload {
   testResults: TestResultRecord[];
   testFindings: TestFindingRecord[];
   qaRequests: QaRequestRecord[];
-  designIterations?: DesignIterationRecord[];
+  designIterations: DesignIterationRecord[];
   risks: RiskRecord[];
   tasks: TaskRecord[];
   workLogs: WorkLogRecord[];

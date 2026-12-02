@@ -295,7 +295,7 @@ it("archives an incompatible snapshot intact and starts from the current canonic
   warning.mockRestore();
 });
 
-it.each([1, 2])("archives schema-%s demo snapshots before reading groups without required identity fields", async (schemaVersion) => {
+it.each([1, 2, 3])("archives schema-%s demo snapshots before reading groups without required identity fields", async (schemaVersion) => {
   const baseline = createBootstrap();
   baseline.responsibleGroups.push({
     id: "legacy-team", seasonId: baseline.seasons[0]?.id ?? "season", name: "Legacy Team", icon: "users", color: "#4F86C6",
@@ -393,4 +393,27 @@ it("keeps individual part locations, Task manufacturing details and dependency l
     requiredCondition: { kind: "physical-location", value: "repair" },
   });
   expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("opens read-only when the browser denies access to saved data", async () => {
+  const readStorage = jest.spyOn(storage, "getItem").mockImplementation(() => { throw new Error("Storage denied"); });
+  try {
+    expect((await read()).materials).toEqual(seed.materials);
+    await expect(write("Cannot persist")).rejects.toThrow("denied access");
+    expect((await read()).materials).toEqual(seed.materials);
+    expect(storage.setItem).not.toHaveBeenCalled();
+  } finally { readStorage.mockRestore(); }
+});
+
+it.each(["baseline", "snapshot"])("recovers a current-schema snapshot with an incomplete %s", async (key) => {
+  const partial = { schemaVersion: 4, baseline: seed, snapshot: seed, [key]: { tasks: [], members: [], artifacts: [] } };
+  data.set("meco.local-demo.v1", JSON.stringify(partial));
+  const warning = jest.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    expect((await read()).materials).toEqual(seed.materials);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await write("Recovered");
+    leaveLocalWorkspace(); enterLocalDemo();
+    expect((await read()).materials[0].name).toBe("Recovered");
+  } finally { warning.mockRestore(); }
 });
