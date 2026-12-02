@@ -272,3 +272,26 @@ it("routes purchase approval and order metadata through their domain commands", 
   expect(production.transitionPurchaseItemRecord).toHaveBeenCalledWith("editor-record", expect.objectContaining({ orderStatus: "ordered", purchaseOrderNumber: "PO-123" }), dependencies.handleUnauthorized);
   expect(read().mode).toBeNull();
 });
+
+it("retries uncertain stock writes with the submitted operation until acknowledged", async () => {
+  const { read, record } = setup(cases.find((item) => item.name === "material")!);
+  const submit = (quantity: number) => (read().raw as ReturnType<typeof useMaterialEditor>).handleMaterialTransaction({
+    movementType: "consumption", quantity, reason: "Fixture assembly",
+  });
+  const create = jest.mocked(inventory.createMaterialTransactionRecord);
+  create.mockRejectedValueOnce(new Error("Connection lost"));
+  create.mockResolvedValueOnce({ operationId: "unexpected" } as never);
+  create.mockImplementation(async (materialId, payload) => ({ materialId, operationId: payload.operationId }) as never);
+  read().openEdit(record);
+  expect(await submit(2)).toBe(false);
+  expect(await submit(1)).toBe(false);
+  read().close();
+  read().openEdit(record);
+  expect(await submit(2)).toBe(true);
+  expect(await submit(1)).toBe(true);
+  expect(await submit(2)).toBe(true);
+  const ids = create.mock.calls.map(([, payload]) => payload.operationId);
+  expect(ids[0]).toBe(ids[2]);
+  expect(ids[1]).toBe(ids[3]);
+  expect(new Set(ids).size).toBe(3);
+});
