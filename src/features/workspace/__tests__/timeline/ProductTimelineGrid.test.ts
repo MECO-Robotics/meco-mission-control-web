@@ -71,7 +71,7 @@ it.each([
 
 it("exposes date selection and puts the supplied milestone lane before dates and work", () => {
   const markup = renderGrid({ milestoneLane: React.createElement("span", null, "Integration ready") });
-  expect(markup).toContain('aria-label="Show agenda for 2026-04-07" aria-pressed="true"');
+  expect(markup).toContain('aria-label="T 07 — Show agenda for Tuesday, April 7, 2026" aria-pressed="true"');
   expect(markup).toContain("Integration ready");
   expect(markup.indexOf("Integration ready")).toBeLessThan(markup.indexOf("product-timeline-header"));
   expect(markup.indexOf("Integration ready")).toBeLessThan(markup.indexOf("Drivebase"));
@@ -200,7 +200,7 @@ it("labels Sunday week starts while retaining daily agenda controls", () => {
   const headers = markup.match(/<button[^>]*class="product-timeline-day[^>]*>/g)!;
   expect(headers).toHaveLength(4);
   expect(headers.filter((header) => header.includes("is-week-start"))).toHaveLength(1);
-  expect(headers[1]).toContain('aria-label="Show agenda for 2026-04-05"');
+  expect(headers[1]).toContain('aria-label="S 05 — Show agenda for Sunday, April 5, 2026"');
   expect(headers[1]).toContain("is-week-start");
   expect(headers[2]).not.toContain("is-week-start");
 });

@@ -74,7 +74,10 @@ export function buildRiskDashboard({ bootstrap, activePersonFilter, filters, inc
   }
   const selectedTaskIds = new Set(rows.filter(row => row.source === "task" && selection?.kind === "area" && row.areaIds?.includes(selection.areaId) && (!selection.segment || taskSegment(row) === selection.segment)).map(row => row.recordId));
   const queueRows = rows.filter(row => {
-    if (!selection) return row.source === "risk" || row.signals.some(signal => signal !== "unassigned");
+    if (!selection) {
+      if (filters.signal !== "all" || filters.owner === "unassigned") return true;
+      return row.source === "risk" || row.signals.some(signal => signal !== "unassigned");
+    }
     if (selection.kind === "deadline") return row.source === selection.source && row.status !== "resolved" && deadlineBucket(row.dueDate, today) === selection.bucket;
     if (row.source === "task") return selectedTaskIds.has(row.recordId);
     return selection.segment ? row.affectedTaskIds?.some(id => selectedTaskIds.has(id)) || selectedTaskIds.has(risks.get(row.recordId)?.mitigationTaskId ?? "") : row.areaIds?.includes(selection.areaId);

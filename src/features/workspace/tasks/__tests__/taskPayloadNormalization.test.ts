@@ -23,4 +23,18 @@ describe("normalizeTaskPayload", () => {
     expect(normalized.assigneeIds).toEqual(["member-1", "member-2"]);
     expect(normalized.taskDependencies?.[0]).toMatchObject({ refId: "task-upstream", requiredState: "complete" });
   });
+
+  it("cleans manufacturing lines at save while preserving multiword instructions and the live draft", () => {
+    const draft = createTaskPayload();
+    draft.manufacturingDetails = {
+      part: { kind: "provisional", partNumber: "JIG-1", revision: "1" },
+      quantity: 1, processId: "inspection", fulfillmentSource: "in-house",
+      material: { kind: "specified-material", name: "Stock" }, fileArtifactIds: [],
+      tolerances: [" Check fit ", "", "Inspect edge", ""], qaRequirements: ["", " Check clearance "],
+    };
+    expect(normalizeTaskPayload(draft).manufacturingDetails).toMatchObject({
+      tolerances: ["Check fit", "Inspect edge"], qaRequirements: ["Check clearance"],
+    });
+    expect(draft.manufacturingDetails.tolerances).toEqual([" Check fit ", "", "Inspect edge", ""]);
+  });
 });

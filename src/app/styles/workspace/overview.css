@@ -143,3 +143,25 @@
   .home-status-chart { grid-template-columns: minmax(6rem, 0.8fr) minmax(0, 1.2fr); gap: 0.5rem; }
   .home-view .workspace-section-heading { flex-wrap: wrap; }
 }
+
+.chart-segment-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+.chart-segment-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border-base);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  color: var(--text-copy);
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.chart-segment-actions button:is(:hover, :focus-visible) { border-color: var(--text-link); }

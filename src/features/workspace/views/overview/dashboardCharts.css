@@ -19,7 +19,6 @@
 .home-workload-risks,
 .home-deadline-overdue,
 .home-workload-label,
-.home-workload-segment,
 .home-deadline-day,
 .home-dependency-more {
   padding: 0;
@@ -68,8 +67,7 @@
 .home-workload-risks { min-height: 2.75rem; font-size: 0.75rem; color: var(--text-link); white-space: nowrap; }
 .home-workload-risks:disabled { color: var(--text-muted); cursor: default; }
 
-.home-deadline-legend,
-.home-workload-legend {
+.home-deadline-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 0.8rem;
@@ -78,14 +76,13 @@
   font-size: 0.7rem;
 }
 
-.home-deadline-legend > span,
-.home-workload-legend > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.home-deadline-legend > span { display: inline-flex; align-items: center; gap: 0.3rem; }
 .home-workload-rows { display: grid; gap: 0.4rem; max-height: 13rem; overflow-y: auto; }
 .home-workload-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 1.8rem 3.4rem; align-items: center; gap: 0.6rem; }
 .home-workload-label { min-width: 0; min-height: 2.75rem; text-align: left; font-size: 0.8rem; overflow-wrap: anywhere; }
 .home-workload-track { display: flex; height: 1.8rem; }
-.home-workload-segment { flex-basis: 0; min-width: 0; background: var(--home-chart-color); font-size: 0; }
-.home-workload-segment:hover { outline: 1px solid var(--text-title); outline-offset: -1px; }
+.home-workload-segment { cursor: pointer; flex-basis: 0; min-width: 0; background: var(--home-chart-color); font-size: 0; }
+
 .home-workload-count { text-align: right; color: var(--text-title); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
 
 .home-dependency-branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }

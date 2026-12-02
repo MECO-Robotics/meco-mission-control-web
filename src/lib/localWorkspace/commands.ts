@@ -65,14 +65,19 @@ function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<string, un
   const reviewer = status === "reviewed" ? snapshot.members.find((member) => member.id === actorMemberId && (member.role === "mentor" || member.role === "admin")) : undefined;
   if (status === "reviewed" && !reviewer) throw localCommandError("A local mentor or admin reviewer is required to review QA.", 403);
   const reportTask = reportTaskIds.length ? snapshot.tasks.find((task) => task.id === reportTaskIds[0]) : undefined;
-  const requestedQaId = targetRefs.find((ref) => ref.kind === "qa-request")?.id;
-  const matchedRequest = requestedQaId
-    ? snapshot.qaRequests.find((request) => request.id === requestedQaId)
-    : snapshot.qaRequests.find((request) => request.targetRefs.some((ref) =>
-      targetRefs.some((target) => target.kind === ref.kind && target.id === ref.id)));
-  const activeRequest = matchedRequest && (matchedRequest.status === "requested" || matchedRequest.status === "in-review")
-    ? matchedRequest
-    : undefined;
+  const requestIds = new Set(targetRefs.filter((ref) => ref.kind === "qa-request").map((ref) => ref.id));
+  const activeRequest = snapshot.qaRequests.find((request) => {
+    if (request.status !== "requested" && request.status !== "in-review") return false;
+    if (requestIds.size && !requestIds.has(request.id)) return false;
+    if (request.projectId && request.projectId !== projectId) return false;
+    const requestTask = request.targetRefs.find((ref) => ref.kind === "task");
+    if (requestTask || reportTask?.id) return request.projectId === projectId && requestTask?.id === reportTask?.id;
+    return requestIds.has(request.id) && request.targetRefs.every((ref) =>
+      targetRefs.some((target) => target.kind === ref.kind && target.id === ref.id));
+  });
+  if (requestIds.size > 1 || (requestIds.size && !activeRequest)) {
+    throw localCommandError("The selected QA request is no longer available for these targets.", 409);
+  }
   if (status === "reviewed" && reportTask && result === "pass") {
     const waitingOnHardDependency = snapshot.taskDependencies.some((dependency) =>
       dependency.taskId === reportTask.id && dependency.dependencyType === "hard" && !isTaskDependencySatisfied(dependency, snapshot),
@@ -86,8 +91,8 @@ function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<string, un
     id: newLocalId(), projectId, reportType: "qa", targetRefs,
     createdByMemberId: typeof body.createdByMemberId === "string" ? body.createdByMemberId : null,
     participantIds: body.participantIds as string[],
-    mentorId: matchedRequest?.mentorId ?? reportTask?.mentorId ?? null,
-    requestedById: matchedRequest?.requestedById ?? null,
+    mentorId: activeRequest?.mentorId ?? reportTask?.mentorId ?? null,
+    requestedById: activeRequest?.requestedById ?? null,
     summary: body.summary.trim(), notes: typeof body.notes === "string" ? body.notes : "",
     ...(typeof body.evidenceNotes === "string" ? { evidenceNotes: body.evidenceNotes } : {}),
     ...(typeof body.photoUrl === "string" ? { photoUrl: body.photoUrl } : {}),
@@ -99,10 +104,10 @@ function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<string, un
   };
   validateRosterReferences(snapshot, report as unknown as Row);
   snapshot.reports.push(report);
+  if (status === "reviewed" && activeRequest) {
+    snapshot.qaRequests = snapshot.qaRequests.filter((request) => request.id !== activeRequest.id);
+  }
   if (status === "reviewed" && reportTask) {
-    snapshot.qaRequests = activeRequest
-      ? snapshot.qaRequests.filter((request) => request.id !== activeRequest.id)
-      : snapshot.qaRequests;
     const canFinalize = result === "pass" && snapshot.workLogs.some((log) => log.taskId === reportTask.id && log.recordType !== "reconstructed") &&
       (!reportTask.requiresDocumentation || snapshot.artifacts.some((artifact) =>
         artifact.targetRefs.some((ref) => ref.kind === "task" && ref.id === reportTask.id))) &&
