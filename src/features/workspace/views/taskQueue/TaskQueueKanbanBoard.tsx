@@ -240,7 +240,7 @@ export function TaskQueueKanbanBoard({
         <div className="task-queue-board-focused-shell">
           <header className="task-queue-board-focused-header">
             <div className="task-queue-board-focused-title-stack">
-              <h3 className="task-queue-board-focused-title">
+              <h2 className="task-queue-board-focused-title">
                 <span className={getStatusPillClassName(focusedState)}>
                   <span aria-hidden="true" className="task-queue-board-focused-title-icon">
                     <TimelineTaskStatusLogo
@@ -253,7 +253,7 @@ export function TaskQueueKanbanBoard({
                     {formatTaskQueueBoardState(focusedState)}
                   </span>
                 </span>
-              </h3>
+              </h2>
               <span className="task-queue-board-focused-count">{focusedTasks.length}</span>
             </div>
             <button
@@ -269,7 +269,7 @@ export function TaskQueueKanbanBoard({
           <div className="task-queue-board-focused-groups">
             {swimlanes.length > 0 ? (
               swimlanes.map((project) => (
-                <KanbanProjectGroup key={project.id} label={project.projectName} accentColor={getProjectIconColor(cardProps.projectsById[project.id] ?? null)}>
+                <KanbanProjectGroup heading="h3" key={project.id} label={project.projectName} accentColor={getProjectIconColor(cardProps.projectsById[project.id] ?? null)}>
                   {(isCompact) => project.lanes.map((lane) => (
                     <KanbanSwimlane
                       header={
