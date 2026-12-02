@@ -221,6 +221,9 @@ describe("workspace creation modals", () => {
     const markup = renderToStaticMarkup(React.createElement(MaterialEditorModal, props));
 
     expect(markup).toContain("Reorder point");
+    expect(markup).toContain('minLength="2"');
+    expect(markup).toContain('Unit <small aria-hidden="true">(required)</small></span><input required');
+    expect(markup).toContain('Location <small aria-hidden="true">(required)</small></span><input required');
     expect(markup).toContain('min="0" step="any"');
     expect(markup).not.toContain("On hand");
     expect(markup).not.toContain("Auto-set to 50%");
@@ -231,6 +234,7 @@ describe("workspace creation modals", () => {
     const forms = edit.match(/<form\b[^>]*>[\s\S]*?<\/form>/g);
     expect(forms).toHaveLength(2);
     expect(forms?.[0]).toContain("Save changes");
+    expect(forms?.[0]).toContain('readOnly="" value="pcs"');
     expect(forms?.[1]).toContain("Reason");
     expect(forms?.[1]).toContain('type="submit">Record transaction');
   });

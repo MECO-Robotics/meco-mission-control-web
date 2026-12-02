@@ -49,7 +49,6 @@ export function buildEmptyMaterialPayload(): MaterialPayload {
     location: "",
     preferredVendorId: null,
     notes: "",
-    photoUrl: "",
   };
 }
 

@@ -94,8 +94,10 @@ export function MaterialEditorModal({
     >
       <form className="modal-form" aria-label="Inventory item details" onSubmit={handleMaterialSubmit}>
         <label className="field modal-wide">
-          <span style={{ color: "var(--text-title)" }}>Name</span>
+          <span style={{ color: "var(--text-title)" }}>Name <small aria-hidden="true">(required)</small></span>
           <input
+            minLength={2}
+            pattern={".*\\S.*\\S.*"}
             onChange={(event) => updateDraft("name", event.target.value)}
             required
             value={materialDraft.name}
@@ -118,6 +120,11 @@ export function MaterialEditorModal({
           </select>
         </label>
         <label className="field">
+          <span style={{ color: "var(--text-title)" }}>Unit {materialModalMode === "create" && <small aria-hidden="true">(required)</small>}</span>
+          <input required pattern={".*\\S.*"} readOnly={materialModalMode === "edit"} value={materialDraft.unit}
+            onChange={(event) => updateDraft("unit", event.target.value)} />
+        </label>
+        <label className="field">
           <span style={{ color: "var(--text-title)" }}>Reorder point</span>
           <input
             min="0"
@@ -128,8 +135,10 @@ export function MaterialEditorModal({
           />
         </label>
         <label className="field">
-          <span style={{ color: "var(--text-title)" }}>Location</span>
+          <span style={{ color: "var(--text-title)" }}>Location <small aria-hidden="true">(required)</small></span>
           <input
+            required
+            pattern={".*\\S.*"}
             onChange={(event) => updateDraft("location", event.target.value)}
             value={materialDraft.location}
           />
