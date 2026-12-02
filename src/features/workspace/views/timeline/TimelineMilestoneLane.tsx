@@ -1,3 +1,4 @@
+import { datePortion, timePortion } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import type { MeetingRecord, MilestoneRecord } from "@/types/recordsExecution";
 import { CalendarClock, CalendarDays, ClipboardCheck, Dumbbell, Presentation, Trophy } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -35,11 +36,12 @@ export function TimelineMilestoneLane({ days, meetings, milestones, onSelectMeet
   const lastDay = days[days.length - 1];
   const visibleMilestones = milestones.filter((milestone) => {
     const startAt = milestone.startAt ?? milestone.date;
-    return Boolean(startAt && startAt.slice(0, 10) <= lastDay && (milestone.endAt ?? startAt).slice(0, 10) >= firstDay);
+    return Boolean(startAt && datePortion(startAt) <= lastDay && datePortion(milestone.endAt ?? startAt) >= firstDay);
   }).sort((left, right) => (left.startAt ?? left.date ?? "").localeCompare(right.startAt ?? right.date ?? "") || left.id.localeCompare(right.id));
   const visibleMeetings = meetings.filter((meeting) => {
-    if (!meeting.startAt) return false;
-    const day = meeting.startAt.slice(0, 10);
+    const start = meeting.startAt ?? meeting.date;
+    if (!start) return false;
+    const day = datePortion(start);
     return day >= firstDay && day <= lastDay;
   }).sort((left, right) => (left.startAt ?? "").localeCompare(right.startAt ?? "") || left.id.localeCompare(right.id));
   if (visibleMilestones.length === 0 && visibleMeetings.length === 0) return null;
@@ -51,8 +53,8 @@ export function TimelineMilestoneLane({ days, meetings, milestones, onSelectMeet
         {visibleMilestones.map((milestone) => {
           const startAt = milestone.startAt ?? milestone.date;
           if (!startAt) return null;
-          const startDay = startAt.slice(0, 10);
-          const endDay = (milestone.endAt ?? startAt).slice(0, 10);
+          const startDay = datePortion(startAt);
+          const endDay = datePortion(milestone.endAt ?? startAt);
           const startIndex = days.findIndex((day) => day >= startDay);
           const endIndex = days.findLastIndex((day) => day <= endDay);
           const typeStyle = getMilestoneTypeStyle(milestone.type);
@@ -76,12 +78,12 @@ export function TimelineMilestoneLane({ days, meetings, milestones, onSelectMeet
           );
         })}
         {visibleMeetings.map((meeting) => {
-          const startAt = meeting.startAt;
+          const startAt = meeting.startAt ?? meeting.date;
           if (!startAt) return null;
-          const day = startAt.slice(0, 10);
+          const day = datePortion(startAt);
           const dayIndex = days.indexOf(day);
-          const time = startAt.includes("T") ? ` · ${startAt.slice(11, 16)}` : "";
-          const details = `${meeting.title} · ${meetingTypeLabels[meeting.meetingType]} · ${day}${time}`;
+          const time = timePortion(startAt);
+          const details = `${meeting.title} · ${meetingTypeLabels[meeting.meetingType]} · ${day}${time ? ` · ${time}` : ""}`;
           return (
             <button
               aria-label={details}

@@ -33,11 +33,10 @@ export function ScheduleAgendaMonthList({
                 <ol className="schedule-agenda-list">
                   {dayEvents.map((event) => {
                     const canOpen = canOpenTaskCalendarEvent(event);
-                    const date = new Date(event.start.slice(0, 19));
+                    const date = new Date(event.start);
                     const zone = event.start.match(/(Z|[+-]\d{2}:?\d{2})$/)?.[1];
-                    const zoneLabel = zone === "Z" ? " UTC" : zone ? ` UTC${zone}` : "";
                     const timeLabel = event.start.includes("T") && !Number.isNaN(date.getTime())
-                      ? `${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}${zoneLabel}`
+                      ? date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: zone ? "short" : undefined })
                       : null;
                     return (
                       <li key={event.id}>

@@ -33,6 +33,15 @@ describe("buildTaskCalendarEvents", () => {
     });
   });
 
+  it("omits undated records from the day agenda", () => {
+    const bootstrap = base();
+    for (const record of [...bootstrap.milestones, ...bootstrap.meetings, ...bootstrap.events]) {
+      record.startAt = null;
+      record.dateLabel = "TBD";
+    }
+    expect(buildTaskCalendarEvents({ activePersonFilter: [], bootstrap, isAllProjectsView: true, projectsById: {} })).toEqual([]);
+  });
+
   it("filters project-owned schedule records to the active project", () => {
     const bootstrap = base();
     bootstrap.events.push({ id: "outreach-event", seasonId: "season-1", projectIds: ["outreach"], title: "Outreach", eventType: "other", startAt: "2026-05-10", endAt: null, location: "", description: "" });
