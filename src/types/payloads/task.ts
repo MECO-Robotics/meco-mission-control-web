@@ -55,3 +55,8 @@ export interface TaskDependencyPayload {
   requiredCondition?: PartInstanceDependencyCondition;
   dependencyType: TaskDependencyType;
 }
+
+export type TaskEditCommand = Partial<TaskPatchPayload> & {
+  expected?: Record<string, unknown>;
+  dependencyEdit?: { before: TaskDependencyPayload[]; after: TaskDependencyPayload[] };
+};

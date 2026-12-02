@@ -58,7 +58,7 @@ export function useAppWorkspaceModel(state: AppWorkspaceState): AppWorkspaceMode
     enqueueTaskEditNotice: state.enqueueTaskEditNotice,
   });
   const eventActions = useWorkspaceEventActions({ handleUnauthorized: loader.handleUnauthorized, loadWorkspace });
-  const materialEditor = useMaterialEditor(editorContext);
+  const materialEditor = useMaterialEditor({ ...editorContext, accountId: state.sessionUser?.accountId ?? null });
   const artifactEditor = useArtifactActions({
     ...editorContext,
     scopedBootstrap: derived.scopedBootstrap,

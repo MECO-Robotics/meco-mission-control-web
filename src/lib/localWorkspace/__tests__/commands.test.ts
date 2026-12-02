@@ -451,7 +451,12 @@ test("local material transactions compare normalized quantities and reject zero 
   expect(command(state, path, payload)).toMatchObject({ replayed: true });
   expect(() => command(state, path, { ...payload, operationId: "tiny", quantity: 1e-14 })).toThrow("zero");
   expect(() => command(state, path, { ...payload, operationId: "consume", movementType: "consumption" })).toThrow("Tools");
-  expect(state.materialTransactions).toHaveLength(1);
+  command(state, "/materials/tool", { category: "metal" }, "PATCH");
+  const consumed = { movementType: "consumption", operationId: "before-tool", quantity: 1, reason: "Build use" };
+  command(state, path, consumed);
+  command(state, "/materials/tool", { category: "tool" }, "PATCH");
+  expect(command(state, path, consumed)).toMatchObject({ replayed: true });
+  expect(state.materialTransactions).toHaveLength(2);
 });
 
 test("preserves the task and actor recorded in material history", () => {
@@ -465,4 +470,33 @@ test("preserves the task and actor recorded in material history", () => {
   expect(() => command(state, "/tasks/task", {}, "DELETE")).toThrow("material history");
   expect(() => command(state, "/members/actor", {}, "DELETE")).toThrow("material history");
   expect(state).toEqual(saved);
+});
+
+test("conditional dependency edits reject missing targets, self-links, hard cycles and unresolved completed-task links", () => {
+  const state = snapshot();
+  state.tasks.push({ ...state.tasks[0], id: "other" });
+  const edge = { taskId: "task", kind: "task" as const, refId: "other", requiredState: "complete", dependencyType: "hard" as const };
+  const edit = (refId: string) => command(state, "/tasks/task", { expected: { title: "Work" }, title: "Changed", dependencyEdit: { before: [], after: [{ ...edge, refId }] } }, "PATCH");
+  expect(() => edit("deleted")).toThrow("existing dependency target");
+  expect(() => edit("task")).toThrow("existing dependency target");
+  state.taskDependencies.push({ ...edge, id: "reverse", taskId: "other", refId: "task", createdAt: "today" });
+  expect(() => edit("other")).toThrow("cycle");
+  state.taskDependencies = [];
+  state.tasks[0].status = "complete";
+  expect(() => edit("other")).toThrow("required dependencies");
+  expect(state.tasks[0].title).toBe("Work");
+  expect(state.taskDependencies).toEqual([]);
+});
+
+test("replaying a conditional task patch recognizes canonical arrays and inferred subsystem parents", () => {
+  const state = snapshot();
+  state.mechanisms.push({ id: "mechanism", name: "Gear", subsystemId: "parent" } as BootstrapPayload["mechanisms"][number]);
+  const edit = () => command(state, "/tasks/task", {
+    mechanismIds: ["mechanism", "mechanism"], subsystemIds: ["primary", "primary"], expected: { mechanismIds: [], subsystemIds: [] },
+  }, "PATCH");
+  edit();
+  expect(state.tasks[0].mechanismIds).toEqual(["mechanism"]);
+  expect(state.tasks[0].subsystemIds).toEqual(["primary", "parent"]);
+  edit();
+  expect(state.tasks[0].subsystemIds).toEqual(["primary", "parent"]);
 });

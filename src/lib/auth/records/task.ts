@@ -1,4 +1,4 @@
-import type { TaskPatchPayload, TaskPayload } from "@/types/payloads/task";
+import type { TaskEditCommand, TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { requestItem } from "./common";
 
@@ -14,10 +14,10 @@ export function createTask(payload: TaskPayload, onUnauthorized?: () => void) {
 
 export function updateTaskRecord(
   taskId: string,
-  payload: Partial<TaskPatchPayload>,
+  payload: TaskEditCommand,
   onUnauthorized?: () => void,
 ) {
-  return requestItem<TaskRecord, Partial<TaskPatchPayload>>(
+  return requestItem<TaskRecord, TaskEditCommand>(
     `/tasks/${taskId}`,
     "PATCH",
     taskCommand(payload),

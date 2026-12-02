@@ -164,3 +164,23 @@ it("keeps manufacturing guidance in the draft until the requirement is corrected
   render().setTaskDraft(draft => ({ ...draft, workTypeId: "design" }));
   expect(render().taskSaveError).toBeNull();
 });
+
+it("keeps the opening values across workspace refresh, a lost reply and a conflicting retry", async () => {
+  const { render, dependencies } = setup();
+  const task = dependencies.bootstrap.tasks[0];
+  render().openEditTaskModal(task);
+  render().setTaskDraft(current => ({ ...current, title: "Edited from web" }));
+  dependencies.bootstrap = { ...dependencies.bootstrap, tasks: [{ ...task, title: "Another editor's title" }],
+    taskDependencies: [{ id: "new-edge", taskId: task.id, refId: "other", kind: "task", dependencyType: "soft", requiredState: "complete", createdAt: "today" }] };
+  dependencies.scopedBootstrap = dependencies.bootstrap;
+  jest.mocked(updateTaskRecord).mockRejectedValueOnce(new Error("Lost response"))
+    .mockRejectedValueOnce(Object.assign(new Error("Refresh and reopen"), { statusCode: 409 }));
+  await render().handleTaskSubmit(event);
+  await render().handleTaskSubmit(event);
+  const command = { title: "Edited from web", expected: { title: task.title } };
+  expect(jest.mocked(updateTaskRecord).mock.calls.map(call => call[1])).toEqual([command, command]);
+  expect(relations.deleteTaskDependencyRecord).not.toHaveBeenCalled();
+  expect(render().taskSaveError).toBe("Refresh and reopen");
+  expect(render().taskDraft.title).toBe("Edited from web");
+  expect(dependencies.loadWorkspace).toHaveBeenCalledTimes(1);
+});

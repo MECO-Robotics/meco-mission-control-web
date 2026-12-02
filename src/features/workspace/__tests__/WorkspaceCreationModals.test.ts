@@ -209,6 +209,7 @@ describe("workspace creation modals", () => {
       closeMaterialModal: jest.fn(),
       handleDeleteMaterial: jest.fn(),
       handleMaterialSubmit: jest.fn(),
+      pendingMaterialTransaction: null, forgetMaterialTransaction: jest.fn(),
       handleMaterialTransaction: jest.fn(async () => true),
       isDeletingMaterial: false,
       isSavingMaterial: false,

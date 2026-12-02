@@ -2,10 +2,9 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkspaceLoader } from "@/app/hooks/workspace/loader/useAppWorkspaceLoaderWorkspaceTypes";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { useCatalogEditorLifecycle } from "./useCatalogEditorLifecycle";
-import { getSessionGeneration } from "@/lib/auth/core/sessionStorage";
-import { getLocalWorkspaceGeneration } from "@/lib/localWorkspace/session";
+import { materialTransactionRetry } from "./materialTransactionRetry";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
-import { useCallback, useRef } from "react";
+import { useCallback, useState } from "react";
 import { useCatalogDraftEditor } from "./useCatalogDraftEditor";
 import { useCatalogRecordActions } from "./useCatalogRecordActions";
 
@@ -17,11 +16,12 @@ import type { MaterialTransactionPayload } from "@/types/payloads";
 import type { MaterialCategory } from "@/types/common";
 
 export function useMaterialEditor({
-  bootstrap, selectedProjectId, selectedSeasonId,
+  accountId, bootstrap, selectedProjectId, selectedSeasonId,
   handleUnauthorized,
   loadWorkspace,
   setDataMessage,
 }: {
+  accountId: string | null;
   bootstrap: BootstrapPayload;
   selectedProjectId: string | null;
   selectedSeasonId: string | null;
@@ -88,26 +88,39 @@ export function useMaterialEditor({
     }
   }, [activeMaterialId, closeMaterialModal, handleUnauthorized, beginOperation, materialDraft, materialModalMode, setDataMessage]);
 
-  const pendingTransactions = useRef(new Map<string, MaterialTransactionPayload>());
-  const handleMaterialTransaction = useCallback(async (draft: Omit<MaterialTransactionPayload, "operationId">) => {
-    if (!activeMaterialId || materialModalMode !== "edit") return false;
+  const [, updateRetry] = useState(0);
+  const retry = activeMaterialId ? materialTransactionRetry(accountId, activeMaterialId) : null;
+  let pendingMaterialTransaction: MaterialTransactionPayload | null = null;
+  try {
+    pendingMaterialTransaction = retry?.read() ?? null;
+  } catch { /* The submit path reports inaccessible storage before sending a write. */ }
+  const forgetMaterialTransaction = (operationId: string) => {
+    try {
+      retry?.remove(operationId);
+      updateRetry((value) => value + 1);
+    } catch (error) { setDataMessage(toErrorMessage(error)); }
+  };
+  const handleMaterialTransaction = async (draft: Omit<MaterialTransactionPayload, "operationId">, retryId?: string) => {
+    if (!retry || !activeMaterialId || materialModalMode !== "edit") return false;
     const operation = beginOperation();
     if (!operation) return false;
     setDataMessage(null);
 
     try {
-      const key = JSON.stringify([getSessionGeneration(), getLocalWorkspaceGeneration(), activeMaterialId,
-        draft.movementType, draft.adjustmentDirection, draft.quantity, draft.reason, draft.taskId, draft.projectId]);
-      const payload = pendingTransactions.current.get(key) ?? { ...draft, operationId: createClientOperationId() };
-      pendingTransactions.current.set(key, payload);
+      const pending = retry.read();
+      if (pending?.operationId !== retryId) {
+        throw new Error("The previous stock movement changed. Check its status before starting another.");
+      }
+      const payload = pending ?? { ...draft, operationId: createClientOperationId() };
+      if (!pending) retry.save(payload);
       const transaction = await createMaterialTransactionRecord(activeMaterialId, payload, handleUnauthorized);
       if (transaction?.operationId !== payload.operationId || transaction.materialId !== activeMaterialId) {
         throw new Error("Could not confirm the stock transaction. Retry to check its status.");
       }
-      await operation.refresh();
+      const refreshed = await operation.refresh();
       if (!operation.isCurrent()) return false;
-      pendingTransactions.current.delete(key);
-      setDataMessage("Stock transaction recorded.");
+      retry.remove(payload.operationId);
+      setDataMessage(refreshed ? "Stock transaction recorded." : "Stock transaction recorded. Refresh the workspace to see the updated balance.");
       return true;
     } catch (error) {
       if (operation.isCurrent()) setDataMessage(toErrorMessage(error));
@@ -115,14 +128,14 @@ export function useMaterialEditor({
     } finally {
       operation.finish();
     }
-  }, [activeMaterialId, beginOperation, handleUnauthorized, materialModalMode, setDataMessage]);
+  };
 
   return {
     materialModalMode, activeMaterialId, materialDraft, setMaterialDraft, isSavingMaterial, isDeletingMaterial,
     closeMaterialModal,
     handleDeleteMaterial,
     handleMaterialSubmit,
-    handleMaterialTransaction,
+    handleMaterialTransaction, pendingMaterialTransaction, forgetMaterialTransaction,
     openCreateMaterialModal: openCreateInventoryItem,
     openEditMaterialModal,
   };

@@ -17,7 +17,9 @@ interface MaterialEditorModalProps {
   setMaterialDraft: Dispatch<SetStateAction<MaterialPayload>>;
   bootstrap: BootstrapPayload;
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
-  handleMaterialTransaction: (payload: Omit<MaterialTransactionPayload, "operationId">) => Promise<boolean>;
+  pendingMaterialTransaction: MaterialTransactionPayload | null;
+  forgetMaterialTransaction: (id: string) => void;
+  handleMaterialTransaction: (payload: Omit<MaterialTransactionPayload, "operationId">, retryId?: string) => Promise<boolean>;
   materialTransactions: MaterialTransactionRecord[];
 }
 
@@ -33,7 +35,7 @@ export function MaterialEditorModal({
   setMaterialDraft,
   bootstrap,
   requestPhotoUpload,
-  handleMaterialTransaction,
+  handleMaterialTransaction, pendingMaterialTransaction: pending, forgetMaterialTransaction,
   materialTransactions,
 }: MaterialEditorModalProps) {
   const activeInventoryItem = bootstrap.materials.find((material) => material.id === activeMaterialId);
@@ -195,7 +197,15 @@ export function MaterialEditorModal({
         <section className="field modal-wide" aria-label="Stock transactions">
           <h3 className="task-details-section-title">{isTool ? "Tool inventory transactions" : "Stock transactions"}</h3>
           <p className="muted-copy">Current balance: {activeInventoryItem?.onHandQuantity ?? "Unknown"} {materialDraft.unit}</p>
-          <form className="field" aria-label="Stock movement" onSubmit={recordTransaction}>
+          {pending ? <div className="field modal-wide">
+            <p role="status">{materialTransactions.some((item) => item.materialId === activeMaterialId && item.operationId === pending.operationId)
+              ? "Your previous movement is in the ledger." : "Your previous movement is unconfirmed. Retry it to confirm the balance."}
+              {" "}{pending.movementType} · {pending.quantity} {materialDraft.unit} · {pending.reason}</p>
+            <button type="button" disabled={isSavingMaterial} onClick={async () => {
+              if (await handleMaterialTransaction(pending, pending.operationId)) { setTransactionQuantity(""); setTransactionReason(""); }
+            }}>Confirm previous movement</button>
+            <button type="button" disabled={isSavingMaterial} onClick={() => forgetMaterialTransaction(pending.operationId)}>Clear retry and keep ledger unchanged</button>
+          </div> : <form className="field" aria-label="Stock movement" onSubmit={recordTransaction}>
             <label className="field">
               <span style={{ color: "var(--text-title)" }}>Movement</span>
               <select value={movementType} onChange={(event) => setMovementType(event.target.value as typeof movementType)}>
@@ -244,7 +254,7 @@ export function MaterialEditorModal({
                 {isRecordingTransaction ? "Recording…" : "Record transaction"}
               </button>
             </div>
-          </form>
+          </form>}
           <ul className="workspace-record-list" aria-label="Material transaction history">
             {materialTransactions.filter((transaction) => transaction.materialId === activeMaterialId).sort((left, right) => right.recordedAt.localeCompare(left.recordedAt)).map((transaction) => {
               const actor = bootstrap.members.find((member) => member.id === transaction.actorMemberId)?.name ?? (transaction.actorMemberId ? "Former member" : "System");
