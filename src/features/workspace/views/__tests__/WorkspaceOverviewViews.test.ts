@@ -185,8 +185,8 @@ describe("Workspace overview views", () => {
     expect(markup).toContain("Finish bellypan CAD");
     expect(markup).not.toContain("Battery cart not inspected");
     expect(markup).toContain("3 unfinished tasks · 3 need attention");
-    expect(markup).toContain('aria-label="Complete: 1 tasks"');
-    expect(markup).toContain('aria-label="View all 4 tasks"');
+    expect(markup).toContain('aria-label="Complete 1 task"');
+    expect(markup).toContain('aria-label="25% complete — View all 4 tasks"');
   });
 
   it("shows an empty work state and keeps task status counts explicit", () => {

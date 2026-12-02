@@ -118,7 +118,7 @@ export function TaskQueueKanbanBoard({
 
           footerByState[state] = (
             <button
-              aria-label={`Show all ${stateTasks.length} ${formatTaskQueueBoardState(state).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
+              aria-label={`Show more — all ${stateTasks.length} ${formatTaskQueueBoardState(state).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
               className="secondary-action task-queue-board-show-more"
               onClick={(event) => {
                 event.stopPropagation();
@@ -288,7 +288,7 @@ export function TaskQueueKanbanBoard({
                       </div>
                       {lane.tasks.length > TASK_QUEUE_TASKS_PREVIEW_LIMIT ? (
                         <button
-                          aria-label={`Show all ${lane.tasks.length} ${formatTaskQueueBoardState(focusedState).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
+                          aria-label={`Show more — all ${lane.tasks.length} ${formatTaskQueueBoardState(focusedState).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
                           className="secondary-action task-queue-board-show-more"
                           onClick={() => setTasksDialog({
                             laneLabel: `${project.projectName} · ${lane.label.name}`,

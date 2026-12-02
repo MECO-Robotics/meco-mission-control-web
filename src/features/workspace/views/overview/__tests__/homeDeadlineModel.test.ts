@@ -59,7 +59,7 @@ it("retains every milestone without inflating the task scale or applying a four-
   expect(model.days[0].milestones).toEqual(milestones);
   expect(model.maxTaskCount).toBe(0);
   const html = renderToStaticMarkup(createElement(HomeDeadlineChart, { model, onSelect: jest.fn() }));
-  expect(html).toContain('aria-label="2026-10-20: 0 tasks, 7 milestones"');
+  expect(html).toContain('aria-label="0 ◆ 7 Oct 20 — 2026-10-20: 0 tasks, 7 milestones"');
   expect(html).toContain("◆ 7");
   expect(html).not.toContain("No unfinished tasks or milestones");
 });
@@ -72,6 +72,6 @@ it("keeps all dates operable and labels both overdue counts when the upcoming ho
   expect(html.match(/<button/g)).toHaveLength(15);
   expect(html).not.toContain("disabled");
   expect(html).toContain('aria-label="Overdue: 1 task, 1 milestone"');
-  expect(html).toContain('aria-label="2026-11-02: 0 tasks, 0 milestones"');
+  expect(html).toContain('aria-label="0 Nov 2 — 2026-11-02: 0 tasks, 0 milestones"');
   expect(html).toContain("No unfinished tasks or milestones are dated in the next 14 days.");
 });

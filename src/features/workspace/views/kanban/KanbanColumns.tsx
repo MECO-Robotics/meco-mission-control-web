@@ -98,6 +98,7 @@ export function KanbanColumns<TState extends string, TItem>({
         className={`${columnClassName} kanban-status-column`}
         data-kanban-drop-column={drag.dragEnabled ? column.state : undefined}
         key={column.state}
+        data-populated-header={showHeader && column.count > 0 ? "" : undefined}
         onClick={onColumnBodyClick ? () => onColumnBodyClick(column.state) : undefined}
         onClickCapture={onColumnBodyClick ? drag.handleSuppressedClick : undefined}
       >

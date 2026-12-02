@@ -20,7 +20,7 @@ it("shows area and deadline charts with observed counts and denominators", () =>
   expect(html).toContain("Bottlenecks by area");
   expect(html).toContain("Deadline exposure");
   expect(html).not.toContain("Risk response");
-  expect(html).toContain('aria-label="Drive, Robot: 2 blocked tasks of 2"');
+  expect(html).toContain('aria-label="Blocked 2 — Drive, Robot, 2 unfinished tasks"');
   expect(html).toContain('aria-label="Overdue: 2 unfinished tasks"');
   expect(html).toContain("Tasks in multiple areas appear in each.");
 });
