@@ -21,6 +21,9 @@ export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraf
   const taskOptions = activePurchaseId ? bootstrap.tasks : bootstrap.tasks.filter((task) => !purchaseTaskError(purchaseDraft.kind, task, bootstrap));
   const requiresWholeQuantity = purchaseDraft.kind !== "manufacturing-service" && purchaseDraft.partDefinitionId !== null;
   const selectedQuote = purchaseDraft.quotes.find((quote) => quote.id === purchaseDraft.selectedQuoteId) ?? null;
+  const savedQuote = acceptedPurchase?.quotes.find((quote) => quote.id === selectedQuote?.id);
+  const price = selectedQuote?.amount ?? savedQuote?.amount;
+  const currency = price ? price.currency : "USD";
   const updateQuote = (patch: Partial<NonNullable<typeof selectedQuote>>) => setPurchaseDraft((current) => {
     const existing = current.quotes.find((quote) => quote.id === current.selectedQuoteId);
     if (!existing) return current;
@@ -73,7 +76,7 @@ export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraf
     <label className="field"><span>Inventory item</span><select value={purchaseDraft.materialId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, materialId: event.target.value || null }))}><option value="">Not linked to inventory</option>{bootstrap.materials.map((material) => <option key={material.id} value={material.id}>{material.name} ({material.category === "tool" ? "tool" : "material"})</option>)}</select></label>
     <label className="field"><span>Quote vendor</span><select value={selectedQuote?.vendorId ?? ""} onChange={(event) => selectVendor(event.target.value)}><option value="">No quote selected</option>{bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>
     <label className="field"><span>Quote reference</span><input disabled={!selectedQuote} value={selectedQuote?.reference ?? ""} onChange={(event) => updateQuote({ reference: event.target.value || null })} /></label>
-    <label className="field"><span>Quote amount ({selectedQuote?.amount?.currency ?? "USD"})</span><input disabled={!selectedQuote} min="0" step="0.01" type="number" value={selectedQuote?.amount?.amount ?? ""} onChange={(event) => updateQuote({ amount: event.target.value ? { amount: Number(event.target.value), currency: selectedQuote?.amount ? selectedQuote.amount.currency : "USD" } : null })} /></label>
+    <label className="field"><span>Quote amount{currency ? ` (${currency})` : ""}</span><input disabled={!selectedQuote} min="0" step="0.01" type="number" value={selectedQuote?.amount?.amount ?? ""} onChange={(event) => updateQuote({ amount: event.target.value ? { amount: Number(event.target.value), currency } : null })} /></label>
     <label className="field"><span>Quote URL</span><input disabled={!selectedQuote} type="url" value={selectedQuote?.url ?? ""} onChange={(event) => updateQuote({ url: event.target.value || undefined })} /></label>
     <label className="field"><span>Approval</span><select disabled={Boolean(acceptedPurchase && acceptedPurchase.approvalStatus !== "pending")} value={purchaseDraft.approvalStatus} onChange={(event) => setPurchaseDraft((current) => ({ ...current, approvalStatus: event.target.value as PurchaseItemPayload["approvalStatus"] }))}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
     <label className="field"><span>Approved by</span><input readOnly value={bootstrap.members.find((member) => member.id === (acceptedPurchase?.approvedById ?? purchaseDraft.approvedById))?.name ?? "Pending review"} /></label>
