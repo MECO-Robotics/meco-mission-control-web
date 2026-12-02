@@ -81,11 +81,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
       isCollapsed={c.isSidebarCollapsed}
       isNotificationQueueOpen={c.isNotificationQueueOpen}
       notificationCount={c.notificationHistory.length}
-      onCreateMilestone={handleCreateMilestone}
-      onCreatePart={c.openCreatePartDefinitionModal}
-      onCreateQaReport={canCreateQaReport ? c.openCreateQaReportModal : undefined}
       onCreateSeason={c.handleCreateSeason}
-      onCreateTask={c.openCreateTaskModal}
       onRefreshWorkspace={c.loadWorkspace}
       onSignIn={c.requestSignIn}
       onSelectSeason={handleSelectSeason}

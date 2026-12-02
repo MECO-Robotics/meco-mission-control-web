@@ -73,7 +73,13 @@ export function getRiskRecordReference(ref: Reference, bootstrap: BootstrapPaylo
     }
     case "vendor": { const vendor = bootstrap.vendors.find(item => item.id === ref.id); record = vendor; name = vendor?.name; taskIds = bootstrap.purchaseItems.filter(item => item.quotes.some(quote => quote.vendorId === ref.id)).flatMap(item => item.taskId ? [item.taskId] : []); break; }
     case "risk": { const risk = bootstrap.risks.find(item => item.id === ref.id); record = risk; name = risk?.title; taskIds = risk ? linked([...risk.relatedTargets, ...(risk.source.kind === "manual" ? [] : [risk.source])]) : []; break; }
-    case "design-iteration": { const iteration = bootstrap.designIterations?.find(item => item.id === ref.id); record = iteration; name = iteration?.title; taskIds = iteration?.taskId ? [iteration.taskId] : []; break; }
+    case "design-iteration": {
+      const iteration = bootstrap.designIterations.find(item => item.id === ref.id);
+      record = iteration;
+      name = iteration?.notes;
+      taskIds = iteration ? linked(iteration.targetRefs.filter(target => !evidenceContextKinds.has(target.kind))) : [];
+      break;
+    }
   }
   if (!record) return missing;
   const validTasks = new Set(tasks.map(task => task.id));

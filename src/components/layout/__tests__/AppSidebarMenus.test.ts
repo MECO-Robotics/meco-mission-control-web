@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect, type ReactElement } from "react";
-import { AppSidebarAddMenu } from "../sidebar/AppSidebarAddMenu";
 import { AppSidebarSettingsMenu } from "../sidebar/AppSidebarSettingsMenu";
 
 jest.mock("react", () => ({ ...jest.requireActual("react"), useState: jest.fn(), useRef: jest.fn(), useEffect: jest.fn() }));
@@ -10,7 +9,7 @@ type MenuElement = ReactElement<{
   children: [ReactElement<{ onClick: () => void }>, unknown];
 }>;
 
-it.each(["add", "settings"])("%s menu supports hover preview, pinned click, and outside dismissal", (kind) => {
+it("settings menu supports hover preview, pinned click, and outside dismissal", () => {
   const previousDocument = globalThis.document;
   let open = false;
   let refIndex = 0;
@@ -36,9 +35,7 @@ it.each(["add", "settings"])("%s menu supports hover preview, pinned click, and 
     cleanups = [];
     refIndex = 0;
     effects.length = 0;
-    const result = (kind === "add"
-      ? AppSidebarAddMenu({ onCreateMilestone: jest.fn(), onCreatePart: jest.fn(), onCreateQaReport: jest.fn(), onCreateTask: jest.fn() })
-      : AppSidebarSettingsMenu({ canSignIn: false, canSignOut: true, isCollapsed: false, isDarkMode: false, onSelectActivity: jest.fn(), onRefreshWorkspace: jest.fn(), onSignIn: jest.fn(), onSignOut: jest.fn(), onToggleDarkMode: jest.fn() })) as MenuElement;
+    const result = (AppSidebarSettingsMenu({ canSignIn: false, canSignOut: true, isCollapsed: false, isDarkMode: false, onSelectActivity: jest.fn(), onRefreshWorkspace: jest.fn(), onSignIn: jest.fn(), onSignOut: jest.fn(), onToggleDarkMode: jest.fn() })) as MenuElement;
     for (const effect of effects) { const cleanup = effect(); if (cleanup) cleanups.push(cleanup); }
     return result;
   };

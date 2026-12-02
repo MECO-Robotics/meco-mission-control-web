@@ -106,6 +106,7 @@ export interface TaskDependencyRecord {
 }
 
 export interface WorkLogRecord {
+  submissionId?: string;
   id: string;
   taskId: string;
   date: string | null;

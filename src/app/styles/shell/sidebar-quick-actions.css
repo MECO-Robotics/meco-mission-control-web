@@ -7,6 +7,7 @@
 }
 
 .sidebar-quick-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 0 0.72rem 0.58rem;
 }
 
@@ -100,8 +101,7 @@
 }
 
 .sidebar-quick-action:hover,
-.sidebar-quick-action:focus-visible,
-.sidebar-add-menu[data-open="true"] > .sidebar-quick-action {
+.sidebar-quick-action:focus-visible {
   outline: none;
   background: transparent;
   color: var(--meco-blue);
@@ -109,8 +109,7 @@
 
 .sidebar-quick-actions:has(.sidebar-quick-action:hover)::after,
 .sidebar-quick-actions:has(.sidebar-quick-action:focus-visible)::after,
-.sidebar-quick-actions:has(.sidebar-quick-action[data-active="true"])::after,
-.sidebar-quick-actions:has(.sidebar-add-menu[data-open="true"] > .sidebar-quick-action)::after {
+.sidebar-quick-actions:has(.sidebar-quick-action[data-active="true"])::after {
   background: var(--meco-blue);
 }
 
@@ -128,7 +127,6 @@
   color: var(--official-white);
 }
 
-.sidebar-add-menu[data-open="true"] > .sidebar-quick-action,
 .sidebar-settings-menu:hover > .sidebar-quick-action,
 .sidebar-settings-menu[data-open="true"] > .sidebar-quick-action {
   color: var(--meco-blue);
@@ -156,67 +154,4 @@
   font-size: 0.56rem;
   font-weight: 800;
   line-height: 0.86rem;
-}
-
-.sidebar-add-menu {
-  position: relative;
-  min-width: 0;
-}
-
-.sidebar-add-menu-panel {
-  position: fixed;
-  top: calc(var(--shell-topbar-height) + 2.65rem);
-  left: calc(var(--shell-sidebar-width) + 0.35rem);
-  z-index: 1300;
-  display: grid;
-  min-width: 9rem;
-  padding: 0.35rem;
-  border: 1px solid var(--border-base);
-  border-radius: 8px;
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-overlay);
-  transform: none;
-}
-
-.app-topbar-add-menu-panel {
-  top: calc(var(--shell-topbar-height) + 0.35rem);
-  right: 0.5rem;
-  left: auto;
-}
-
-.page-shell.is-sidebar-overlay .sidebar-add-menu-panel {
-  left: calc(var(--shell-sidebar-expanded-width) + 0.35rem);
-}
-
-.sidebar-add-menu:not([data-open="true"]) .sidebar-add-menu-panel {
-  display: none;
-}
-
-.sidebar-add-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  width: 100%;
-  padding: 0.45rem 0.5rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-copy);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  text-align: left;
-}
-
-.sidebar-add-menu-item:hover,
-.sidebar-add-menu-item:focus-visible {
-  outline: none;
-  background: var(--bg-row-alt);
-  color: var(--text-title);
-}
-
-.sidebar-add-menu-icon {
-  display: inline-flex;
-  color: var(--meco-blue);
 }
