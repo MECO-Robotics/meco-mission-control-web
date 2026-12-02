@@ -46,6 +46,7 @@ export function MaterialsView({
   openEditMaterialModal,
 }: MaterialsViewProps) {
   const isToolsView = inventoryKind === "tools";
+  const categoryOptions = MATERIAL_CATEGORY_OPTIONS.filter((option) => (option.id === "tool") === isToolsView);
   const itemLabel = isToolsView ? "Tool" : "Material";
   const itemLabelPlural = isToolsView ? "tools" : "materials";
   const inventoryItems = useMemo(
@@ -132,7 +133,7 @@ export function MaterialsView({
                     className="materials-filter-menu"
                     items={[
                       createResourceFilterMenuItem({ allLabel: `All ${itemLabelPlural}`, ariaLabel: `Filter ${itemLabelPlural} by name`, label: itemLabel, onChange: setName, options: columnOptions.name, value: name }),
-                      createResourceFilterMenuItem({ allLabel: "All categories", ariaLabel: `Filter ${itemLabelPlural} by category`, label: "Category", onChange: setCategory, options: MATERIAL_CATEGORY_OPTIONS.filter((option) => (option.id === "tool") === isToolsView), value: category }),
+                      createResourceFilterMenuItem({ allLabel: "All categories", ariaLabel: `Filter ${itemLabelPlural} by category`, label: "Category", onChange: setCategory, options: categoryOptions, value: category }),
                       createResourceFilterMenuItem({ allLabel: "All quantities", ariaLabel: `Filter ${itemLabelPlural} by quantity`, label: isToolsView ? "On hand" : "On hand / reorder", onChange: setQuantity, options: columnOptions.quantity, value: quantity }),
                       createResourceFilterMenuItem({ allLabel: "All locations", ariaLabel: "Filter materials by location", label: "Location", onChange: setLocation, options: columnOptions.location, value: location }),
                       createResourceFilterMenuItem({ allLabel: "All vendors", ariaLabel: "Filter materials by vendor", label: "Vendor", onChange: setVendor, options: columnOptions.vendor, value: vendor }),
@@ -184,7 +185,7 @@ export function MaterialsView({
               allLabel="All categories"
               ariaLabel="Filter materials by category"
               onChange={setCategory}
-              options={MATERIAL_CATEGORY_OPTIONS.filter((option) => (option.id === "tool") === isToolsView)}
+              options={categoryOptions}
               value={category}
             />
           </ResourceColumnHeader>
