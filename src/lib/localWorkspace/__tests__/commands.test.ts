@@ -76,11 +76,17 @@ test("local QA review returns an unfinalizable pass to work and allows another r
   }, "POST", "participant").item;
   expect(request).toMatchObject({ requestedById: "participant", status: "requested" });
 
-  command(state, "/qa-reports/submit", {
+  const cancelled = { ...request, id: "earlier-review", status: "cancelled" as const };
+  state.qaRequests.unshift(cancelled);
+  const review = {
     reportType: "qa", projectId: "robot-project", targetRefs: [{ kind: "task", id: "task" }], participantIds: ["participant"],
     summary: "Pass without work log", notes: "Reviewed", result: "pass", status: "reviewed",
-  }, "POST", "mentor");
-  expect(state.qaRequests).toEqual([]);
+  };
+  expect(() => command(state, "/qa-reports/submit", {
+    ...review, targetRefs: [...review.targetRefs, { kind: "qa-request", id: cancelled.id }],
+  }, "POST", "mentor")).toThrow("no longer available");
+  command(state, "/qa-reports/submit", review, "POST", "mentor");
+  expect(state.qaRequests).toEqual([cancelled]);
   expect(state.tasks[0].status).toBe("in-progress");
 
   state.workLogs.push({ id: "work-log", taskId: "task", date: "2026-10-16", hours: 1, participantIds: ["participant"], notes: "Work completed" });
