@@ -1,29 +1,11 @@
 import type { WorkspaceToastDismissReason } from "@/features/workspace/workspaceToastQueue";
 import { WorkspaceToastStack, type WorkspaceToastStackItem } from "../WorkspaceStatusToast";
-import { Suspense, useEffect } from "react";
+import { Suspense } from "react";
 import { workspaceViewRoutes } from "./workspaceViewRoutes";
 import { WorkspaceViewPrototype } from "./WorkspaceViewPrototype";
 import type { WorkspaceContentPanelsViewProps } from "./workspaceContentPanelsViewTypes";
 
 export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProps) {
-  useEffect(() => {
-    const preload = () => {
-      void Promise.all(Object.values(workspaceViewRoutes).map(({ load }) => load())).catch(() => undefined);
-    };
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: () => void, options: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-    let cancelPreload: () => void;
-    if (idleWindow.requestIdleCallback) {
-      const idleHandle = idleWindow.requestIdleCallback(preload, { timeout: 2500 });
-      cancelPreload = () => idleWindow.cancelIdleCallback?.(idleHandle);
-    } else {
-      const timeoutHandle = globalThis.setTimeout(preload, 1200);
-      cancelPreload = () => globalThis.clearTimeout(timeoutHandle);
-    }
-    return cancelPreload;
-  }, []);
   const toastItems: WorkspaceToastStackItem[] = [
     ...props.taskEditNotices.map((notice) => ({
       message: notice.message,

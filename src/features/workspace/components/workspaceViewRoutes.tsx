@@ -89,7 +89,7 @@ function defineRoute(
   }>,
   Prototype: ComponentType<WorkspaceViewSelection>,
 ) {
-  return { load, Section: lazy(load), Prototype };
+  return { Section: lazy(load), Prototype };
 }
 
 export const workspaceViewRoutes = {
