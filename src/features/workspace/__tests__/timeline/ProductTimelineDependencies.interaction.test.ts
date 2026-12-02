@@ -147,3 +147,12 @@ it("does not schedule layout updates while pointer and focus identities are unch
   }
   expect(scheduledStateUpdate).not.toHaveBeenCalled();
 });
+
+it("clears existing arrows when no links remain without measuring task bars", () => {
+  const measure = jest.fn();
+  refs[1].current = { getBoundingClientRect: measure };
+  render();
+  jest.mocked(useLayoutEffect).mock.calls[1][0]();
+  expect(states[0]).toEqual([]);
+  expect(measure).not.toHaveBeenCalled();
+});
