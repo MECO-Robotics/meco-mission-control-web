@@ -6,11 +6,11 @@ export const AppTopbar = lazy(() =>
   })),
 );
 
-const appSidebarModule = import("@/components/layout/AppSidebar").then((module) => ({
-  default: module.AppSidebar,
-}));
-
-export const AppSidebar = lazy(() => appSidebarModule);
+export const AppSidebar = lazy(() =>
+  import("@/components/layout/AppSidebar").then((module) => ({
+    default: module.AppSidebar,
+  })),
+);
 
 export const WorkspaceContent = lazy(() =>
   import("@/features/workspace/WorkspaceContent").then((module) => ({
@@ -18,17 +18,11 @@ export const WorkspaceContent = lazy(() =>
   })),
 );
 
-// Keep modal host lazily loaded from its component module to avoid re-export indirection.
-const loadWorkspaceModalHost = () =>
+export const WorkspaceModalHost = lazy(() =>
   import("@/features/workspace/components/WorkspaceModalHostView").then((module) => ({
     default: module.WorkspaceModalHost,
-  }));
-
-export const WorkspaceModalHost = lazy(loadWorkspaceModalHost);
-
-export function preloadWorkspaceModalHost() {
-  return loadWorkspaceModalHost();
-}
+  })),
+);
 
 export function WorkspaceTopbarPrototype({
   activeViewLabel,

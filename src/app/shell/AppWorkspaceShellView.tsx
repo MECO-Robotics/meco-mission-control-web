@@ -2,10 +2,10 @@ import { InteractiveTutorialOverlay } from "@/app/interactiveTutorial/Interactiv
 import type { AppWorkspaceController } from "@/app/hooks/useAppWorkspaceController";
 import { mergeWorkspaceShellController } from "./workspaceShellController";
 import { useWorkspaceShellNavigation } from "./useWorkspaceShellNavigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { resetLocalDemo } from "@/lib/localWorkspace/session";
 import { AddSeasonPopup, RobotProjectPopup, SidebarOverlay } from "./AppWorkspaceShellOverlays";
-import { AppTopbar, AppSidebar, WorkspaceModalHost, WorkspaceContent, WorkspaceLoadingIndicator, WorkspaceTopbarPrototype, WorkspaceSidebarPrototype, preloadWorkspaceModalHost } from "./workspaceShell";
+import { AppTopbar, AppSidebar, WorkspaceModalHost, WorkspaceContent, WorkspaceLoadingIndicator, WorkspaceTopbarPrototype, WorkspaceSidebarPrototype } from "./workspaceShell";
 import { WorkspaceViewPrototype } from "@/features/workspace/components/WorkspaceViewPrototype";
 import { TopbarSearchOverrideProvider } from "@/features/workspace/shared/filters/TopbarSearchOverride";
 import { resolveSignedInMemberForSessionUser } from "@/lib/appUtils/common";
@@ -13,22 +13,6 @@ import { AuditLogModal } from "@/features/workspace/views/workLogs/AuditLogModal
 
 export function AppWorkspaceShellView({ controller }: { controller: AppWorkspaceController }) {
   const [isAuditLogOpen, setIsAuditLogOpen] = useState(false);
-  useEffect(() => {
-    const preload = () => void preloadWorkspaceModalHost().catch(() => undefined);
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: () => void, options: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-    let cancelPreload: () => void;
-    if (idleWindow.requestIdleCallback) {
-      const idleHandle = idleWindow.requestIdleCallback(preload, { timeout: 2500 });
-      cancelPreload = () => idleWindow.cancelIdleCallback?.(idleHandle);
-    } else {
-      const timeoutHandle = globalThis.setTimeout(preload, 1200);
-      cancelPreload = () => globalThis.clearTimeout(timeoutHandle);
-    }
-    return cancelPreload;
-  }, []);
   const c = mergeWorkspaceShellController(controller);
   const {
     localMode,

@@ -6,7 +6,8 @@ import type { TaskRecord } from "@/types/recordsExecution";
 import { ModalDialog } from "@/components/ModalDialog";
 import { IconChevronRight } from "@/components/shared/Icons";
 import { localTodayDate } from "@/lib/dateUtils";
-import { endOfTimelineWeek, startOfTimelineWeek } from "@/features/workspace/shared/timeline/timelineDateUtils";
+import { endOfTimelineWeek } from "@/features/workspace/shared/timeline/timelineDateUtils";
+import { TimelineDateHeader, TimelineDayGrid, TimelineHoverRegion } from "./TimelineDayColumns";
 import { indexRecordsById } from "@/features/workspace/shared/model/indexRecordsById";
 import { TaskAssigneeSummary } from "@/features/workspace/shared/task/TaskAssigneeSummary";
 import { TeamIcon } from "@/features/workspace/shared/team/TeamIcon";
@@ -35,7 +36,6 @@ interface ProductTimelineGridProps {
 export function ProductTimelineGrid({ bootstrap, tasks, days, groupBy, zoom = 1, selectedDate, onSelectDate, onOpenTask, milestoneLane, isAllProjectsView }: ProductTimelineGridProps) {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const datesRef = useRef<HTMLDivElement | null>(null);
-  const [hoveredDay, setHoveredDay] = useState<string | null>(null);
   const projectHeaderRef = useRef<HTMLDivElement | null>(null);
   const workHeaderRef = useRef<HTMLDivElement | null>(null);
   const shellWidth = useTimelineShellSizing(shellRef);
@@ -59,7 +59,6 @@ export function ProductTimelineGrid({ bootstrap, tasks, days, groupBy, zoom = 1,
     if (next.has(id)) next.delete(id); else next.add(id);
     return next;
   });
-  const dateLabel = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, options);
 
   const renderCounts = (records: TaskRecord[]) => {
     const stateCounts = new Map<TimelineTaskStatusSignal, { count: number; status: TaskRecord["status"] }>();
@@ -155,27 +154,16 @@ export function ProductTimelineGrid({ bootstrap, tasks, days, groupBy, zoom = 1,
   };
 
   return <>
-    <div ref={shellRef} className="product-timeline-shell" data-tutorial-target="timeline-grid" role="region" aria-label="Product timeline" tabIndex={0}
-      onPointerMove={(event) => {
-        const dates = datesRef.current?.getBoundingClientRect();
-        const overTrack = event.target instanceof Element && event.target.closest(".product-timeline-dates, .product-timeline-track, .schedule-milestone-track");
-        const index = dates && dates.width > 0 ? Math.floor((event.clientX - dates.left) / dates.width * days.length) : -1;
-        setHoveredDay(event.pointerType !== "touch" && overTrack && index >= 0 && index < days.length ? days[index] : null);
-      }}
-      onPointerLeave={() => setHoveredDay(null)} onPointerCancel={() => setHoveredDay(null)} onScroll={() => setHoveredDay(null)}>
+    <TimelineHoverRegion shellRef={shellRef} datesRef={datesRef} days={days}>
     <div className="product-timeline-grid" style={style}>
       {milestoneLane && <div className="product-timeline-milestone-lane">{milestoneLane}</div>}
       <div className="product-timeline-row product-timeline-header">
         {isAllProjectsView && <div ref={projectHeaderRef} className="product-timeline-project-column">Project</div>}
         <div ref={workHeaderRef} className="product-timeline-work">Work</div>
-        <div ref={datesRef} className="product-timeline-dates">
-          {days.map((day) => <button type="button" key={day} className={`product-timeline-day${day === today ? " is-today" : ""}${day === selectedDate ? " is-selected" : ""}${weekEnds.has(day) ? " is-week-end" : ""}${day === startOfTimelineWeek(day) ? " is-week-start" : ""}${day === hoveredDay ? " is-hovered" : ""}`} aria-label={`${dateLabel(day, { weekday: "narrow" })} ${day.slice(8)} — Show agenda for ${dateLabel(day, { dateStyle: "full" })}`} aria-pressed={day === selectedDate} title={dateLabel(day, { dateStyle: "full" })} onClick={() => onSelectDate(day)}>
-            <span>{dateLabel(day, { weekday: "narrow" })} </span><span>{day.slice(8)}</span>
-          </button>)}
-        </div>
+        <TimelineDateHeader datesRef={datesRef} days={days} today={today} selectedDate={selectedDate} weekEnds={weekEnds} onSelectDate={onSelectDate} />
       </div>
       <ProductTimelineDependencies dependencies={getProductTimelineTaskLinks(bootstrap)}>
-      {projects.length > 0 && <div className="product-timeline-day-grid" aria-hidden="true">{days.map((day) => <span key={day} className={[day === today ? "is-today" : "", weekEnds.has(day) ? "is-week-end" : "", day === hoveredDay ? "is-hovered" : ""].filter(Boolean).join(" ") || undefined} />)}</div>}
+      {projects.length > 0 && <TimelineDayGrid days={days} today={today} weekEnds={weekEnds} />}
       {projects.length ? projects.map((project) => {
         const projectTasks = Array.from(new Map(project.groups.flatMap((group) => group.tasks).map((task) => [task.id, task])).values());
         const projectContentHeight = project.groups.reduce((height, group) => height + (collapsed.has(`${project.id}:${group.id}`) ? 24 : 40 + group.tasks.length * 44), 0);
@@ -196,7 +184,7 @@ export function ProductTimelineGrid({ bootstrap, tasks, days, groupBy, zoom = 1,
       }) : <p className="product-timeline-empty">No tasks match this schedule.</p>}
       </ProductTimelineDependencies>
     </div>
-    </div>
+    </TimelineHoverRegion>
     {inspectionTask && inspection && <ModalDialog label={`Handoffs for ${inspectionTask.title}`} onClose={() => setInspectedId(null)} dismissOnBackdrop>
       <section className="modal-card product-timeline-handoffs-modal">
         <div className="panel-header compact-header roster-modal-header">
