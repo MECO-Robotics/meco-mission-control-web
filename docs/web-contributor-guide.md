@@ -150,6 +150,14 @@ When adding a backend-backed feature:
 - Add tests for empty payloads, scoped season/project payloads, unauthorized
   responses, and API failure states when the flow depends on them.
 
+Material category IDs and their display order live in the platform repository’s
+`src/domain/materialCategories.ts`. To add a category, edit that tuple and run
+`npm run contracts:generate` in platform. Copy the tuple module and the generated
+`contracts/platform/bootstrap/v1/contract.json` into each client’s
+`contracts/platform/bootstrap/v1/` directory. The web editor and both clients’
+filters read their choices from the mirrored tuple. A category with special
+movement rules, such as `tool`, also needs its domain behavior specified.
+
 `BootstrapPayload` currently supplies `reports`, `qaFindings`, `testResults`, and `testFindings` as separate collections, along with `qaRequests`. QA report payloads use the lowercase discriminator `reportType: "qa"`; do not assume a reports/reportFindings-only shape or uppercase QA discriminator. Any report collection consolidation requires an explicit coordinated contract change; this guidance does not imply a schema migration.
 
 Do not duplicate platform validation rules in UI code except where immediate
