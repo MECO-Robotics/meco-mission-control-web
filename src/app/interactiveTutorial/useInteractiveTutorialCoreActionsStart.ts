@@ -100,8 +100,6 @@ export function useInteractiveTutorialCoreActionsStart({
       if (sandboxSelection.tutorialProject) {
         if (chapter.id === "planning") {
           setSelectedProjectId(null);
-        } else if (chapter.id === "outreach") {
-          setSelectedProjectId(sandboxSelection.projectToForceOutreachSwitch?.id ?? null);
         } else {
           setSelectedProjectId(sandboxSelection.tutorialProject.id);
         }
@@ -123,7 +121,7 @@ export function useInteractiveTutorialCoreActionsStart({
       setCompletedChapterId(null);
       setChapterId(chapter.id);
       setActiveTab("tasks");
-      setTaskView("timeline");
+      setTaskView(chapter.id === "planning" ? "robot-map" : "timeline");
       setWorklogsView("logs");
       setInventoryView("materials");
       setStepIndex(0);

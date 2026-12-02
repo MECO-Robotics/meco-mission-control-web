@@ -49,6 +49,7 @@
 }
 
 button.ops-row {
+  width: 100%;
   background: transparent;
   border: 0;
   color: inherit;

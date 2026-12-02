@@ -82,7 +82,7 @@ export function useInteractiveTutorialLifecycleInteractions({
       // The tutorial guides rather than traps input: popups, editor close buttons,
       // and keyboard-accessible controls remain usable between steps.
       if (isInteractiveTutorialDropdownStep(currentStep)) {
-        if (element?.closest('[data-tutorial-target="season-select"], button[data-tutorial-target="project-select"]')) {
+        if (element?.closest('[data-tutorial-target="season-select"], [data-tutorial-target="robot-select"]')) {
           scheduleCompletion(100);
         }
         return;

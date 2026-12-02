@@ -124,6 +124,12 @@ describe("CAD STEP grouped repeated instances", () => {
               "/MAIN ASSEMBLY/Spacer <3>",
               "/MAIN ASSEMBLY/Spacer <4>",
             ],
+            instances: [
+              { id: "cad-part-inst-1", instancePath: "/MAIN ASSEMBLY/Spacer <1>", quantity: 1, mapping: null },
+              { id: "cad-part-inst-2", instancePath: "/MAIN ASSEMBLY/Spacer <2>", quantity: 1, mapping: null },
+              { id: "cad-part-inst-3", instancePath: "/MAIN ASSEMBLY/Spacer <3>", quantity: 1, mapping: null },
+              { id: "cad-part-inst-4", instancePath: "/MAIN ASSEMBLY/Spacer <4>", quantity: 1, mapping: null },
+            ],
             stableSignatures: ["inst:path:/1", "inst:path:/2", "inst:path:/3", "inst:path:/4"],
             mapping: null,
             mappings: [],

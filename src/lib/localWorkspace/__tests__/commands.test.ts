@@ -45,6 +45,8 @@ test("local QA review attribution follows the current mentor or admin actor, not
   }, "POST", "mentor-b").item;
 
   expect(state.reports).toContainEqual(expect.objectContaining({ id: submitted.id, reportType: "qa", status: "reviewed", reviewedById: "mentor-b", summary: "Local QA" }));
+  expect(state.qaFindings[0]).toMatchObject({ reportId: submitted.id, correctiveTaskId: state.tasks[1].id, riskId: null });
+  expect(state.risks).toHaveLength(0);
   expect(state.reports[0].reviewedAt).not.toBe("1999-01-01T00:00:00Z");
   state.tasks[0].status = "waiting-for-qa";
   const adminReview = command<{ item: BootstrapPayload["reports"][number] }>(state, "/qa-reports/submit", {
@@ -243,13 +245,18 @@ test("local purchase receipts preserve operation identity, stock updates and lin
   expect(() => command(state, "/purchases/part-purchase/receipts", { ...payload, operationId: "fractional-part", quantity: 1.5 })).toThrow("whole number");
 
   state.purchaseItems.push({ ...state.purchaseItems[0], id: "material-purchase", partDefinitionId: null, quantity: 3, receipts: [] });
-  command(state, "/purchases/material-purchase/receipts", { operationId: "material-receipt", quantity: 0.5, location: "Material shelf" });
+  const materialReceipt = command<{ receipt: { id: string } }>(state, "/purchases/material-purchase/receipts", { operationId: "material-receipt", quantity: 0.5, location: "Material shelf" }).receipt;
   expect(state.materials[0]).toMatchObject({ onHandQuantity: 0.5, location: "Material shelf" });
+  expect(state.materialTransactions).toContainEqual(expect.objectContaining({ movementType: "receipt", quantityDelta: 0.5, materialId: "steel", purchaseItemId: "material-purchase", purchaseReceiptId: materialReceipt.id }));
 
   state.purchaseItems.push({ ...state.purchaseItems[0], id: "service-purchase", kind: "manufacturing-service", quantity: 3, receipts: [] });
   const serviceReceipt = command<{ receipt: { quantity: number; partInstanceIds: string[] } }>(state, "/purchases/service-purchase/receipts", { operationId: "service-receipt", quantity: 1.5, location: "Shop" }).receipt;
   expect(serviceReceipt.quantity).toBe(1.5);
   expect(serviceReceipt.partInstanceIds).toEqual([]);
+  const saved = structuredClone(state);
+  expect(() => command(state, "/purchases/material-purchase", {}, "DELETE")).toThrow("with receipts");
+  expect(() => command(state, "/materials/steel", {}, "DELETE")).toThrow("referenced");
+  expect(state).toEqual(saved);
 });
 
 test("local Tasks derive blocked state from canonical Risks and dependencies", () => {
@@ -266,12 +273,16 @@ test("local Tasks derive blocked state from canonical Risks and dependencies", (
   expect(task.isBlocked).toBe(false);
 });
 
-test("purchase records require a human execution Task and are removed with that Task", () => {
+test("purchase records retain their Task until the purchase is removed", () => {
   const state = snapshot();
   expect(() => command(state, "/purchases", { title: "No Task" })).toThrow("link to a procurement or manufacturing Task");
   const purchase = command(state, "/purchases", { taskId: "task", kind: "cots-goods", title: "Sensor", quantity: 1 }).item;
+  expect(() => command(state, "/tasks/task", {}, "DELETE")).toThrow("linked purchase");
+  expect(state.tasks).toHaveLength(1);
+  expect(state.purchaseItems[0].id).toBe(purchase.id);
+  command(state, `/purchases/${purchase.id}`, {}, "DELETE");
   command(state, "/tasks/task", {}, "DELETE");
-  expect(state.purchaseItems.some(({ id }) => id === purchase.id)).toBe(false);
+  expect(state.tasks).toHaveLength(0);
 });
 
 test("deleting a local team clears Task and risk ownership references", () => {
@@ -291,11 +302,11 @@ test("deleting a local team clears Task and risk ownership references", () => {
   expect(state.risks[0].ownerGroupId).toBeNull();
 });
 
-test("making a local team primary transfers students from their previous primary team", () => {
+test.each([{ activeSeasonIds: [] }, { activeSeasonIds: ["another-season"] }])("keeps the primary season eligible when reconciling teams with other active seasons %j", ({ activeSeasonIds }) => {
   const state = snapshot();
   const studentId = "student";
   state.seasons.push({ id: "season", teamId: "team-1", name: "Season", type: "season", startDate: "2026-01-01", endDate: "2026-12-31" });
-  state.members.push({ id: studentId, name: "Student", email: "student@example.com", role: "student", elevated: false, seasonId: "season" });
+  state.members.push({ id: studentId, name: "Student", email: "student@example.com", role: "student", elevated: false, seasonId: "season", activeSeasonIds });
   state.responsibleGroups.push(
     { id: "old-team", seasonId: "season", name: "Old Team", icon: "users", color: "#4F86C6", projectIds: [], workTypeIds: [], memberIds: [studentId], primaryMemberIds: [studentId], isArchived: false },
     { id: "new-team", seasonId: "season", name: "New Team", icon: "users", color: "#4F86C6", projectIds: [], workTypeIds: [], memberIds: [studentId], primaryMemberIds: [], isArchived: false },
@@ -306,6 +317,12 @@ test("making a local team primary transfers students from their previous primary
   expect(state.responsibleGroups.find(group => group.id === "old-team")?.primaryMemberIds).toEqual([]);
   expect(state.responsibleGroups.find(group => group.id === "new-team")?.primaryMemberIds).toEqual([studentId]);
   expect(state.responsibleGroups.filter(group => group.primaryMemberIds.includes(studentId))).toHaveLength(1);
+  command(state, "/responsible-groups/new-team", { isArchived: true }, "PATCH");
+  expect(state.responsibleGroups[0].primaryMemberIds).toEqual([studentId]);
+  expect(state.responsibleGroups[1].primaryMemberIds).toEqual([]);
+  command(state, `/members/${studentId}`, {}, "DELETE");
+  command(state, "/responsible-groups/old-team", { name: "Renamed" }, "PATCH");
+  expect(state.responsibleGroups[0].primaryMemberIds).toEqual([]);
 });
 
 test("local robot hierarchy supports creation and rejects cyclic parents", () => {
@@ -368,4 +385,45 @@ test("new local Tasks use the user's calendar date at local midnight", () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+test("draft and failed local QA reviews publish the correct corrective records", () => {
+  const state = snapshot();
+  state.members.push({ id: "mentor", name: "Mentor", email: "", role: "mentor", elevated: true, seasonId: "season" });
+  const payload = { reportType: "qa", projectId: "robot-project", targetRefs: [{ kind: "task", id: "task" }],
+    participantIds: ["mentor"], summary: "Bracket flex", notes: "Reinforce the mount", result: "iteration-worthy" };
+  command(state, "/qa-reports/submit", { ...payload, status: "draft" }, "POST", "mentor");
+  expect(state.tasks).toHaveLength(1);
+  expect(state.qaFindings).toHaveLength(0);
+  expect(state.risks).toHaveLength(0);
+  const { item } = command(state, "/qa-reports/submit", { ...payload, status: "reviewed" }, "POST", "mentor");
+  expect(state.qaFindings[0]).toMatchObject({ reportId: item.id, correctiveTaskId: state.tasks[1].id, riskId: state.risks[0].id });
+  expect(state.risks[0]).toMatchObject({ blocksWork: true, mitigationTaskId: state.tasks[1].id });
+  expect(state.tasks[0].isBlocked).toBe(true);
+});
+
+test("local material transactions compare normalized quantities and reject zero and tool consumption", () => {
+  const state = snapshot();
+  state.materials.push({ id: "tool", name: "Drill", category: "tool", unit: "each", onHandQuantity: 0,
+    reorderPoint: 0, location: "", preferredVendorId: null, notes: "" });
+  const path = "/materials/tool/transactions";
+  const payload = { movementType: "receipt", operationId: "one", quantity: 1.0000000000001, reason: "r".repeat(1000) };
+  command(state, path, payload);
+  expect(command(state, path, payload)).toMatchObject({ replayed: true });
+  expect(() => command(state, path, { ...payload, operationId: "tiny", quantity: 1e-14 })).toThrow("zero");
+  expect(() => command(state, path, { ...payload, operationId: "consume", movementType: "consumption" })).toThrow("Tools");
+  expect(state.materialTransactions).toHaveLength(1);
+});
+
+test("preserves the task and actor recorded in material history", () => {
+  const state = snapshot();
+  state.members.push({ id: "actor", name: "Student", email: "", role: "student", elevated: false, seasonId: "season" });
+  state.materials.push({ id: "steel", name: "Steel", category: "metal", unit: "kg", onHandQuantity: 0,
+    reorderPoint: 0, location: "", preferredVendorId: null, notes: "" });
+  command(state, "/materials/steel/transactions", { movementType: "receipt", operationId: "stock",
+    quantity: 1, reason: "Received", taskId: "task" }, "POST", "actor");
+  const saved = structuredClone(state);
+  expect(() => command(state, "/tasks/task", {}, "DELETE")).toThrow("material history");
+  expect(() => command(state, "/members/actor", {}, "DELETE")).toThrow("material history");
+  expect(state).toEqual(saved);
 });

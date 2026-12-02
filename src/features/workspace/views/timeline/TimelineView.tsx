@@ -101,7 +101,8 @@ export function TimelineView({
         <ProductTimelineGrid bootstrap={bootstrap} tasks={data.tasks} days={data.days} groupBy={groupBy}
           zoom={state.timelineZoom} selectedDate={selectedDate} onSelectDate={selectDate} onOpenTask={openTaskDetailModal}
           isAllProjectsView={isAllProjectsView}
-          milestoneLane={<TimelineMilestoneLane days={data.days} milestones={data.milestones} onOpenMilestone={(id) => agendaRef.current?.openMilestone(id)} />} />
+          milestoneLane={<TimelineMilestoneLane days={data.days} meetings={data.meetings} milestones={data.milestones}
+            onSelectMeetingDate={selectDate} onOpenMilestone={(id) => agendaRef.current?.openMilestone(id)} />} />
         <button
           aria-controls={agendaId} aria-expanded={isPhone ? mobileAgendaOpen : showAgenda} aria-haspopup={isPhone ? "dialog" : undefined} aria-label={isPhone ? "Open agenda" : showAgenda ? "Collapse agenda" : "Expand agenda"}
           className={`icon-button schedule-agenda-toggle${isPhone ? " is-floating" : ""}`} onClick={() => isPhone ? setMobileAgendaOpen(true) : setShowAgenda((visible) => !visible)}

@@ -16,6 +16,8 @@ import type {
 export function uploadCadStepFile(
   payload: {
     file: File;
+    optimizedModel: File;
+    signal: AbortSignal;
     label: string;
     projectId?: string | null;
     seasonId?: string | null;
@@ -31,11 +33,12 @@ export function uploadCadStepFile(
     formData.set("seasonId", payload.seasonId);
   }
   formData.set("file", payload.file);
+  formData.set("optimizedModel", payload.optimizedModel);
   return requestApi<{
     importRun: CadStepImportRunRecord;
     snapshot: CadStepSnapshotRecord;
     summary: CadStepImportSummary;
-  }>("/cad/step-imports", { method: "POST", body: formData }, onUnauthorized);
+  }>("/cad/step-imports", { method: "POST", body: formData, signal: payload.signal }, onUnauthorized);
 }
 
 export function fetchCadSnapshots(

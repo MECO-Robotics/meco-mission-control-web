@@ -20,6 +20,8 @@ export interface ReportRecord {
   result: string | null;
   reviewedById?: string | null;
   reviewedAt?: string | null;
+  followUpTaskId?: string | null;
+  followUpRiskId?: string | null;
   inspectedPartInstanceIds?: string[];
   reviewOrder?: number;
   needsReverification?: boolean;
@@ -96,10 +98,12 @@ export interface RiskRecord {
 
 export interface DesignIterationRecord {
   id: string;
-  taskId: string | null;
-  sourceType: "qa-finding" | "test-finding" | "manual";
-  sourceId: string | null;
-  title: string;
-  summary: string;
+  sourceType: "qa" | "test";
+  findingId: string;
+  projectId: string;
+  targetRefs: DomainReference[];
+  notes: string;
+  status: "planned" | "in-progress" | "complete";
   createdAt: string;
+  updatedAt: string;
 }

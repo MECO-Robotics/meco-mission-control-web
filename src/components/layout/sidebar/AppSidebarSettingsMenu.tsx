@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { LogIn, LogOut, RefreshCw, Settings as SettingsIcon } from "lucide-react";
+import { History, LogIn, LogOut, RefreshCw, Settings as SettingsIcon } from "lucide-react";
 
 interface AppSidebarSettingsMenuProps {
   canSignIn: boolean;
@@ -16,6 +16,7 @@ interface AppSidebarSettingsMenuProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onToggleDarkMode: () => void;
+  onSelectActivity: () => void;
 }
 
 export function AppSidebarSettingsMenu({
@@ -27,6 +28,7 @@ export function AppSidebarSettingsMenu({
   onSignIn,
   onSignOut,
   onToggleDarkMode,
+  onSelectActivity,
 }: AppSidebarSettingsMenuProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const hoverOpenedSettingsRef = useRef(false);
@@ -118,6 +120,11 @@ export function AppSidebarSettingsMenu({
     event.currentTarget.blur();
     closeMenu();
   };
+  const handleActivityClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    onSelectActivity();
+    event.currentTarget.blur();
+    closeMenu();
+  };
   const handleSignOutClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
     onSignOut();
     event.currentTarget.blur();
@@ -150,6 +157,13 @@ export function AppSidebarSettingsMenu({
         <SettingsIcon aria-hidden="true" size={14} strokeWidth={2} />
       </button>
       <div aria-label="Settings menu" className="sidebar-settings-popover" role="menu">
+        <button className="sidebar-settings-menu-item" onClick={handleActivityClick} role="menuitem" type="button">
+          <span className="sidebar-settings-menu-copy">
+            <span className="sidebar-settings-menu-title">Audit log</span>
+            <span className="sidebar-settings-menu-value">View recent changes</span>
+          </span>
+          <span aria-hidden="true" className="sidebar-settings-menu-icon"><History size={14} strokeWidth={2} /></span>
+        </button>
         <button
           className="sidebar-settings-menu-item"
           onClick={handleThemeClick}

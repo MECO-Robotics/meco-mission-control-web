@@ -1,18 +1,29 @@
 import type { WorkspaceToastDismissReason } from "@/features/workspace/workspaceToastQueue";
 import { WorkspaceToastStack, type WorkspaceToastStackItem } from "../WorkspaceStatusToast";
-import { WorkspaceTaskSection } from "./sections/WorkspaceTaskSection";
-import { WorkspaceWorklogsSection } from "./sections/WorkspaceWorklogsSection";
-import { WorkspaceInventorySection } from "./sections/WorkspaceInventorySection";
-import { WorkspaceSubsystemsSection } from "./sections/WorkspaceSubsystemsSection";
-import { WorkspaceRosterSection } from "./sections/WorkspaceRosterSection";
-import { WorkspaceTeamsSection } from "./sections/WorkspaceTeamsSection";
-import { WorkspaceHelpSection } from "./sections/WorkspaceHelpSection";
-import { WorkspaceCadSection } from "./sections/WorkspaceCadSection";
-import { WorkspaceHomeSection } from "./overview/WorkspaceOverviewSections";
-import { WorkspaceRisksSection } from "./sections/WorkspaceRisksSection";
-import { WorkspaceDocumentsSection } from "./sections/WorkspaceDocumentsSection";
+import { Suspense, useEffect } from "react";
+import { workspaceViewRoutes } from "./workspaceViewRoutes";
+import { WorkspaceViewPrototype } from "./WorkspaceViewPrototype";
 import type { WorkspaceContentPanelsViewProps } from "./workspaceContentPanelsViewTypes";
+
 export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProps) {
+  useEffect(() => {
+    const preload = () => {
+      void Promise.all(Object.values(workspaceViewRoutes).map(({ load }) => load())).catch(() => undefined);
+    };
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    let cancelPreload: () => void;
+    if (idleWindow.requestIdleCallback) {
+      const idleHandle = idleWindow.requestIdleCallback(preload, { timeout: 2500 });
+      cancelPreload = () => idleWindow.cancelIdleCallback?.(idleHandle);
+    } else {
+      const timeoutHandle = globalThis.setTimeout(preload, 1200);
+      cancelPreload = () => globalThis.clearTimeout(timeoutHandle);
+    }
+    return cancelPreload;
+  }, []);
   const toastItems: WorkspaceToastStackItem[] = [
     ...props.taskEditNotices.map((notice) => ({
       message: notice.message,
@@ -44,6 +55,8 @@ export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProp
   const shouldRenderToastStack =
     toastItems.length > 0 || props.isNotificationQueueOpen;
 
+  const { Section } = workspaceViewRoutes[props.activeTab];
+
   return (
     <div
       className="dense-shell"
@@ -66,19 +79,17 @@ export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProp
           items={toastItems}
         />
       ) : null}
-      {props.isLoadingData ? <p className="banner">Refreshing workspace data...</p> : null}
-
-      <WorkspaceHomeSection {...props} />
-      <WorkspaceRisksSection {...props} />
-      <WorkspaceDocumentsSection {...props} />
-      <WorkspaceTaskSection {...props} />
-      <WorkspaceWorklogsSection {...props} />
-      <WorkspaceInventorySection {...props} />
-      <WorkspaceCadSection {...props} />
-      <WorkspaceSubsystemsSection {...props} />
-      <WorkspaceRosterSection {...props} />
-      <WorkspaceTeamsSection {...props} />
-      <WorkspaceHelpSection {...props} />
+      <Suspense fallback={
+        <WorkspaceViewPrototype
+          activeTab={props.activeTab}
+          taskView={props.taskView}
+          worklogsView={props.worklogsView}
+          inventoryView={props.effectiveInventoryView}
+          isNonRobotProject={props.isNonRobotProject}
+        />
+      }>
+        <Section {...props} />
+      </Suspense>
     </div>
   );
 }

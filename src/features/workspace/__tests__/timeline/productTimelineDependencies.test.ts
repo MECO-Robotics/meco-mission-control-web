@@ -72,13 +72,21 @@ describe("product timeline rendered dependency instances", () => {
     expect(buildProductTimelineDependencyPaths([link], [first, second, { ...target, top: 70, bottom: 92 }], 200, 200)[0].points[0]).toEqual({ x: 40, y: 101 });
   });
 
-  it("omits hidden or collapsed endpoints, including a zero-size DOM bar", () => {
+  it("omits hidden endpoints and zero-size DOM bars", () => {
     const source = bar("source", "a", 10, 40, 10);
     const target = bar("target", "a", 100, 150, 100);
     expect(buildProductTimelineDependencyPaths([link], [source], 200, 200)).toEqual([]);
     expect(buildProductTimelineDependencyPaths([link], [target], 200, 200)).toEqual([]);
     expect(buildProductTimelineDependencyPaths([link], [source, { ...target, right: target.left }], 200, 200)).toEqual([]);
     expect(buildProductTimelineDependencyPaths([link], [source, { ...target, left: 220, right: 240 }], 200, 200)).toEqual([]);
+  });
+
+  it("routes links to or from a collapsed lane summary", () => {
+    const collapsedSource = { ...bar("source", "lane", 10, 60, 10), collapsed: true };
+    const target = bar("target", "other", 100, 150, 100);
+    const [path] = buildProductTimelineDependencyPaths([link], [collapsedSource, target], 200, 200);
+    expect(path).toMatchObject({ sourceTaskId: "source", targetTaskId: "target" });
+    expect(path.points[0]).toEqual({ x: 60, y: 21 });
   });
 });
 

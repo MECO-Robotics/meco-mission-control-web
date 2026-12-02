@@ -7,6 +7,7 @@ const productionIntegrationPath = "contracts/production-integration.json";
 
 export const trustedCiWorkflowSha256 = "2660805581abe2cffbb85d3db98a99fa192b20d23624ffa186da04d9c943c894";
 const trustedCiWorkflowSha256s = new Set([trustedCiWorkflowSha256,
+  "4eb23158513b48c7583ebbed30aa2856eb321dfb7f01786bbd8e6ef0fbf53712",
   "1c2097ca36254e4330f095e311879e44e1bfa76d17b524edab03a48a66e95024",
   "b976f372bb4b5cfc0e8165c1ed99c6de2c85ecfdea497bfbf0e8c48d714f7af7",
   "5686aa7904ff3e24ff56cb1941572511d19dca8e4286c0a14502b7f0ec762fd5",
@@ -207,28 +208,37 @@ export async function assertExternalRevisionInBranch(repository, release, token)
   }
 }
 
-async function validateExternalRepository(repository, release, token) {
+export async function validateExternalRepository(repository, release, token) {
   await assertExternalRevisionInBranch(repository, release, token);
+  const query = new URLSearchParams({ branch: release.branch, event: "push", head_sha: release.revision, per_page: "1" });
   const runs = await fetchJson(
-    `https://api.github.com/repos/${repository}/actions/runs?head_sha=${release.revision}&per_page=100`,
+    `https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs?${query}`,
     token,
   );
-  const run = (runs.workflow_runs ?? []).find((candidate) => (
-    candidate.path === ".github/workflows/ci.yml"
-      && (candidate.event === "pull_request" || (
-        candidate.event === "push" && candidate.head_branch === release.branch
-      ))
-      && candidate.head_sha === release.revision
-      && candidate.conclusion === "success"
-  ));
-  if (!run) {
-    throw new Error(`No successful trusted CI run for ${repository}@${release.revision}.`);
+  const run = runs.workflow_runs?.[0];
+  if (run?.head_sha !== release.revision || run.head_branch !== release.branch ||
+      run.event !== "push" || run.status !== "completed" || run.conclusion !== "success") {
+    throw new Error(`Latest branch CI did not succeed for ${repository}@${release.revision}.`);
   }
-  const jobs = await fetchJson(
-    `https://api.github.com/repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`,
-    token,
-  );
-  assertRequiredCheckRuns(jobs.jobs ?? [], ["ci-validate", "snapshot-validate"]);
+  const required = ["ci-validate", "snapshot-validate"];
+  const missing = new Set(required);
+  const latestJobs = [];
+  // Partial reruns execute failed jobs and their dependents. Earlier successful jobs still count.
+  for (let attempt = run.run_attempt; attempt > 0 && missing.size; attempt--) {
+    const jobs = [];
+    for (let page = 1; ; page++) {
+      const batch = await fetchJson(
+        `https://api.github.com/repos/${repository}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100&page=${page}`,
+        token,
+      );
+      jobs.push(...batch.jobs);
+      if (batch.jobs.length < 100) break;
+    }
+    const executed = jobs.filter(job => missing.has(job.name));
+    latestJobs.push(...executed);
+    for (const job of executed) missing.delete(job.name);
+  }
+  assertRequiredCheckRuns(latestJobs, required);
   console.log(`Trusted cross-repository CI passed for ${repository}@${release.revision}.`);
 }
 

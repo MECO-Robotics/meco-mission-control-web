@@ -30,7 +30,7 @@ describe("AppSidebar notifications", () => {
       },
     );
 
-    const source = readFileSync("src/components/layout/AppSidebarProjectFooter.tsx", "utf8");
+    const source = readFileSync("src/components/layout/AppSidebarFooter.tsx", "utf8");
     const notificationSource = readFileSync(
       "src/components/layout/sidebar/AppSidebarNotificationButton.tsx",
       "utf8",
@@ -68,7 +68,7 @@ describe("AppSidebar notifications", () => {
   });
 
   it("does not ship a sidebar-owned notification tray", () => {
-    const source = readFileSync("src/components/layout/AppSidebarProjectFooter.tsx", "utf8");
+    const source = readFileSync("src/components/layout/AppSidebarFooter.tsx", "utf8");
     const notificationSource = readFileSync(
       "src/components/layout/sidebar/AppSidebarNotificationButton.tsx",
       "utf8",

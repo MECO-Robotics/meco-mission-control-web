@@ -34,6 +34,7 @@ export function useTimelineViewData({
   return {
     days,
     tasks: scopedTasks,
+    meetings: scopedMeetings,
     milestones: scopedMilestones,
     agendaEvents,
     timelinePeriodLabel: formatTimelinePeriodLabel(viewInterval, days),

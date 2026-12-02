@@ -20,3 +20,5 @@ export interface SubsystemCounts {
 }
 
 export type SubsystemCountsById = Record<string, SubsystemCounts>;
+
+export const WORKFLOW_GRID_TEMPLATE = "minmax(220px, 2.2fr) 0.8fr 0.8fr 1.2fr";

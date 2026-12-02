@@ -211,14 +211,15 @@ it("deletes the active artifact and closes its editor", async () => {
   expect(read().mode).toBeNull();
 });
 
-it("saves the selected material create reorder point and converts edit records to draft payloads", async () => {
+it("keeps material stock read-only while saving reorder settings", async () => {
   const { read, record } = setup(cases.find((item) => item.name === "material")!);
   read().openCreate();
-  read().setDraft({ ...read().draft, name: "Aluminum", onHandQuantity: 9, reorderPoint: 99 });
+  read().setDraft({ ...read().draft, name: "Aluminum", reorderPoint: 99 });
   await read().submit();
   expect(inventory.createMaterialRecord).toHaveBeenCalledWith(expect.objectContaining({ name: "Aluminum", reorderPoint: 99 }), expect.any(Function));
   read().openEdit(record);
   expect(read().draft).not.toHaveProperty("id");
+  expect(read().draft).not.toHaveProperty("onHandQuantity");
 });
 
 it.each(["", "0", "123.45"])("stores purchase final cost %j as a commercial amount", async (finalCost) => {
@@ -270,4 +271,27 @@ it("routes purchase approval and order metadata through their domain commands", 
   expect(production.approvePurchaseItemRecord).toHaveBeenCalledWith("editor-record", "approved", dependencies.handleUnauthorized);
   expect(production.transitionPurchaseItemRecord).toHaveBeenCalledWith("editor-record", expect.objectContaining({ orderStatus: "ordered", purchaseOrderNumber: "PO-123" }), dependencies.handleUnauthorized);
   expect(read().mode).toBeNull();
+});
+
+it("retries uncertain stock writes with the submitted operation until acknowledged", async () => {
+  const { read, record } = setup(cases.find((item) => item.name === "material")!);
+  const submit = (quantity: number) => (read().raw as ReturnType<typeof useMaterialEditor>).handleMaterialTransaction({
+    movementType: "consumption", quantity, reason: "Fixture assembly",
+  });
+  const create = jest.mocked(inventory.createMaterialTransactionRecord);
+  create.mockRejectedValueOnce(new Error("Connection lost"));
+  create.mockResolvedValueOnce({ operationId: "unexpected" } as never);
+  create.mockImplementation(async (materialId, payload) => ({ materialId, operationId: payload.operationId }) as never);
+  read().openEdit(record);
+  expect(await submit(2)).toBe(false);
+  expect(await submit(1)).toBe(false);
+  read().close();
+  read().openEdit(record);
+  expect(await submit(2)).toBe(true);
+  expect(await submit(1)).toBe(true);
+  expect(await submit(2)).toBe(true);
+  const ids = create.mock.calls.map(([, payload]) => payload.operationId);
+  expect(ids[0]).toBe(ids[2]);
+  expect(ids[1]).toBe(ids[3]);
+  expect(new Set(ids).size).toBe(3);
 });

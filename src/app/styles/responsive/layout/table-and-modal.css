@@ -43,15 +43,6 @@
     gap: 0.7rem;
   }
 
-  .table-pagination {
-    justify-content: flex-start;
-  }
-
-  .table-pagination-controls {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
   .modal-form {
     grid-template-columns: 1fr;
   }

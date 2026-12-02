@@ -38,6 +38,7 @@ export const bootstrap: BootstrapPayload = {
   subsystems: [],
   mechanisms: [],
   materials: [],
+  materialTransactions: [],
   artifacts: [],
   partDefinitions: [],
   partInstances: [{
@@ -66,6 +67,7 @@ export const bootstrap: BootstrapPayload = {
     { id: "task-dependency-milestone", taskId: "task-b", kind: "milestone", refId: "milestone-1", requiredState: "ready", dependencyType: "soft", createdAt: "2026-04-20T00:00:00.000Z" },
   ],
   reports: [],
+  designIterations: [],
   qaFindings: [],
   testResults: [],
   testFindings: [],

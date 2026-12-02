@@ -1,9 +1,33 @@
 /// <reference types="jest" />
 
-import { createBootstrap, createPartDefinition } from "@/lib/appUtilsTestFixtures";
+import { createBootstrap, createPartDefinition, createPartInstance, createSubsystem } from "@/lib/appUtilsTestFixtures";
 import { buildRobotConfigurationViewModel } from "../robotMapViewModel";
 
 describe("buildRobotConfigurationViewModel drilldowns", () => {
+  it("groups linked part instances by exact part definition", () => {
+    const bootstrap = createBootstrap({
+      subsystems: [createSubsystem({ id: "subsystem-drive", name: "Drive" })],
+      mechanisms: [],
+      partDefinitions: [createPartDefinition({ id: "rivet-definition", name: "3/16 Blind Rivet" })],
+      partInstances: Array.from({ length: 12 }, (_item, index) => createPartInstance({
+        id: `rivet-${index + 1}`,
+        intendedSubsystemId: "subsystem-drive",
+        intendedMechanismId: null,
+        partDefinitionId: "rivet-definition",
+        location: { kind: "installed", subsystemId: "subsystem-drive", mechanismId: null },
+      })),
+    });
+
+    const subsystem = buildRobotConfigurationViewModel(bootstrap).subsystems[0];
+
+    expect(subsystem.linkedParts).toEqual([{
+      id: "part-definition:rivet-definition",
+      label: "3/16 Blind Rivet",
+      meta: "12 instances",
+    }]);
+    expect(subsystem.partCount).toBe(12);
+  });
+
   it("derives subsystem drilldown links from direct and child records", () => {
     const bootstrap = createBootstrap({
       partDefinitions: [

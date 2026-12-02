@@ -10,6 +10,8 @@ import type { WorkspaceContentPanelsViewProps } from "../workspaceContentPanelsV
 
 export function WorkspaceCadSection(props: WorkspaceContentPanelsViewProps) {
   const localMode = useSyncExternalStore(subscribeLocalWorkspace, getLocalWorkspaceMode, () => null);
+  const scopeKey = JSON.stringify([localMode, props.selectedSeasonId, props.selectedProject?.id]);
+  const loadSeedMainAssembly = props.selectedProject?.id === "project-robot-2026" && (!props.selectedSeasonId || props.selectedSeasonId === "season-2026-meco");
   return (
     <WorkspaceSectionPanel
       disableAnimations={props.disablePanelAnimations}
@@ -31,8 +33,9 @@ export function WorkspaceCadSection(props: WorkspaceContentPanelsViewProps) {
           </WorkspaceTopbarControls>
         </AppTopbarSlotPortal>
         {localMode ? (
-          <CadFileViewer importPlacement="topbar" key={props.selectedProject?.id ?? "none"} partDefinitions={Object.values(props.partDefinitionsById)} onSavePartImage={props.savePartImage} />
+          <CadFileViewer importPlacement="topbar" loadSeedMainAssembly={loadSeedMainAssembly} key={scopeKey} partDefinitions={Object.values(props.partDefinitionsById)} onSavePartImage={props.savePartImage} />
         ) : <CadIntegrationView
+          key={scopeKey}
           onSavePartImage={props.savePartImage}
           mechanisms={Object.values(props.mechanismsById)}
           partDefinitions={Object.values(props.partDefinitionsById)}

@@ -52,6 +52,11 @@ Prefer user-facing labels from `docs/CURRENT_WEB_SPEC.md` in copy and docs.
 Route keys and tab IDs are implementation details unless a code reference is
 needed.
 
+Pair each workspace route with its loading prototype in the route map. Keep
+prototype markup beside the view or subview it represents, and share table
+tracks and responsive layouts with the live component where possible. Use
+lightweight imports so the prototype can render while the view code loads.
+
 ## Workspace Topbar Contract
 
 The shared app topbar is the only page header. Every destination keeps one

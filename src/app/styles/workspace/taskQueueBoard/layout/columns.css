@@ -225,7 +225,7 @@
 
 .kanban-draggable-card:focus-within {
   outline: 2px solid var(--official-blue);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .task-queue-board-column-header[role="button"] {

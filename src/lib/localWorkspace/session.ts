@@ -1,12 +1,13 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { normalizeBootstrapPayload } from "@/lib/auth/bootstrap/payload";
+import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { localRosterInsights } from "./roster";
 import { applyLocalCommand, refreshLocalTaskState } from "./commands";
 
 const STORAGE_KEY = "meco.local-demo.v1";
-const SNAPSHOT_SCHEMA_VERSION = 3;
+const SNAPSHOT_SCHEMA_VERSION = 4;
 export type LocalWorkspaceMode = "demo" | "tutorial" | null;
-type Workspace = { mode: Exclude<LocalWorkspaceMode, null>; snapshot: BootstrapPayload | null; ready: Promise<void> | null };
+type Workspace = { mode: Exclude<LocalWorkspaceMode, null>; snapshot: BootstrapPayload | null; readError?: Error; ready: Promise<void> | null };
 let active: Workspace | null = null;
 let beforeTutorial: Workspace | null = null;
 let seed: BootstrapPayload | null = null;
@@ -39,7 +40,12 @@ async function initialize(workspace: Workspace, loadSeed: () => Promise<Bootstra
   if (!workspace.ready) {
     workspace.ready = (async () => {
       if (workspace.mode === "demo") {
-        const saved = window.sessionStorage.getItem(STORAGE_KEY);
+        let saved: string | null = null;
+        try {
+          saved = window.sessionStorage.getItem(STORAGE_KEY);
+        } catch {
+          workspace.readError = new Error("The browser denied access to saved demo data. Edits cannot be saved in this session.");
+        }
         if (saved) {
           let parsed: unknown;
           try {
@@ -53,10 +59,12 @@ async function initialize(workspace: Workspace, loadSeed: () => Promise<Bootstra
           let restored: { baseline: BootstrapPayload; snapshot: BootstrapPayload } | null = null;
           if (compatible) {
             try {
-              restored = {
+              const normalized = {
                 baseline: normalizeBootstrapPayload(candidate!.baseline!),
                 snapshot: normalizeBootstrapPayload(candidate!.snapshot!),
               };
+              const keys = Object.keys(EMPTY_BOOTSTRAP) as (keyof BootstrapPayload)[];
+              if (keys.every(key => Array.isArray(normalized.baseline[key]) && Array.isArray(normalized.snapshot[key]))) restored = normalized;
             } catch {
               // A matching version can still contain a partial or corrupt bootstrap.
             }
@@ -92,7 +100,7 @@ async function initialize(workspace: Workspace, loadSeed: () => Promise<Bootstra
       const snapshot = structuredClone(baseline);
       seed = baseline;
       workspace.snapshot = snapshot;
-      if (workspace.mode === "demo") {
+      if (workspace.mode === "demo" && !workspace.readError) {
         try {
           window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SNAPSHOT_SCHEMA_VERSION, baseline, snapshot }));
         } catch (error) {
@@ -171,6 +179,7 @@ export async function requestLocalWorkspace<T>(
   const result = applyLocalCommand(draft, path, options, actorMemberId);
   if ((options.method ?? "GET").toUpperCase() !== "GET") {
     if (workspace.mode === "demo") {
+      if (workspace.readError) throw workspace.readError;
       // Save before publishing. Quota/privacy errors leave the previous state intact.
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SNAPSHOT_SCHEMA_VERSION, baseline: seed, snapshot: draft }));
     }

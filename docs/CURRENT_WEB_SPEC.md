@@ -15,11 +15,11 @@ The app uses the original sidebar implementation: Home shortcut, expandable Work
 | Area | Views | Consolidation |
 | --- | --- | --- |
 | Home | Action Required, next four milestone timeline, task status distribution | Uses selected project scope; one attention row per source record; Risks provides build review and linked work |
-| Work | Tasks, Schedule, Risks, Activity | Schedule combines a product timeline with compact Agenda; both share search, filters and dates, with Agenda available in a modal on phones; Activity filters work logs, changes, QA and milestone results |
+| Work | Kanban, Schedule, Risks, Work logs | Schedule combines a product timeline with compact Agenda; both share search, filters and dates, with Agenda available in a modal on phones; Work logs has its own filters. Audit log opens from sidebar settings, and Results contains QA and milestone reports |
 | Resources | Materials/Documents, Parts, Purchases, Manufacturing, Structure | Manufacturing uses a process filter; installed parts live under their definition; CAD import opens from Structure |
 | Team | People, Teams | People combines directory, presence, availability and individual workload; Teams manages ResponsibleGroups, adds or reuses matching WorkType disciplines, and derives team workload/capacity |
 
-Tasks opens first in Work. Robot-only Parts and Manufacturing require a robot project. Structure requires a selected project and uses the robot map or the non-robot workflow view. All-project Resources exposes Materials and Purchases. Non-robot projects use Documents and Purchases. Home remains available without a season; other collections require season data. Help and account controls remain utilities.
+Use the sidebar scope selector to switch seasons and projects. Kanban is the task queue in Work. Robot-only Parts and Manufacturing require a robot project. Structure uses the robot map in a selected robot project or all-project scope, where it shows only robot projects from the active season; non-robot projects use the workflow view. All-project Resources exposes Materials and Purchases. Non-robot projects use Documents and Purchases. Home remains available without a season; other collections require season data. Help and account controls remain utilities.
 
 Task details use a drawer on desktop and fill the narrow viewport. Logging work and submitting QA open from the task; milestone results open from the milestone. The originating detail returns after save or cancel, and editors protect unsaved changes. Collection filters survive destination changes within the current season/project; changing scope resets these local filters. URLs retain canonical destination, presentation and scope. Task details support Back, Forward and refresh; browser Back restores page scroll.
 
@@ -93,7 +93,7 @@ Milestones occupy a compact lane above work, opening the same milestone detail/e
 
 Teams store an explicit icon and six-character hex color, editable in the existing team editor with a live preview. The Teams list and Gantt task metadata use the same stored identity, including archived teams. Names and task disciplines do not select a team's icon. Missing teams retain a neutral fallback and an unavailable-team label; unassigned work has no team icon.
 
-Team identity requires local demo snapshot schema 3. Opening a demo saved with an older schema automatically archives its session-storage snapshot under `meco.local-demo.v1.incompatible.<version>` and starts from current examples. Old demo edits are discarded from the active demo; no import or backfill is provided. The existing Reset demo action also reloads the current examples. Authenticated workspace records are unaffected by this browser-only reset.
+Local demo snapshots use schema 4. The demo archives incompatible or incomplete snapshots under `meco.local-demo.v1.incompatible.<version>` and starts from the current examples. If quota prevents archival, it discards the incompatible snapshot. Reset demo reloads the current examples. When the browser denies access to saved data, the demo opens read-only.
 
 Follow [CONTRIBUTING.md](../CONTRIBUTING.md) for contributor and ownership criteria.
 

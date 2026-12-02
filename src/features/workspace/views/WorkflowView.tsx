@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from "react";
+import { WORKFLOW_GRID_TEMPLATE } from "./subsystems/subsystemsViewTypes";
+import { useMemo, useState } from "react";
 
 import type { ArtifactRecord } from "@/types/recordsInventory";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -153,7 +154,7 @@ export function WorkflowView({
           <div
             className="ops-table ops-table-header subsystem-manager-table-header"
             style={{
-              gridTemplateColumns: "minmax(220px, 2.2fr) 0.8fr 0.8fr 1.2fr",
+              gridTemplateColumns: WORKFLOW_GRID_TEMPLATE,
               borderBottom: "1px solid var(--border-base)",
               color: "var(--text-copy)",
             }}
@@ -187,7 +188,7 @@ export function WorkflowView({
                   role="button"
                   tabIndex={0}
                   style={{
-                    gridTemplateColumns: "minmax(220px, 2.2fr) 0.8fr 0.8fr 1.2fr",
+                    gridTemplateColumns: WORKFLOW_GRID_TEMPLATE,
                     paddingBlock: "12px",
                     borderBottom: "1px solid var(--border-base)",
                     color: "var(--text-copy)",

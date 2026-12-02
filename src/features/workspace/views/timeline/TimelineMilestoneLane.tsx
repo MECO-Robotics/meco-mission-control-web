@@ -1,32 +1,62 @@
-import type { MilestoneRecord } from "@/types/recordsExecution";
+import type { MeetingRecord, MilestoneRecord } from "@/types/recordsExecution";
+import { CalendarClock, CalendarDays, ClipboardCheck, Dumbbell, Presentation, Trophy } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { getMilestoneTypeStyle } from "@/features/workspace/shared/events/eventStyles";
 import "./TimelineMilestoneLane.css";
 
+const milestoneTypeIcons: Record<MilestoneRecord["type"], LucideIcon> = {
+  practice: Dumbbell,
+  competition: Trophy,
+  deadline: CalendarClock,
+  "internal-review": ClipboardCheck,
+  demo: Presentation,
+};
+
 export interface TimelineMilestoneLaneProps {
   days: string[];
+  meetings: MeetingRecord[];
   milestones: MilestoneRecord[];
+  onSelectMeetingDate: (day: string) => void;
   onOpenMilestone: (id: string) => void;
 }
 
-export function TimelineMilestoneLane({ days, milestones, onOpenMilestone }: TimelineMilestoneLaneProps) {
+const meetingTypeLabels: Record<MeetingRecord["meetingType"], string> = {
+  general: "General meeting",
+  build: "Build meeting",
+  review: "Review meeting",
+  outreach: "Outreach meeting",
+  competition: "Competition meeting",
+  other: "Meeting",
+};
+
+export function TimelineMilestoneLane({ days, meetings, milestones, onSelectMeetingDate, onOpenMilestone }: TimelineMilestoneLaneProps) {
   if (days.length === 0) return null;
   const firstDay = days[0];
   const lastDay = days[days.length - 1];
-  const visibleMilestones = milestones.filter((milestone) =>
-    milestone.startAt.slice(0, 10) <= lastDay && (milestone.endAt ?? milestone.startAt).slice(0, 10) >= firstDay,
-  ).sort((left, right) => left.startAt.localeCompare(right.startAt) || left.id.localeCompare(right.id));
-  if (visibleMilestones.length === 0) return null;
+  const visibleMilestones = milestones.filter((milestone) => {
+    const startAt = milestone.startAt ?? milestone.date;
+    return Boolean(startAt && startAt.slice(0, 10) <= lastDay && (milestone.endAt ?? startAt).slice(0, 10) >= firstDay);
+  }).sort((left, right) => (left.startAt ?? left.date ?? "").localeCompare(right.startAt ?? right.date ?? "") || left.id.localeCompare(right.id));
+  const visibleMeetings = meetings.filter((meeting) => {
+    if (!meeting.startAt) return false;
+    const day = meeting.startAt.slice(0, 10);
+    return day >= firstDay && day <= lastDay;
+  }).sort((left, right) => (left.startAt ?? "").localeCompare(right.startAt ?? "") || left.id.localeCompare(right.id));
+  if (visibleMilestones.length === 0 && visibleMeetings.length === 0) return null;
 
   return (
-    <div aria-label="Milestones" className="schedule-milestone-lane" role="region">
-      <div className="schedule-milestone-label">Milestones</div>
+    <div aria-label="Events" className="schedule-milestone-lane" role="region">
+      <div className="schedule-milestone-label"><span>Events</span></div>
       <div className="schedule-milestone-track" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {visibleMilestones.map((milestone) => {
-          const startDay = milestone.startAt.slice(0, 10);
-          const endDay = (milestone.endAt ?? milestone.startAt).slice(0, 10);
+          const startAt = milestone.startAt ?? milestone.date;
+          if (!startAt) return null;
+          const startDay = startAt.slice(0, 10);
+          const endDay = (milestone.endAt ?? startAt).slice(0, 10);
           const startIndex = days.findIndex((day) => day >= startDay);
           const endIndex = days.findLastIndex((day) => day <= endDay);
           const typeStyle = getMilestoneTypeStyle(milestone.type);
+          const MilestoneIcon = milestoneTypeIcons[milestone.type];
           const dates = startDay === endDay ? startDay : `${startDay} – ${endDay}`;
           const tone = milestone.type === "deadline" ? "danger" : milestone.type === "internal-review" ? "success" : "info";
           return (
@@ -40,7 +70,31 @@ export function TimelineMilestoneLane({ days, milestones, onOpenMilestone }: Tim
               title={`${milestone.title} · ${typeStyle.label} · ${dates}`}
               type="button"
             >
-              <span>{milestone.title}</span>
+              <MilestoneIcon className="schedule-milestone-icon" size={13} aria-hidden="true" />
+              <span className="schedule-milestone-title">{milestone.title}</span>
+            </button>
+          );
+        })}
+        {visibleMeetings.map((meeting) => {
+          const startAt = meeting.startAt;
+          if (!startAt) return null;
+          const day = startAt.slice(0, 10);
+          const dayIndex = days.indexOf(day);
+          const time = startAt.includes("T") ? ` · ${startAt.slice(11, 16)}` : "";
+          const details = `${meeting.title} · ${meetingTypeLabels[meeting.meetingType]} · ${day}${time}`;
+          return (
+            <button
+              aria-label={details}
+              className="schedule-milestone-marker is-meeting"
+              data-tone="meeting"
+              key={`meeting-${meeting.id}`}
+              onClick={() => onSelectMeetingDate(day)}
+              style={{ gridColumn: `${dayIndex + 1}` }}
+              title={details}
+              type="button"
+            >
+              <CalendarDays className="schedule-milestone-icon" size={13} aria-hidden="true" />
+              <span className="schedule-milestone-title">{meeting.title}</span>
             </button>
           );
         })}

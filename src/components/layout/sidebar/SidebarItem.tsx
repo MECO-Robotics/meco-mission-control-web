@@ -1,7 +1,16 @@
 import { useState } from "react";
-import { icons } from "lucide-react";
+import {
+  Activity, Bot, Boxes, ChartGantt, ClipboardCheck, FileText, LayoutDashboard,
+  ListTodo, Network, Package, ShieldAlert, ShoppingCart, Users, Wrench,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { NavigationSubItem } from "@/lib/workspaceNavigation";
+
+const sidebarIcons: Partial<Record<string, LucideIcon>> = {
+  Activity, Bot, Boxes, ChartGantt, ClipboardCheck, FileText, LayoutDashboard,
+  ListTodo, Network, Package, ShieldAlert, ShoppingCart, Users, Wrench,
+};
 
 export interface SidebarItemConfig extends NavigationSubItem {
   isEnabled: boolean;
@@ -13,21 +22,20 @@ interface SidebarItemProps {
   isActive: boolean;
   activeViewId: string;
   isCollapsed: boolean;
-  hasSubItems?: boolean;
   onSelect: (config: SidebarItemConfig) => void;
   onDisabledSelect: (config: SidebarItemConfig) => void;
 }
 
-export function SidebarItem({ config, isActive, activeViewId, isCollapsed, hasSubItems = false, onSelect, onDisabledSelect }: SidebarItemProps) {
+export function SidebarItem({ config, isActive, activeViewId, isCollapsed, onSelect, onDisabledSelect }: SidebarItemProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const Icon = icons[config.icon as keyof typeof icons];
+  const Icon = sidebarIcons[config.icon];
 
   return (
     <button
       className="sidebar-nav-item"
       aria-label={config.label}
       aria-current={isActive ? "page" : undefined}
-      title={isCollapsed && !hasSubItems ? config.label : undefined}
+      title={isCollapsed ? config.label : undefined}
       data-active={isActive ? "true" : "false"}
       data-enabled={config.isEnabled ? "true" : "false"}
       data-robot-disabled={config.isDisabled ? "true" : "false"}
@@ -43,7 +51,7 @@ export function SidebarItem({ config, isActive, activeViewId, isCollapsed, hasSu
     >
       <span aria-hidden="true" className="sidebar-nav-item-icon">{Icon ? <Icon size={14} /> : null}</span>
       {!isCollapsed ? <span className="sidebar-nav-item-label">{config.label}</span> : null}
-      {isCollapsed && !hasSubItems ? (
+      {isCollapsed ? (
         <span aria-hidden="true" className="sidebar-nav-item-rollout" data-visible={isHovered ? "true" : "false"}>
           {config.label}
         </span>

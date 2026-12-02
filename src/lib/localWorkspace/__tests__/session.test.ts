@@ -46,7 +46,7 @@ it("restores a current-schema saved demo without the optional actions collection
     ...seed,
     materials: seed.materials.map((material) => ({ ...material, name: "Kept from older saved demo" })),
   });
-  data.set("meco.local-demo.v1", JSON.stringify({ schemaVersion: 3, baseline, snapshot: savedSnapshot }));
+  data.set("meco.local-demo.v1", JSON.stringify({ schemaVersion: 4, baseline, snapshot: savedSnapshot }));
 
   const restored = await read();
   const scoped = scopeBootstrapBySelection(restored, null, null);
@@ -289,13 +289,13 @@ it("archives an incompatible snapshot intact and starts from the current canonic
   const warning = jest.spyOn(console, "warn").mockImplementation(() => {});
   await read();
   expect(data.get("meco.local-demo.v1.incompatible.0")).toBe(incompatible);
-  expect(JSON.parse(data.get("meco.local-demo.v1")!)).toMatchObject({ schemaVersion: 3 });
+  expect(JSON.parse(data.get("meco.local-demo.v1")!)).toMatchObject({ schemaVersion: 4 });
   expect((await read()).projects).toEqual(seed.projects);
   expect(warning).toHaveBeenCalledWith(expect.stringContaining("archived as meco.local-demo.v1.incompatible.0"));
   warning.mockRestore();
 });
 
-it.each([1, 2])("archives schema-%s demo snapshots before reading groups without required identity fields", async (schemaVersion) => {
+it.each([1, 2, 3])("archives schema-%s demo snapshots before reading groups without required identity fields", async (schemaVersion) => {
   const baseline = createBootstrap();
   baseline.responsibleGroups.push({
     id: "legacy-team", seasonId: baseline.seasons[0]?.id ?? "season", name: "Legacy Team", icon: "users", color: "#4F86C6",
@@ -313,7 +313,7 @@ it.each([1, 2])("archives schema-%s demo snapshots before reading groups without
   await read();
 
   expect(data.get(`meco.local-demo.v1.incompatible.${schemaVersion}`)).toBe(legacy);
-  expect(JSON.parse(data.get("meco.local-demo.v1")!).schemaVersion).toBe(3);
+  expect(JSON.parse(data.get("meco.local-demo.v1")!).schemaVersion).toBe(4);
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(warning).toHaveBeenCalledWith(expect.stringContaining(`incompatible.${schemaVersion}`));
   warning.mockRestore();
@@ -323,8 +323,8 @@ it("derives cached task hours from logs across reload and tutorial entry", async
   const snapshot = createBootstrap();
   snapshot.tasks[0].actualHours = 999;
   const taskId = snapshot.tasks[0].id;
-  const expected = snapshot.workLogs.filter((log) => log.taskId === taskId).reduce((sum, log) => sum + log.hours, 0);
-  data.set("meco.local-demo.v1", JSON.stringify({ schemaVersion: 3, baseline: snapshot, snapshot }));
+  const expected = snapshot.workLogs.filter((log) => log.taskId === taskId && log.recordType !== "reconstructed").reduce((sum, log) => sum + (log.hours ?? 0), 0);
+  data.set("meco.local-demo.v1", JSON.stringify({ schemaVersion: 4, baseline: snapshot, snapshot }));
   expect((await read()).tasks[0].actualHours).toBe(expected);
   leaveLocalWorkspace(); enterLocalDemo();
   expect((await read()).tasks[0].actualHours).toBe(expected);
@@ -393,4 +393,27 @@ it("keeps individual part locations, Task manufacturing details and dependency l
     requiredCondition: { kind: "physical-location", value: "repair" },
   });
   expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("opens read-only when the browser denies access to saved data", async () => {
+  const readStorage = jest.spyOn(storage, "getItem").mockImplementation(() => { throw new Error("Storage denied"); });
+  try {
+    expect((await read()).materials).toEqual(seed.materials);
+    await expect(write("Cannot persist")).rejects.toThrow("denied access");
+    expect((await read()).materials).toEqual(seed.materials);
+    expect(storage.setItem).not.toHaveBeenCalled();
+  } finally { readStorage.mockRestore(); }
+});
+
+it.each(["baseline", "snapshot"])("recovers a current-schema snapshot with an incomplete %s", async (key) => {
+  const partial = { schemaVersion: 4, baseline: seed, snapshot: seed, [key]: { tasks: [], members: [], artifacts: [] } };
+  data.set("meco.local-demo.v1", JSON.stringify(partial));
+  const warning = jest.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    expect((await read()).materials).toEqual(seed.materials);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await write("Recovered");
+    leaveLocalWorkspace(); enterLocalDemo();
+    expect((await read()).materials[0].name).toBe("Recovered");
+  } finally { warning.mockRestore(); }
 });
