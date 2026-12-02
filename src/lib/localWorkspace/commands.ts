@@ -68,11 +68,12 @@ function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<string, un
   const requestIds = new Set(targetRefs.filter((ref) => ref.kind === "qa-request").map((ref) => ref.id));
   const activeRequest = snapshot.qaRequests.find((request) => {
     if (request.status !== "requested" && request.status !== "in-review") return false;
-    if (request.projectId !== projectId || (requestIds.size && !requestIds.has(request.id))) return false;
+    if (requestIds.size && !requestIds.has(request.id)) return false;
+    if (request.projectId && request.projectId !== projectId) return false;
     const requestTask = request.targetRefs.find((ref) => ref.kind === "task");
-    if (requestTask || reportTask?.id) return requestTask?.id === reportTask?.id;
-    if (requestIds.size) return true;
-    return request.targetRefs.some((ref) => targetRefs.some((target) => target.kind === ref.kind && target.id === ref.id));
+    if (requestTask || reportTask?.id) return request.projectId === projectId && requestTask?.id === reportTask?.id;
+    return requestIds.has(request.id) && request.targetRefs.every((ref) =>
+      targetRefs.some((target) => target.kind === ref.kind && target.id === ref.id));
   });
   if (requestIds.size > 1 || (requestIds.size && !activeRequest)) {
     throw localCommandError("The selected QA request is no longer available for these targets.", 409);
@@ -103,10 +104,10 @@ function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<string, un
   };
   validateRosterReferences(snapshot, report as unknown as Row);
   snapshot.reports.push(report);
+  if (status === "reviewed" && activeRequest) {
+    snapshot.qaRequests = snapshot.qaRequests.filter((request) => request.id !== activeRequest.id);
+  }
   if (status === "reviewed" && reportTask) {
-    snapshot.qaRequests = activeRequest
-      ? snapshot.qaRequests.filter((request) => request.id !== activeRequest.id)
-      : snapshot.qaRequests;
     const canFinalize = result === "pass" && snapshot.workLogs.some((log) => log.taskId === reportTask.id && log.recordType !== "reconstructed") &&
       (!reportTask.requiresDocumentation || snapshot.artifacts.some((artifact) =>
         artifact.targetRefs.some((ref) => ref.kind === "task" && ref.id === reportTask.id))) &&
