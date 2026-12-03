@@ -1,5 +1,6 @@
 import { PitInterviews } from "./PitInterviews";
 import { AllianceSelection } from "./AllianceSelection";
+import { MatchBriefs } from "./MatchBriefs";
 import { ScoutCoverage } from "./ScoutCoverage";
 import { ObservationReview } from "./ObservationReview";
 import { useEffect, useRef, useState } from "react";
@@ -76,6 +77,7 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
       }} /></label>
     </fieldset>}
     {!local && data && <ScoutCoverage path={path} onUnauthorized={onUnauthorized} />}
+    {!local && data && <MatchBriefs path={path} />}
     {!local && data && <AllianceSelection path={path} records={data.records} />}
     {!local && data && <PitInterviews path={path} onUnauthorized={onUnauthorized} />}
     {data && data.records.length > 0 && <ObservationReview path={path} onUnauthorized={onUnauthorized} onChange={() => setRevision(value => value + 1)} />}

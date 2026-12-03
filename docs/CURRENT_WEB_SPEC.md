@@ -6,6 +6,10 @@ This document captures the current web-app product and implementation shape on t
 
 Competition match scouting includes a role-specific pick list. Leads record reasons for the team's placement and switch the target role after a partner joins. An invitation recorded once follows the team across roles. Corrections preserve the original entry and signer in decision history.
 
+## Match queue briefs
+
+Competition event scouting includes alliance match briefs. A drive coach records three plans and their named partner agreements, resolves overlapping start positions and downloads the signed queue card. Changes reopen the plan and require fresh agreement. Historic cards record the original lineup and are marked when superseded.
+
 ## Product Role
 
 `meco-mission-control-web` is the broad-screen Mission Control client. It should prioritize high-context planning, review, configuration, and coordination workflows that are too dense for the mobile app.
