@@ -10,6 +10,7 @@ import type { ArtifactSortField } from "./artifactInventoryModel";
 
 interface ArtifactFiltersToolbarProps {
   artifactNoun: string;
+  onOpenGrants?: () => void;
   onOpenOutreach?: () => void;
   search: string;
   setSearch: (value: string) => void;
@@ -26,6 +27,7 @@ interface ArtifactFiltersToolbarProps {
 
 export function ArtifactFiltersToolbar({
   artifactNoun,
+  onOpenGrants,
   onOpenOutreach,
   search,
   setSearch,
@@ -71,7 +73,10 @@ export function ArtifactFiltersToolbar({
           placeholder={`Search ${artifactNoun}...`}
           value={search}
         />
-        {onOpenOutreach && <button className="secondary-action" type="button" onClick={onOpenOutreach}>Outreach evidence</button>}
+        {onOpenGrants && <select aria-label="Project records" value="" onChange={e => e.target.value === "outreach" ? onOpenOutreach?.() : onOpenGrants()}>
+          <option value="" disabled>Project records</option>
+          {onOpenOutreach && <option value="outreach">Outreach evidence</option>}<option value="grants">Grant applications</option>
+        </select>}
       </div>
     </AppTopbarSlotPortal>
   );
