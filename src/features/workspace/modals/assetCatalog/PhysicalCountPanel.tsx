@@ -34,6 +34,7 @@ export function PhysicalCountPanel({ materialId, members, refreshStock, handleUn
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [needsStockRefresh, setNeedsStockRefresh] = useState(false);
   const [operationId, setOperationId] = useState(createClientOperationId);
   const path = "/materials/" + encodeURIComponent(materialId) + "/counts";
   const memberName = (id: string) => members.find(member => member.id === id)?.name ?? id;
@@ -70,8 +71,10 @@ export function PhysicalCountPanel({ materialId, members, refreshStock, handleUn
           void run(async () => {
             await write(path, { operationId, previousCountId: sheet.previousCountId, previousMovementId: sheet.previousMovementId,
               unit: sheet.material.unit, location: sheet.material.location, countedQuantity: Number(quantity), note: note.trim() });
-            await load();
-            setMessage("Count recorded for review.");
+            setSheet(null);
+            setQuantity(""); setNote(""); setOperationId(createClientOperationId());
+            try { await load(); setMessage("Count recorded for review."); }
+            catch { setMessage("Count recorded for review. Reopen the sheet to see the latest observations."); }
           });
         }}>
           <label className="field">Physical quantity ({sheet.material.unit})<input type="number" required min="0" max="1000000000" step="any" disabled={busy} value={quantity} onChange={event => setQuantity(event.target.value)} /></label>
@@ -89,15 +92,26 @@ export function PhysicalCountPanel({ materialId, members, refreshStock, handleUn
               : stale ? <p>Superseded · fresh count required</p>
               : sheet.canApprove ? <button type="button" disabled={busy} onClick={() => void run(async () => {
                 await write(path + "/" + encodeURIComponent(row.id) + "/approve", {});
-                await load();
-                const refreshed = await refreshStock();
-                setMessage(refreshed ? "Stock reconciled." : "Stock reconciled. Refresh the workspace to update its stock balance.");
+                setSheet(null);
+                const [sheetResult, stockResult] = await Promise.allSettled([load(), refreshStock()]);
+                const stockReady = stockResult.status === "fulfilled" && stockResult.value;
+                setNeedsStockRefresh(!stockReady);
+                const detail = [
+                  sheetResult.status === "rejected" ? "Reopen the count sheet for its latest history." : "",
+                  stockReady ? "" : "Refresh the workspace balance to see the new quantity.",
+                ].filter(Boolean).join(" ");
+                setMessage(detail ? "Stock reconciled. " + detail : "Stock reconciled.");
               })}>Reconcile stock to {obs.countedQuantity} {obs.unit}</button>
               : <p>Awaiting mentor or admin review</p>}
           </li>;
         })}</ul>}
       </>}
     </>}
+    {needsStockRefresh && <button type="button" disabled={busy} onClick={() => void run(async () => {
+      const refreshed = await refreshStock();
+      setNeedsStockRefresh(!refreshed);
+      setMessage(refreshed ? "Workspace stock refreshed." : "Could not refresh the workspace balance.");
+    })}>Refresh workspace balance</button>}
     {message && <p role="status">{message}</p>}
   </details>;
 }
