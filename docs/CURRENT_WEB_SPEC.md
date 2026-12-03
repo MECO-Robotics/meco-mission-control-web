@@ -119,6 +119,7 @@ The following recent PR themes are now part of the current spec:
 - WorkLogs Activity now shows platform audit actions, not only work-log records, and follows the
   platform retention/privacy policy for archive, delete, and admin-access behavior.
 - The standalone Part Mapping page was removed from general navigation pressure.
+- Expand a submitted robot competition or practice result to align film with a Driver Station log. The drive team can cite paired moments, sign a change and verify it using a later measured practice run.
 - Robot Configuration is map-first with draggable subsystem cards and subsystem detail editing.
 - Robot Configuration follow-up work hardened rollback behavior, reset-layout scope, storage-failure handling, and robot-only topbar gating.
 - Timeline subsystem rows require correct row-index propagation to keep merged-cell highlights aligned.
@@ -281,3 +282,7 @@ In competition-event scouting, Pit interviews records assigned visits, team-repo
 ## External drawing releases
 
 On a saved outsourced Manufacturing task, open External drawing releases to issue a drawing packet to a named supplier. Review the part, revision and quantity, record file checksums, then download the packet for the supplier. A team member records the supplier’s acknowledgement and the inspection of returned pieces. When issuing a new revision, explicitly retain any pieces the supplier should finish under the preceding revision. Downloading a superseded packet includes the replacement release ID and current outstanding balance.
+
+## Part revision dispositions
+
+Edit a saved Parts definition and open Revision change dispositions to review affected jobs and physical parts after changing its catalog revision. Each item retains the location, earlier evidence and decisions for that change. Leads can accept by exception, assign rework or replacement, or change an outstanding assignment. The assigned member signs completion. A different lead or mentor verifies the work or sends it back. Prior inspection evidence keeps its original revision.
