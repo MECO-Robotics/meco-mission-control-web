@@ -244,6 +244,10 @@ Robot view opens the team's shared physical battery fleet from the robot toolbar
 
 Competition milestone details open Match scouting. Signed-in scouts download a small self-contained worksheet prepared for the event and their roster identity. The worksheet works offline, stores saved rows in the browser and exports selected rows to a portable JSON file. A scout can correct or omit an entry before export. A signed-in event crew member may import the file on another device. Received observations retain the original scout and uploader and differentiate an observed zero from missed observation or a no-show.
 
+## Scout coverage and breaks
+
+The Match scouting dialog shows six driver stations by qualification match. Leads set a range for one scout, assign relief or release the remaining matches. Received station reports retain the original observer. A downloaded scouting worksheet suggests the station assigned when it was prepared and lets the scout correct a station after an offline handoff.
+
 ## Reviewing scouting observations
 
 In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
