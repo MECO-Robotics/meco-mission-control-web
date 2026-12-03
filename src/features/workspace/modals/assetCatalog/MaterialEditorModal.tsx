@@ -23,6 +23,8 @@ interface MaterialEditorModalProps {
   pendingMaterialTransaction: MaterialTransactionPayload | null;
   forgetMaterialTransaction: (id: string) => void;
   handleMaterialTransaction: (payload: Omit<MaterialTransactionPayload, "operationId">, retryId?: string) => Promise<boolean>;
+  inventoryAccountId: string | null;
+  refreshStock: () => Promise<boolean>;
   materialTransactions: MaterialTransactionRecord[];
 }
 
@@ -39,7 +41,7 @@ export function MaterialEditorModal({
   bootstrap,
   requestPhotoUpload,
   handleMaterialTransaction, pendingMaterialTransaction: pending, forgetMaterialTransaction,
-  materialTransactions,
+  materialTransactions, refreshStock, inventoryAccountId,
 }: MaterialEditorModalProps) {
   const activeInventoryItem = bootstrap.materials.find((material) => material.id === activeMaterialId);
   const isTool = activeInventoryItem?.category === "tool" || (materialModalMode === "create" && materialDraft.category === "tool");
@@ -267,7 +269,7 @@ export function MaterialEditorModal({
         </section>
       ) : null}
       {materialModalMode === "edit" && activeMaterialId && !isTool && !getLocalWorkspaceMode() &&
-        <EventSparePanel key={activeMaterialId} materialId={activeMaterialId} unit={materialDraft.unit} events={bootstrap.milestones} />}
+        <EventSparePanel key={activeMaterialId} materialId={activeMaterialId} unit={materialDraft.unit} events={bootstrap.milestones} refreshStock={refreshStock} accountId={inventoryAccountId} />}
     </EditorModalShell>
   );
 }
