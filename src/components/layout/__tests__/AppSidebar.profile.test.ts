@@ -4,7 +4,7 @@ import { renderSidebar, signedInUser } from "./AppSidebar.testUtils";
 
 describe("AppSidebar profile", () => {
   it("renders a single editable profile button", () => {
-    const markup = renderSidebar([], "tasks", { sessionUser: signedInUser });
+    const markup = renderSidebar("tasks", { sessionUser: signedInUser });
 
     expect(markup).toContain('class="sidebar-quick-action-profile"');
     expect(markup).not.toContain("sidebar-profile-toggle");
@@ -17,7 +17,7 @@ describe("AppSidebar profile", () => {
   });
 
   it("keeps the local development avatar visible", () => {
-    const markup = renderSidebar([], "tasks");
+    const markup = renderSidebar("tasks");
 
     expect(markup).toContain('aria-label="Edit profile"');
     expect(markup).toContain("app-topbar-local-avatar");

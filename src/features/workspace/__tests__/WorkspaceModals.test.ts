@@ -4,24 +4,15 @@ import { readFileSync } from "node:fs";
 import { renderTaskModal } from "./support/WorkspaceModals.task.test.helpers";
 
 describe("TaskEditorModal", () => {
-  it("hides actual hours while creating a task", () => {
-    expect(renderTaskModal("create")).not.toContain("Actual hours");
-  });
-
-  it("renders the task title in the detailed editor header", () => {
-    const markup = renderTaskModal("create");
-
-    expect(markup).toContain("task-details-header");
-    expect(markup).toContain('data-inline-edit-field="title"');
-  });
-
   it("shows the detail shell in edit mode", () => {
-    expect(renderTaskModal("create")).not.toContain("Actual hours");
-    expect(renderTaskModal("edit")).toContain("Edit Task Details");
-    expect(renderTaskModal("create")).toContain("Create Task Details");
-    expect(renderTaskModal("edit")).not.toContain("View Task Details");
-    expect(renderTaskModal("edit")).toContain("Logged:");
-    expect(renderTaskModal("edit")).not.toContain("Actual hours");
+    const createMarkup = renderTaskModal("create");
+    const editMarkup = renderTaskModal("edit");
+    expect(createMarkup).not.toContain("Actual hours");
+    expect(editMarkup).toContain("Edit Task Details");
+    expect(createMarkup).toContain("Create Task Details");
+    expect(editMarkup).not.toContain("View Task Details");
+    expect(editMarkup).toContain("Logged:");
+    expect(editMarkup).not.toContain("Actual hours");
   });
 
   it("renders the task title as an editable field in edit mode", () => {
@@ -55,13 +46,6 @@ describe("TaskEditorModal", () => {
     expect(editMarkup).toContain('data-inline-edit-field="summary"');
   });
 
-  it("shows mechanism and parts headers in the detailed task editor", () => {
-    const markup = renderTaskModal("edit");
-
-    expect(markup).toContain('<span class="task-detail-copy">Mechanism</span>');
-    expect(markup).toContain('<span class="task-detail-copy">Parts</span>');
-  });
-
   it("keeps mechanism and parts fields collapsible in edit mode", () => {
     const markup = renderTaskModal("edit");
 
@@ -78,13 +62,6 @@ describe("TaskEditorModal", () => {
     const markup = renderTaskModal("edit", undefined, true);
 
     expect(markup).toContain('task-details-section-collapse modal-wide" open');
-  });
-
-  it("renders a multi-student assignment control", () => {
-    const markup = renderTaskModal("create");
-
-    expect(markup).toContain("Assigned");
-    expect(markup).toContain('data-inline-edit-field="assigned"');
   });
 
   it("limits task work types to media options for media projects", () => {

@@ -10,12 +10,11 @@ jest.mock("@/lib/branding", () => ({
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import type { SessionUser } from "@/lib/auth/types";
 import type { ProjectRecord, SeasonRecord } from "@/types/recordsOrganization";
-import type { NavigationItem, ViewTab } from "@/lib/workspaceNavigation";
+import type { ViewTab } from "@/lib/workspaceNavigation";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 
 export function renderSidebar(
-  _items: NavigationItem[],
   activeTab: ViewTab = "worklogs",
   options?: {
     canSignIn?: boolean;
@@ -23,6 +22,7 @@ export function renderSidebar(
     isCollapsed?: boolean;
     isNotificationQueueOpen?: boolean;
     notificationCount?: number;
+    onToggleNotificationQueue?: () => void;
     projects?: ProjectRecord[];
     selectedProjectId?: string | null;
     selectedSeasonId?: string | null;
@@ -50,7 +50,7 @@ export function renderSidebar(
       onOpenAuditLog: jest.fn(),
       onSelectTarget: jest.fn(),
       onOpenProfileEditor: jest.fn(),
-      onToggleNotificationQueue: jest.fn(),
+      onToggleNotificationQueue: options?.onToggleNotificationQueue ?? jest.fn(),
       projects: options?.projects ?? [],
       selectedProjectId: options?.selectedProjectId ?? null,
       selectedSeasonId: options?.selectedSeasonId ?? "season-1",
