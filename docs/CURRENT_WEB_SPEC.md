@@ -10,6 +10,10 @@ Competition match scouting includes a role-specific pick list. Leads record reas
 
 Competition event scouting includes alliance match briefs. A drive coach records three plans and their named partner agreements, resolves overlapping start positions and downloads the signed queue card. Changes reopen the plan and require fresh agreement. Historic cards record the original lineup and are marked when superseded.
 
+## Season scouting forms
+
+Leads can publish an event scouting form using previously published metrics from their team. An offline worksheet shows its issued revision, including numeric measurements or counts. Revision comparisons use matching definitions and units and display the underlying signed observations.
+
 ## Product Role
 
 `meco-mission-control-web` is the broad-screen Mission Control client. It should prioritize high-context planning, review, configuration, and coordination workflows that are too dense for the mobile app.

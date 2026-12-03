@@ -11,6 +11,7 @@
 <label>Team number<input id="team" type="number" required min="1" max="99999"></label>
 <label>Observation<select id="status" aria-label="Observation"><option value="observed">Observed</option><option value="missed">Missed observation</option><option value="no-show">Team did not appear</option></select></label>
 <label>Completed cycles (optional)<input id="cycles" type="number" min="0" max="999"></label>
+<fieldset id="metrics" hidden><legend id="revision"></legend></fieldset>
 <label>Scout notes<textarea id="note" maxlength="500"></textarea></label>
 <button type="submit">Save observation on this device</button><button type="button" id="cancel" hidden>Cancel edit</button>
 </form><p role="status" id="message"></p>
@@ -26,6 +27,17 @@ const prefix = "meco-scout-v1:" + sheet.token + ":";
 const unsaved = new Map();
 const excluded = new Set();
 let editing = null;
+const metricInputs = new Map();
+if (sheet.form) {
+  field("metrics").hidden = false; field("revision").textContent = sheet.form.title;
+  for (const metric of sheet.form.metrics) {
+    const label = document.createElement("label"), input = document.createElement("input"), help = document.createElement("small");
+    label.textContent = metric.label + " (" + metric.unit + ")";
+    input.type = "number"; input.min = metric.kind === "count" ? "0" : "-1000000000"; input.max = "1000000000"; input.step = metric.kind === "count" ? "1" : "any";
+    input.setAttribute("aria-label",metric.label);help.textContent = metric.definition;
+    label.append(input,help);field("metrics").append(label);metricInputs.set(metric.id,input);
+  }
+}
 function matchKey(label) { return label.toLowerCase().trim().replace(/\s+/g, " ").replace(/^(?:qualification|qual|qm|q)\s*0*(\d+)(?=$|[^a-z0-9])/, "q$1"); }
 field("context").textContent = sheet.eventTitle + " · Prepared for " + sheet.scoutName;
 field("match").onchange = () => {
@@ -53,12 +65,16 @@ function refresh() {
   for (const row of rows) {
     const li = document.createElement("li");
     li.textContent = row.match + " · Team " + row.team + (row.station ? " · " + row.station : "") + " · " + row.status + (row.cycles === null ? "" : " · Cycles " + row.cycles) + (row.note ? " · " + row.note : "");
+    for (const metric of sheet.form?.metrics ?? []) {
+      const value = row.metrics?.[metric.id]; if (value !== undefined) li.append(" · " + metric.label + " " + value + " " + metric.unit);
+    }
     const include = document.createElement("input"); include.type = "checkbox"; include.checked = !excluded.has(row.id);
     include.setAttribute("aria-label", "Include " + row.match + " team " + row.team);
     include.onchange = () => { if (include.checked) excluded.delete(row.id); else excluded.add(row.id); refresh(); };
     const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
     edit.onclick = () => { editing = row.id; field("match").value = row.match; field("team").value = row.team;
       field("station").value = row.station ?? ""; field("status").value = row.status; field("status").onchange(); field("cycles").value = row.cycles ?? "";
+      for (const [id,input] of metricInputs) input.value = row.metrics?.[id] ?? "";
       field("note").value = row.note; field("cancel").hidden = false; field("match").focus(); };
     const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
     remove.onclick = () => { if (!confirm("Remove this observation from this device?")) return;
@@ -71,22 +87,24 @@ function refresh() {
 field("status").onchange = () => {
   field("cycles").disabled = field("status").value !== "observed";
   if (field("cycles").disabled) field("cycles").value = "";
+  for (const input of metricInputs.values()) { input.disabled = field("cycles").disabled; if (input.disabled) input.value = ""; }
 };
-function reset() { editing = null; field("entry").reset(); field("cycles").disabled = false; field("cancel").hidden = true; }
+function reset() { editing = null; field("entry").reset(); field("status").onchange(); field("cancel").hidden = true; }
 field("cancel").onclick = reset;
 field("entry").onsubmit = event => {
   event.preventDefault();
   const match = field("match").value.trim(), team = Number(field("team").value);
   const status = field("status").value, note = field("note").value.trim();
   const cycles = field("cycles").value === "" ? null : Number(field("cycles").value);
+  const metrics = Object.fromEntries([...metricInputs].filter(([,input]) => !input.disabled && input.value !== "").map(([id,input]) => [id,Number(input.value)]));
   const rows = read();
-  if (!match || (status === "observed" && cycles === null && !note)) { field("message").textContent = "Enter a match label and record your observed cycles or notes."; return; }
+  if (!match || (status === "observed" && cycles === null && !note && !Object.keys(metrics).length)) { field("message").textContent = "Enter a match label and record a metric, cycle count or note."; return; }
   if (rows.some(row => row.id !== editing && row.team === team && matchKey(row.match) === matchKey(match))) { field("message").textContent = "This team and match already have an observation on this sheet."; return; }
   if (!editing && rows.length >= 200) { field("message").textContent = "This worksheet has reached 200 observations. Export it and prepare a new worksheet."; return; }
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const id = editing || Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
   const station = field("station").value;
-  const row = {id, match, team, status, cycles, note, ...(station ? {station} : {})};
+  const row = {id, match, team, status, cycles, note, ...(Object.keys(metrics).length ? {metrics} : {}), ...(station ? {station} : {})};
   unsaved.set(id, row);
   try { localStorage.setItem(prefix + id, JSON.stringify(row)); unsaved.delete(id); field("message").textContent = "Saved on this device."; }
   catch { field("message").textContent = "Export now to keep this observation. Device storage is unavailable."; }

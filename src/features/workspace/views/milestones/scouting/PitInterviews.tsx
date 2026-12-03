@@ -1,9 +1,10 @@
+import {formatReadings,type Reading} from "./scoutingMeasures";
 import { useRef, useState, type FormEvent } from "react";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
 import { requestApi } from "@/lib/auth/core/request";
 
 interface Person { id: string; name: string }
-interface Source { id: string; match: string; team: number; status: string; cycles: number | null; note: string; scoutName: string }
+interface Source { measures?:Reading[]; id: string; match: string; team: number; status: string; cycles: number | null; note: string; scoutName: string }
 type Kind = "schedule" | "report" | "unavailable" | "reassign" | "followup" | "resolve" | "finish";
 interface Entry {
   at: string; actorName: string; assignedName?: string; source?: Source;
@@ -15,7 +16,7 @@ const phases: Record<string, string> = { scheduled: "Visit scheduled", followup:
 const actions: Record<Kind, string> = { schedule: "Schedule pit visit", report: "Record team answer", unavailable: "Record team unavailable", reassign: "Reschedule visit", followup: "Compare and assign follow-up", resolve: "Compare and close", finish: "Close visit" };
 
 function sourceLabel(source: Source) {
-  return [source.match, source.scoutName, source.status, source.cycles === null ? "" : source.cycles + " cycles", source.note].filter(Boolean).join(" · ");
+  return [source.match, source.scoutName, source.status, source.cycles === null ? "" : source.cycles + " cycles", source.note].filter(Boolean).join(" · ")+formatReadings(source.measures);
 }
 
 export function PitInterviews({ path, onUnauthorized }: { path: string; onUnauthorized: () => void }) {
