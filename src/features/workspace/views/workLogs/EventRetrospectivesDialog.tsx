@@ -19,7 +19,10 @@ interface Line {
   planned: number;
   packed: number;
 }
-type Event = EventRef & { revision: number; lines: Line[] };
+type Event = EventRef & { startAt: string | null; revision: number; lines: Line[] };
+function hasStarted(event: Event) {
+  return event.startAt ? Date.parse(event.startAt) <= Date.now() : event.date <= new Date().toISOString().slice(0, 10);
+}
 type Kind = "open" | "implement" | "verify" | "revise" | "reschedule";
 interface Work {
   id: string;
@@ -126,7 +129,6 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
   const own = Boolean(
     sheet?.actorId && (sheet.lead || plan?.command.ownerId === sheet.actorId),
   );
-  const today = new Date().toISOString().slice(0, 10);
   function edit(next: Kind | null) {
     setMode(next);
     setSource("");
@@ -325,13 +327,13 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
               {!mode &&
                 sheet.actorId &&
                 last?.command.kind === "implement" &&
-                (target && target.date <= today ? (
+                (target && hasStarted(target) ? (
                   <button type="button" onClick={() => edit("verify")}>
                     Verify at target event
                   </button>
                 ) : (
                   <p>
-                    Verification opens on {target?.date ?? plan?.target?.date}.
+                    Verification opens {target?.startAt ? new Date(target.startAt).toLocaleString() : target?.date ?? plan?.target?.date}.
                   </p>
                 ))}
               {!mode && own && last?.command.kind !== "verify" && (
@@ -371,7 +373,7 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
                       >
                         <option value="">Choose event</option>
                         {sheet.events
-                          .filter((event) => event.date <= today)
+                          .filter(hasStarted)
                           .map((event) => (
                             <option key={event.id} value={event.id}>
                               {event.title} · {event.date}
