@@ -247,3 +247,5 @@ Competition milestone details open Match scouting. Signed-in scouts download a s
 ## Scout coverage and breaks
 
 The Match scouting dialog shows six driver stations by qualification match. Leads set a range for one scout, assign relief or release the remaining matches. Received station reports retain the original observer. A downloaded scouting worksheet suggests the station assigned when it was prepared and lets the scout correct a station after an offline handoff.
+
+In competition-event scouting, Pit interviews records assigned visits, team-reported answers and unavailable contacts. A strategy lead can compare an answer against a specific match observation, assign a follow-up and close the visit with a signed outcome.
