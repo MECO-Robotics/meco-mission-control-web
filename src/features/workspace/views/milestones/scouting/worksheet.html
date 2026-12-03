@@ -7,6 +7,7 @@
 </style></head><body><main><h1>Match scouting worksheet</h1><p id="context"></p>
 <form id="entry">
 <label>Match label<input id="match" required maxlength="50" placeholder="Qualification 12"></label>
+<label>Driver station (optional)<select id="station" aria-label="Driver station"><option value="">No station</option><option>Red 1</option><option>Red 2</option><option>Red 3</option><option>Blue 1</option><option>Blue 2</option><option>Blue 3</option></select></label>
 <label>Team number<input id="team" type="number" required min="1" max="99999"></label>
 <label>Observation<select id="status" aria-label="Observation"><option value="observed">Observed</option><option value="missed">Missed observation</option><option value="no-show">Team did not appear</option></select></label>
 <label>Completed cycles (optional)<input id="cycles" type="number" min="0" max="999"></label>
@@ -27,6 +28,11 @@ const excluded = new Set();
 let editing = null;
 function matchKey(label) { return label.toLowerCase().trim().replace(/\s+/g, " ").replace(/^(?:qualification|qual|qm|q)\s*0*(\d+)(?=$|[^a-z0-9])/, "q$1"); }
 field("context").textContent = sheet.eventTitle + " · Prepared for " + sheet.scoutName;
+field("match").onchange = () => {
+  const match = /^q(\d+)$/.exec(matchKey(field("match").value));
+  const assigned = match && sheet.assignments?.find(slot => slot.match === Number(match[1]));
+  field("station").value = assigned?.station ?? "";
+};
 function read() {
   const memory = new Map();
   try {
@@ -46,13 +52,13 @@ function refresh() {
   const rows = read();
   for (const row of rows) {
     const li = document.createElement("li");
-    li.textContent = row.match + " · Team " + row.team + " · " + row.status + (row.cycles === null ? "" : " · Cycles " + row.cycles) + (row.note ? " · " + row.note : "");
+    li.textContent = row.match + " · Team " + row.team + (row.station ? " · " + row.station : "") + " · " + row.status + (row.cycles === null ? "" : " · Cycles " + row.cycles) + (row.note ? " · " + row.note : "");
     const include = document.createElement("input"); include.type = "checkbox"; include.checked = !excluded.has(row.id);
     include.setAttribute("aria-label", "Include " + row.match + " team " + row.team);
     include.onchange = () => { if (include.checked) excluded.delete(row.id); else excluded.add(row.id); refresh(); };
     const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
     edit.onclick = () => { editing = row.id; field("match").value = row.match; field("team").value = row.team;
-      field("status").value = row.status; field("status").onchange(); field("cycles").value = row.cycles ?? "";
+      field("station").value = row.station ?? ""; field("status").value = row.status; field("status").onchange(); field("cycles").value = row.cycles ?? "";
       field("note").value = row.note; field("cancel").hidden = false; field("match").focus(); };
     const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
     remove.onclick = () => { if (!confirm("Remove this observation from this device?")) return;
@@ -79,7 +85,8 @@ field("entry").onsubmit = event => {
   if (!editing && rows.length >= 200) { field("message").textContent = "This worksheet has reached 200 observations. Export it and prepare a new worksheet."; return; }
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const id = editing || Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
-  const row = {id, match, team, status, cycles, note};
+  const station = field("station").value;
+  const row = {id, match, team, status, cycles, note, ...(station ? {station} : {})};
   unsaved.set(id, row);
   try { localStorage.setItem(prefix + id, JSON.stringify(row)); unsaved.delete(id); field("message").textContent = "Saved on this device."; }
   catch { field("message").textContent = "Export now to keep this observation. Device storage is unavailable."; }
