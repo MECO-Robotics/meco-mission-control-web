@@ -10,6 +10,7 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 interface RobotConfigurationToolbarProps {
   availableRobotProjects: BootstrapPayload["projects"];
   onSelectProject?: (projectId: string | null) => void;
+  onBatteryFleet?: () => void;
   onEditSelectedRobot?: () => void;
   onSearchChange: (value: string) => void;
   search: string;
@@ -23,6 +24,7 @@ interface RobotConfigurationToolbarProps {
 export function RobotConfigurationToolbar({
   availableRobotProjects,
   onSelectProject,
+  onBatteryFleet,
   onEditSelectedRobot,
   onSearchChange,
   search,
@@ -50,7 +52,7 @@ export function RobotConfigurationToolbar({
             />
           ) : null
         }
-        actionsEnd={selectedProjectId && onEditSelectedRobot ? (
+        actionsEnd={<>{onBatteryFleet && <button type="button" className="secondary-action" onClick={onBatteryFleet}>Battery fleet</button>}{selectedProjectId && onEditSelectedRobot ? (
           <button
             aria-label="Edit robot name"
             className="secondary-action icon-button"
@@ -60,7 +62,7 @@ export function RobotConfigurationToolbar({
           >
             <IconEdit />
           </button>
-        ) : null}
+        ) : null}</>}
         search={
           <TopbarResponsiveSearch
             actions={

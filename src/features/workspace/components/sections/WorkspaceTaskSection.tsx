@@ -80,6 +80,7 @@ export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
         swipeDirection={taskSwipeDirection}
       >
         <RobotMapView
+          onUnauthorized={props.handleUnauthorized}
           bootstrap={bootstrap}
           availableRobotProjects={props.availableRobotProjects}
           onCreateRobot={props.handleCreateRobot}
