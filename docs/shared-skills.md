@@ -107,9 +107,9 @@ $env:SKILLS_REF = "vX.Y.Z"
 bash scripts/check-skills-current.sh
 ```
 
-The check uses the configured `SKILLS_REPO` and `SKILLS_REF`, imports or compares the shared skills depending on the repo script, and exits nonzero when the import fails.
+The check clones the configured `SKILLS_REPO` at `SKILLS_REF` and replaces the ignored local `skills/` directory. An unavailable revision or missing `skills/` directory fails the check.
 
-CI runs the same import check on pull requests and pushes. Configure:
+CI runs the import when a pull request or branch push changes the Bash importer or its workflow. Run **Check shared skills** manually after changing the repository variables or to verify a newer upstream revision. Configure:
 
 - `SKILLS_REPO` as an optional repository variable when the default repo is not correct.
 - `SKILLS_REF` as a repository variable pinned to the approved release tag.

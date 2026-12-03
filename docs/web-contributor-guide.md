@@ -200,8 +200,8 @@ When changing styles:
 
 ## Validation
 
-The web repository has a budget of 30 automated scenarios. Jest allows 24
-application cases, the Node runner allows five workflow cases, and the deployment
+The web repository has a budget of 28 automated scenarios. Jest allows 24
+application cases, the Node runner allows three workflow cases, and the deployment
 workflow runs one publish-and-rollback scenario. Parameterized rows count
 individually. The application and workflow runners enforce their budgets on the
 existing run.
