@@ -351,6 +351,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
       />}
       {isEditPersonOpen && memberEditDraft && <RosterEditPersonModal
         key={selectedMemberId}
+        machines={bootstrap.materials.filter(item => item.category === "tool")}
         getEmailPlaceholder={getEmailPlaceholder}
         isDeletingMember={isDeletingMember}
         isElevatedRole={isElevatedRole}

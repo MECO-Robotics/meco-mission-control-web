@@ -174,3 +174,9 @@ the unreceived quantities on visible raw-material orders due by that day. A down
 orders and shortages for a second team member to act on. The planner identifies contributing orders and flags missing dates or quantities.
 Unknown stock or a missing requested reserve leaves the shortfall unknown.
 The scenario closes without changing stock, placing orders or reserving parts.
+
+## Machine demonstrations and operator pairing
+
+People records in a shared workspace retain machine-specific signed introduction, supervised use, independent use and revocation history. A signed-in, roster-linked mentor or admin records an observed demonstration for another member or records why a qualification was revoked. The machine's identity comes from the Tools catalog. Give each separately tracked machine its own tool record.
+
+In a saved in-house manufacturing task, Machine operator pairing uses the existing owner and assignees. A supervised operator needs a distinct, independently qualified task participant on the same machine. The signing mentor or admin chooses the supervisor. An independently qualified student assigned to the task can supervise a pairing when the reviewer authorizes it. The task mentor can also supervise when independently qualified. Pairings retain their sign-offs and flag a subsequent change in qualification or task participation when reopened or refreshed.
