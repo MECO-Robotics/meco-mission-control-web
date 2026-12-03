@@ -166,6 +166,10 @@ overdue counts plus the full date range. Clicking expands the lane. Status color
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
 
+## Fitted robot hardware
+
+The selected robot subsystem opens **Compare fitted hardware**. A season crew member captures the installed references or extends a past build with replacements, records the observed revisions and attaches scoped test results. Selecting practice and competition captures identifies differing fit, unknown revisions and evidence to review while preserving earlier builds.
+
 ## Practice configuration comparisons
 
 A practice milestone report can compare two named robot configurations on one
@@ -200,6 +204,10 @@ has been returned. Partial returns restore only the quantity received. Consumabl
 donations appear in history without a return obligation. Both issue and return
 confirm a browser operation ID so retrying an interrupted request cannot move
 stock twice.
+
+## Event pit assistance
+
+Robot competition details contain a collapsed request log. The crew records a requesting team, need, meeting point and time constraint, then compares competing offers. One offer is accepted at a time. Replacing it calls out both teams. Withdrawals reopen a request for the remaining volunteers. Confirming handoff or cancellation closes the record and retains its signed history.
 
 ## Event packing
 
@@ -265,3 +273,7 @@ The Match scouting dialog shows six driver stations by qualification match. Lead
 In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
 
 In competition-event scouting, Pit interviews records assigned visits, team-reported answers and unavailable contacts. A strategy lead can compare an answer against a specific match observation, assign a follow-up and close the visit with a signed outcome.
+
+## External drawing releases
+
+On a saved outsourced Manufacturing task, open External drawing releases to issue a drawing packet to a named supplier. Review the part, revision and quantity, record file checksums, then download the packet for the supplier. A team member records the supplier’s acknowledgement and the inspection of returned pieces. When issuing a new revision, explicitly retain any pieces the supplier should finish under the preceding revision. Downloading a superseded packet includes the replacement release ID and current outstanding balance.
