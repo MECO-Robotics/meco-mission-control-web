@@ -1,3 +1,4 @@
+import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSessionExpiry";
 import { InteractiveTutorialOverlay } from "@/app/interactiveTutorial/InteractiveTutorialOverlay";
 import type { AppWorkspaceController } from "@/app/hooks/useAppWorkspaceController";
 import { mergeWorkspaceShellController } from "./workspaceShellController";
@@ -37,6 +38,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
   const canReviewQa = Boolean(c.sessionUser && !c.isPublicDemoSession && c.signedInMember && ["mentor", "admin"].includes(c.signedInMember.role));
   const canCreateQaReport = Boolean(c.sessionUser && !c.isPublicDemoSession && c.signedInMember && ["lead", "mentor", "admin"].includes(c.signedInMember.role));
   return (
+    <WorkspaceSessionExpiry.Provider value={c.handleUnauthorized}>
     <main
       className={`page-shell ${c.isDarkMode ? "dark-mode" : ""} ${c.isSidebarCollapsed ? "is-sidebar-collapsed" : ""} ${c.isSidebarOverlay ? "is-sidebar-overlay" : ""}`}
       data-task-view={c.taskView}
@@ -178,5 +180,6 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
     </>
       </TopbarSearchOverrideProvider>
     </main>
+    </WorkspaceSessionExpiry.Provider>
   );
 }

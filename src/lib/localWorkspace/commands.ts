@@ -1,3 +1,4 @@
+import { localPitLoans } from "./pitLoans";
 import type { PracticeComparison } from "@/types/recordsReporting";
 import { comparisonProblem } from "@/lib/practiceComparison";
 import { isPackingMilestone, preservesPackedItems, packingProblem, type PackingLine, type PackingManifest } from "../packingManifest";
@@ -71,6 +72,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   if (!body || Array.isArray(body) || typeof body !== "object") throw new Error("Expected a JSON command object.");
 
   const parts = pathname.split("/");
+  if (parts[0] === "pit-loans") return localPitLoans(snapshot, parts, method, body, actorMemberId);
   const resource = parts[0] === "manufacturing" && parts[1] === "processes" ? "manufacturing/processes" : parts[0];
   const encodedId = resource === "manufacturing/processes" ? parts[2] : parts[1];
   const extra = resource === "manufacturing/processes" ? parts[3] : parts[2];

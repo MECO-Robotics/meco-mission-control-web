@@ -58,6 +58,9 @@ export function WorkspaceInventorySection(props: WorkspaceContentPanelsViewProps
         <MaterialsView
           bootstrap={bootstrap}
           inventoryKind="tools"
+          loanScope={receiptOperationScope}
+          handleUnauthorized={handleUnauthorized}
+          loadWorkspace={loadWorkspace}
           openCreateMaterialModal={openCreateMaterialModal}
           openEditMaterialModal={openEditMaterialModal}
         />

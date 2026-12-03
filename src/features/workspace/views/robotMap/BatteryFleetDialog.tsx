@@ -89,7 +89,8 @@ export function BatteryFleetDialog({ projectId, onClose, onUnauthorized }: { pro
     finally { saving.current = false; }
   }
   return <ModalDialog label="Battery fleet" onClose={close}>
-    <div className="modal-header"><h2>Battery fleet</h2><button type="button" className="ghost-button" onClick={close}>Close</button></div>
+    <section className="modal-card modal-panel-surface">
+    <div className="panel-header compact-header"><h2>Battery fleet</h2><button type="button" className="ghost-button" onClick={close}>Close</button></div>
     {local && <p>Sign in to your team workspace to track its physical battery packs.</p>}
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Updating fleet…</p>}
@@ -115,5 +116,6 @@ export function BatteryFleetDialog({ projectId, onClose, onUnauthorized }: { pro
         <button type="button" className="ghost-button" onClick={() => edit()}>Cancel</button>
       </form>}
     </fieldset>}
+    </section>
   </ModalDialog>;
 }
