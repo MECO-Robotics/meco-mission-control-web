@@ -231,3 +231,7 @@ requires a signed-in crew member linked to the season roster.
 ## Battery fleet
 
 Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
+
+## Machine and mentor appointments
+
+Under a saved in-house task’s Machine operator pairing, open Machine and mentor appointments. A current pairing with an independently qualified roster mentor enables booking. Times appear in the browser’s local time zone. Booked slots show the machine, operator, mentor and originating task, including other tasks using the same people or machine. A participant or mentor may withdraw an active slot with a reason. The original appointment remains in its task history.
