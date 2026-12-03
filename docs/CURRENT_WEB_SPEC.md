@@ -2,6 +2,10 @@
 
 This document captures the current web-app product and implementation shape on the `development` branch. It is intended to sit beside the older Word requirements documents and give future PRs a stable, repo-local reference for the app as it exists now.
 
+## Alliance selection
+
+Competition match scouting includes a role-specific pick list. Leads record reasons for the team's placement and switch the target role after a partner joins. An invitation recorded once follows the team across roles. Corrections preserve the original entry and signer in decision history.
+
 ## Product Role
 
 `meco-mission-control-web` is the broad-screen Mission Control client. It should prioritize high-context planning, review, configuration, and coordination workflows that are too dense for the mobile app.
@@ -116,11 +120,16 @@ The following recent PR themes are now part of the current spec:
   platform retention/privacy policy for archive, delete, and admin-access behavior.
 - The standalone Part Mapping page was removed from general navigation pressure.
 - People includes leadership handoffs for the receiving season. Outgoing and receiving crew can keep the procedure, live or linked work evidence, independent assessment and carried exception with the signed duty transfer.
+- Expand a submitted robot competition or practice result to align film with a Driver Station log. The drive team can cite paired moments, sign a change and verify it using a later measured practice run.
 - Robot Configuration is map-first with draggable subsystem cards and subsystem detail editing.
 - Robot Configuration follow-up work hardened rollback behavior, reset-layout scope, storage-failure handling, and robot-only topbar gating.
 - Timeline subsystem rows require correct row-index propagation to keep merged-cell highlights aligned.
 - Topbar portal/search behavior should avoid flicker and target churn.
 - Organization audit rules are part of the expected validation and maintainability flow.
+
+## Event retrospective actions
+
+The Work logs plus menu starts a corrective action. Its shared topbar also opens existing event retrospectives for review. Each corrective action preserves the source event and work log, change owner, target event, and verification criterion. The crew can sign implementation, link a named packing line and record what actually happened at the next event. Rescheduling or reassigning retains the original commitment and evidence.
 
 ## Validation Expectations
 
@@ -273,6 +282,12 @@ The Match scouting dialog shows six driver stations by qualification match. Lead
 
 In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
 
+In competition-event scouting, Pit interviews records assigned visits, team-reported answers and unavailable contacts. A strategy lead can compare an answer against a specific match observation, assign a follow-up and close the visit with a signed outcome.
+
 ## External drawing releases
 
 On a saved outsourced Manufacturing task, open External drawing releases to issue a drawing packet to a named supplier. Review the part, revision and quantity, record file checksums, then download the packet for the supplier. A team member records the supplier’s acknowledgement and the inspection of returned pieces. When issuing a new revision, explicitly retain any pieces the supplier should finish under the preceding revision. Downloading a superseded packet includes the replacement release ID and current outstanding balance.
+
+## Part revision dispositions
+
+Edit a saved Parts definition and open Revision change dispositions to review affected jobs and physical parts after changing its catalog revision. Each item retains the location, earlier evidence and decisions for that change. Leads can accept by exception, assign rework or replacement, or change an outstanding assignment. The assigned member signs completion. A different lead or mentor verifies the work or sends it back. Prior inspection evidence keeps its original revision.

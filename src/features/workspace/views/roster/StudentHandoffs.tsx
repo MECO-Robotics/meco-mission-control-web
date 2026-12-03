@@ -229,9 +229,9 @@ export function StudentHandoffs({
                           {(e.command.reason || e.command.resolution) && (
                             <p>{e.command.reason || e.command.resolution}</p>
                           )}
-                          <small>
-                            {e.actor.name} · {new Date(e.at).toLocaleString()}
-                          </small>
+                          <p>
+                            <small>Signed by {e.actor.name} · {new Date(e.at).toLocaleString()}</small>
+                          </p>
                         </li>
                       ))}
                     </ol>
