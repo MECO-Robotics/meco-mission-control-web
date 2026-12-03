@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useMachineRecord } from "@/features/workspace/shared/machineTraining/useMachineRecord";
 
 type FileReference = { id: string; title: string; uri: string; updatedAt: string };
@@ -12,6 +12,7 @@ type Sheet = { maximumNew: number; packet: Packet | null; basis: string; issue: 
 
 function DrawingChecksum({ file, value, setValue }: { file: FileReference; value: string; setValue: (hash: string) => void }) {
   const sequence = useRef(0);
+  useLayoutEffect(() => () => { sequence.current += 1; }, []);
   const [error, setError] = useState("");
   async function hash(drawing?: File) {
     const attempt = ++sequence.current; setError(""); setValue("");
