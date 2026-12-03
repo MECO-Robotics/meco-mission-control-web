@@ -98,7 +98,7 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
           <label className="field"><span>Batch label</span><input disabled={!canEdit} value={details.batchLabel ?? ""} onChange={(event) => update({ batchLabel: event.target.value || undefined })} /></label>
         </div>
       ) : <p className="muted-copy">Manufacturing details have not been added.</p>}
-      {activeTask.manufacturingDetails?.fulfillmentSource === "in-house" && !getLocalWorkspaceMode() && (
+      {activeTask.manufacturingDetails?.fulfillmentSource === "in-house" && bootstrap.tasks.some(task => task.id === activeTask.id) && !getLocalWorkspaceMode() && (
         <BatchTraveler key={activeTask.id} taskId={activeTask.id} members={bootstrap.members} quantity={activeTask.manufacturingDetails.quantity}
           process={processes.find(item => item.id === activeTask.manufacturingDetails?.processId)?.name ?? ""} />
       )}
