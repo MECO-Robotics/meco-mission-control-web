@@ -166,6 +166,15 @@ overdue counts plus the full date range. Clicking expands the lane. Status color
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
 
+## Practice configuration comparisons
+
+A practice milestone report can compare two named robot configurations on one
+repeatable drill using the same measure and unit. Each measured run contributes
+to its configuration's count, median and range. A disrupted run retains its
+exclusion reason. The report records the drive team's choice or decision to
+retest, with its rationale. Expanding the saved report in Results shows the
+comparison and the individual runs supporting it.
+
 ## Material build planning
 
 In Materials, **Plan build** compares per-build quantities for selected materials
@@ -174,6 +183,18 @@ the unreceived quantities on visible raw-material orders due by that day. A down
 orders and shortages for a second team member to act on. The planner identifies contributing orders and flags missing dates or quantities.
 Unknown stock or a missing requested reserve leaves the shortfall unknown.
 The scenario closes without changing stock, placing orders or reserving parts.
+
+## Event packing
+
+Competition, practice and demo milestone details in Schedule offer **Packing
+manifest**. Plan records items, planned counts and their physical containers.
+**Copy planned quantities** starts an empty manifest from an earlier event and
+resets all movement counts. **Load out** compares packed counts with the plan.
+**Return** reconciles returned and consumed items with what left the shop.
+
+Save each crew handoff. A concurrent update asks the second editor to reload
+the saved manifest. Names and containers are locked for lines that have packed
+items. A saved correction to zero releases that line for changes.
 
 ## Machine demonstrations and operator pairing
 

@@ -20,6 +20,7 @@ export interface ScheduleAgendaHandle {
 }
 
 interface ScheduleAgendaPanelProps {
+  onUnauthorized: () => void;
   id?: string;
   selectedDate?: string | null;
   onClearSelectedDate?: () => void;
@@ -63,6 +64,7 @@ function createDefaultMeetingDraft(bootstrap: BootstrapPayload): MeetingPayload 
 }
 
 export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgendaPanelProps>(function ScheduleAgendaPanel({
+  onUnauthorized,
   id,
   selectedDate = null,
   onClearSelectedDate,
@@ -254,6 +256,7 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
         </ModalDialog>
       ) : agenda}
       <MilestonesMilestoneModal
+        onUnauthorized={onUnauthorized}
         activeMilestone={milestoneModalState.activeMilestone}
         bootstrap={bootstrap}
         isDeletingMilestone={milestoneModalState.isDeletingMilestone}

@@ -34,6 +34,8 @@ export function MachinePairing({ task, machines, members }: MachinesProps & { ta
           <option value="">{latest.get(operator)?.level === "independent" ? "Independent use" : "Select a supervisor"}</option>
           {supervisors.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
         </select></label>
+        {selectedOperator && latest.get(operator)?.level === "supervised" && !supervisors.length &&
+          <p>Assign an independently qualified member to the task as its mentor, owner or assignee to supervise this operator.</p>}
         <button className="secondary-action" type="button" disabled={!selectedOperator || (supervisor ? !supervisors.some(person => person.id === supervisor) : latest.get(operator)?.level !== "independent")} onClick={async () => {
           if (await load({ machineId: machine, operatorId: operator, supervisorId: supervisor || null, previousId: current?.id ?? null, operatorSignoff: latest.get(operator)?.id, supervisorSignoff: latest.get(supervisor)?.id ?? null })) { setOperator(""); setSupervisor(""); }
         }}>Record pairing</button>

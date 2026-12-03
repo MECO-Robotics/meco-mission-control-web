@@ -1,3 +1,6 @@
+import type { PracticeComparison } from "@/types/recordsReporting";
+import { comparisonProblem } from "@/lib/practiceComparison";
+import { isPackingMilestone, preservesPackedItems, packingProblem, type PackingLine, type PackingManifest } from "../packingManifest";
 import { getMemberActiveSeasonIds, isMemberActiveInSeason } from "@/lib/appUtils/common";
 import { localTodayDate } from "@/lib/dateUtils";
 import { applyLocalTaskEdit } from "./taskEdit";
@@ -71,6 +74,27 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   const resource = parts[0] === "manufacturing" && parts[1] === "processes" ? "manufacturing/processes" : parts[0];
   const encodedId = resource === "manufacturing/processes" ? parts[2] : parts[1];
   const extra = resource === "manufacturing/processes" ? parts[3] : parts[2];
+  if (resource === "milestones" && encodedId && extra === "packing" && parts.length === 3) {
+    const id = decodeURIComponent(encodedId);
+    const milestone = snapshot.milestones.find(row => row.id === id) as (BootstrapPayload["milestones"][number] & { localPacking?: PackingManifest }) | undefined;
+    if (!milestone) throw localCommandError("Milestone not found.", 404);
+    if (!isPackingMilestone(milestone.type)) throw localCommandError("Packing manifests require a competition, practice or demo.", 400);
+    const current = milestone.localPacking ?? { id, revision: 0, lines: [] };
+    if (method === "GET") return { item: current };
+    if (method !== "PUT") throw localCommandError("Unsupported packing command.", 405);
+    if (typeof body.revision !== "number" || !Number.isSafeInteger(body.revision) || body.revision < 0) throw localCommandError("Invalid packing revision.", 400);
+    const lines = body.lines as PackingLine[];
+    const problem = packingProblem(lines);
+    if (problem) throw localCommandError(problem, 400);
+    const normalized = lines.map(row => ({ ...row, container: row.container.trim(), item: row.item.trim() }));
+    if (body.revision !== current.revision) {
+      if (body.revision === current.revision - 1 && JSON.stringify(normalized) === JSON.stringify(current.lines)) return { item: current };
+      throw localCommandError("Another team member updated this manifest. Reload the saved counts before editing.", 409);
+    }
+    if (!preservesPackedItems(current.lines, normalized)) throw localCommandError("Correct and save the packed counts before renaming, moving or removing a packed line.", 409);
+    milestone.localPacking = { id, revision: current.revision + 1, lines: normalized };
+    return { item: milestone.localPacking };
+  }
   if (resource === "qa-requests" && !encodedId && parts.length === 1 && method === "POST") return submitLocalQaRequest(snapshot, body, actorMemberId);
   if (resource === "qa-requests" && encodedId && parts.length === 2 && method === "PATCH") return updateLocalQaRequest(snapshot, decodeURIComponent(encodedId), body);
   if (resource === "qa-requests" && encodedId && parts.length === 2 && method === "DELETE") {
@@ -128,6 +152,9 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   const item = { ...(method === "POST" ? defaults(resource, snapshot) : rows[index]), ...body, id: id ?? newLocalId() } as Row;
   validateRosterReferences(snapshot, item);
   if (resource === "milestones") {
+    if ((item.localPacking as PackingManifest | undefined)?.lines.length && !isPackingMilestone(String(item.type))) {
+      throw localCommandError("An event with a packing manifest must remain a competition, practice or demo.", 409);
+    }
     const projectIds = Array.isArray(item.projectIds) ? item.projectIds : [];
     const projectSeason = projectIds.map(id => snapshot.projects.find(project => project.id === id)?.seasonId).find(Boolean);
     item.seasonId = projectSeason ?? rows[index]?.seasonId ?? snapshot.seasons[0]?.id ?? "default-season";
@@ -178,6 +205,17 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       refreshLocalTaskState(snapshot);
       const existing = snapshot.tasks.find((task) => task.id === id);
       if (existing?.isBlocked || existing?.isWaitingOnDependency) throw new Error("Resolve Risks and required dependencies before completing this task.");
+    }
+  }
+  if (resource === "reports" && item.practiceComparison !== undefined) {
+    const problem = comparisonProblem(item.practiceComparison as PracticeComparison);
+    if (problem) throw localCommandError(problem, 400);
+    const project = snapshot.projects.find(row => row.id === item.projectId);
+    const refs = Array.isArray(item.targetRefs) ? item.targetRefs : [];
+    if (!project || item.reportType !== "practice" || !snapshot.milestones.some(event =>
+      event.type === "practice" && refs.some(ref => ref?.kind === "milestone" && ref.id === event.id) &&
+      (event.projectIds.length ? event.projectIds.includes(project.id) : event.seasonId === project.seasonId))) {
+      throw localCommandError("Configuration comparisons require a practice milestone in the report project.", 400);
     }
   }
   if (resource === "work-logs") {
