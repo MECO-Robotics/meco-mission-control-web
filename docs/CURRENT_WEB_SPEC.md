@@ -227,3 +227,7 @@ Open defects remain visible across matches for the whole event. The crew can
 hand repairs to another active member, inspect the signature history and see
 how many checks have passed for the selected match. Recording an inspection
 requires a signed-in crew member linked to the season roster.
+
+## Match scouting
+
+Competition milestone details open Match scouting. Signed-in scouts download a small self-contained worksheet prepared for the event and their roster identity. The worksheet works offline, stores saved rows in the browser and exports selected rows to a portable JSON file. A scout can correct or omit an entry before export. A signed-in event crew member may import the file on another device. Received observations retain the original scout and uploader and differentiate an observed zero from missed observation or a no-show.
