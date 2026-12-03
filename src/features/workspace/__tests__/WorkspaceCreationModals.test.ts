@@ -103,6 +103,7 @@ describe("workspace creation modals", () => {
     expect(markup).toContain("task-details-close-button");
     expect(markup).toContain("Create Task Details");
     expect(markup).toContain("Add task title");
+    expect(markup).toContain('data-inline-edit-field="title"');
     expect(markup).toContain('data-inline-edit-field="project"');
     expect(markup).toContain("Task photo");
     expect(markup).toContain('data-inline-edit-field="summary"');
@@ -114,6 +115,7 @@ describe("workspace creation modals", () => {
     expect(markup).toContain("Add a summary");
     expect(markup).toContain("Choose owner");
     expect(markup).toContain("Add teammates");
+    expect(markup).toContain("Assigned");
     expect(markup).toContain("Task metadata");
     expect(markup).toContain("Estimated hours");
     expect(markup).toContain("Requires documentation");
