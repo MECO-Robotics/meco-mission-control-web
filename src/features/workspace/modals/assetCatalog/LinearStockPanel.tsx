@@ -13,7 +13,7 @@ type Layout = { searchLimited: boolean; allocation: Allocation[]; unplaced: Omit
 type Command = { type: "measure"; mark: string; length: number } | { type: "untrack"; pieceId: string; reason: string }
   | { type: "cut"; list: List; measurementNote: string; offcuts: { pieceId: string; length: number }[] };
 type CutRecord = { id: string; actorId: string; at: string; command: Command & { anchor: { unit: string } }; allocation: Allocation[] };
-type Sheet = { pieces: Piece[]; material: MaterialRecord; canRecord: boolean; history: CutRecord[];
+type Sheet = { available: number | null; pieces: Piece[]; material: MaterialRecord; canRecord: boolean; history: CutRecord[];
   anchor: { movementId: string | null; lastOperationId: string | null; location: string; unit: string } };
 const newPart = () => ({ label: "", length: "", quantity: "1" });
 
@@ -74,7 +74,7 @@ export function LinearStockPanel({ material, members, refreshStock, handleUnauth
     {local ? <p>Sign in to plan cuts from marked stock in the shop.</p> : <>
       <button type="button" disabled={busy} onClick={() => void run(load)}>{sheet ? "Refresh stock and clear layout" : "Open stock rack"}</button>
       {sheet && <fieldset disabled={busy}>
-        <legend>{sheet.material.location} · {sheet.material.onHandQuantity ?? "Unknown"} {unit} on hand</legend>
+        <legend>{sheet.material.location} · {sheet.material.onHandQuantity ?? "Unknown"} {unit} on hand · {sheet.available ?? "Unknown"} {unit} free after event holds</legend>
         {sheet.pieces.length ? <ul>{sheet.pieces.map(piece => <li key={piece.id}>{piece.mark} · {piece.length} {unit}
           {sheet.canRecord && <button type="button" onClick={() => { setRemoveId(piece.id); setReason(""); }}>Untrack {piece.mark}</button>}
         </li>)}</ul> : <p>No individually measured pieces on this rack.</p>}
