@@ -29,7 +29,7 @@ export function useMaterialEditor({
   loadWorkspace: WorkspaceLoader;
   setDataMessage: (message: string | null) => void;
 }) {
-  const { beginOperation, resetEditor, isSaving: isSavingMaterial, isDeleting: isDeletingMaterial } =
+  const { captureWorkspace, beginOperation, resetEditor, isSaving: isSavingMaterial, isDeleting: isDeletingMaterial } =
     useCatalogEditorLifecycle({ loadWorkspace, selectedProjectId, selectedSeasonId });
   const {
     modalMode: materialModalMode,
@@ -136,6 +136,7 @@ export function useMaterialEditor({
     handleDeleteMaterial,
     handleMaterialSubmit,
     handleMaterialTransaction, pendingMaterialTransaction, forgetMaterialTransaction,
+    refreshStock: () => captureWorkspace().refresh(), handleUnauthorized,
     openCreateMaterialModal: openCreateInventoryItem,
     openEditMaterialModal,
   };
