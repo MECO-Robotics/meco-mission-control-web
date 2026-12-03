@@ -231,3 +231,7 @@ requires a signed-in crew member linked to the season roster.
 ## Battery fleet
 
 Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
+
+## Robot fault investigations
+
+A subsystem's editor opens its fault history. Pit crew can record a symptom against a named match or bench test with a source reference and time. Interventions retain the work and changed hardware. Follow-up checks distinguish recurrence, inconclusive evidence and a symptom that could not be reproduced. A signed closure retains the reasoning and a later recurrence reopens the same history.
