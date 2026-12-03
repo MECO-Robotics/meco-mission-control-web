@@ -1,3 +1,6 @@
+import { PitInterviews } from "./PitInterviews";
+import { AllianceSelection } from "./AllianceSelection";
+import { MatchBriefs } from "./MatchBriefs";
 import {formatReadings,type Reading} from "./scoutingMeasures";
 import { ScoutingForms, type FormVersion } from "./ScoutingForms";
 import { ScoutCoverage } from "./ScoutCoverage";
@@ -77,6 +80,9 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
     </fieldset>}
     {!local && data && <ScoutingForms path={path} />}
     {!local && data && <ScoutCoverage path={path} onUnauthorized={onUnauthorized} />}
+    {!local && data && <MatchBriefs path={path} />}
+    {!local && data && <AllianceSelection path={path} records={data.records} />}
+    {!local && data && <PitInterviews path={path} onUnauthorized={onUnauthorized} />}
     {data && data.records.length > 0 && <ObservationReview path={path} onUnauthorized={onUnauthorized} onChange={() => setRevision(value => value + 1)} />}
     {data && <details><summary>Received observations ({data.records.length})</summary>
       {data.decisions.length > 0 && <><h3>Video review decisions</h3><ul>{data.decisions.map(decision => <li key={JSON.stringify([decision.match, decision.team])}>
