@@ -125,13 +125,15 @@ export function MatchTurnaroundDialog({ id, title, onClose, onUnauthorized }: {
           const last = lastCheck(current, index);
           const history = current.history.filter(sign => sign.check === index);
           const editing = editor?.check === index ? editor.action : null;
+          const existingDefect = pendingDefects.find(defect => defect.round.operationId !== current.operationId && defect.label.toLowerCase() === label.toLowerCase());
           const needsOwner = editing === "fail" || editing === "reassign" || editing === "reject";
           return <fieldset className="field modal-wide" key={current.operationId + index}>
             <legend>{label}</legend>
             <p>{last ? signatureLabel(last) : "Unchecked"}</p>
             {last?.note && <p>{last.note}</p>}
+            {!last && existingDefect && <p>Resolve the open defect in {existingDefect.round.match} before signing a pass.</p>}
             {access?.actorId && !editing && <div className="modal-actions">
-              {nextActions(last, access.actorId).map(action => <button className="secondary-action" type="button" key={action} onClick={() => {
+              {nextActions(last, access.actorId).map(action => <button className="secondary-action" type="button" key={action} disabled={action === "pass" && Boolean(existingDefect)} onClick={() => {
                 if (!leaveDraft()) return;
                 clearEditor(); setEditor({ check: index, action });
               }}>{actions[action]}</button>)}
