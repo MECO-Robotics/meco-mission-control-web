@@ -1,3 +1,4 @@
+import { PitInterviews } from "./PitInterviews";
 import { ScoutCoverage } from "./ScoutCoverage";
 import { ObservationReview } from "./ObservationReview";
 import { useEffect, useRef, useState } from "react";
@@ -74,6 +75,7 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
       }} /></label>
     </fieldset>}
     {!local && data && <ScoutCoverage path={path} onUnauthorized={onUnauthorized} />}
+    {!local && data && <PitInterviews path={path} onUnauthorized={onUnauthorized} />}
     {data && data.records.length > 0 && <ObservationReview path={path} onUnauthorized={onUnauthorized} onChange={() => setRevision(value => value + 1)} />}
     {data && <details><summary>Received observations ({data.records.length})</summary>
       {data.decisions.length > 0 && <><h3>Video review decisions</h3><ul>{data.decisions.map(decision => <li key={JSON.stringify([decision.match, decision.team])}>
