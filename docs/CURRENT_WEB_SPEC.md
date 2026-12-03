@@ -227,3 +227,7 @@ Open defects remain visible across matches for the whole event. The crew can
 hand repairs to another active member, inspect the signature history and see
 how many checks have passed for the selected match. Recording an inspection
 requires a signed-in crew member linked to the season roster.
+
+## Linear stock and cut lists
+
+Open a material inventoried by length and expand **Cut lists and offcuts**. Identify each measured length with its physical mark. Marking a piece identifies existing stock on the shelf. Enter part dimensions and saw kerf in the catalog unit. The layout assigns each finished part to an individual piece. An exact whole remnant can be used intact. A completed job records measured returns under their original marks and subtracts the finished parts and waste from the stock ledger once.

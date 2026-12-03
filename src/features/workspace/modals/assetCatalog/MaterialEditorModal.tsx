@@ -1,3 +1,4 @@
+import { LinearStockPanel } from "./LinearStockPanel";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { MaterialPayload, MaterialTransactionPayload } from "@/types/payloads";
@@ -17,6 +18,8 @@ interface MaterialEditorModalProps {
   activeMaterialId: string | null;
   setMaterialDraft: Dispatch<SetStateAction<MaterialPayload>>;
   bootstrap: BootstrapPayload;
+  refreshStock: () => Promise<boolean>;
+  handleUnauthorized: () => void;
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
   pendingMaterialTransaction: MaterialTransactionPayload | null;
   forgetMaterialTransaction: (id: string) => void;
@@ -37,7 +40,7 @@ export function MaterialEditorModal({
   bootstrap,
   requestPhotoUpload,
   handleMaterialTransaction, pendingMaterialTransaction: pending, forgetMaterialTransaction,
-  materialTransactions,
+  materialTransactions, refreshStock, handleUnauthorized,
 }: MaterialEditorModalProps) {
   const activeInventoryItem = bootstrap.materials.find((material) => material.id === activeMaterialId);
   const isTool = activeInventoryItem?.category === "tool" || (materialModalMode === "create" && materialDraft.category === "tool");
@@ -264,6 +267,7 @@ export function MaterialEditorModal({
           </ul>
         </section>
       ) : null}
+      {activeInventoryItem && materialModalMode === "edit" && <LinearStockPanel key={activeInventoryItem.id} material={activeInventoryItem} members={bootstrap.members} refreshStock={refreshStock} handleUnauthorized={handleUnauthorized} />}
     </EditorModalShell>
   );
 }
