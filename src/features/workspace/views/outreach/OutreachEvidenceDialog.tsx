@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState } from "react";
+import { ModalDialog } from "@/components/ModalDialog";
+import { requestItem } from "@/lib/auth/records/common";
+import { requestApi } from "@/lib/auth/core/request";
+import { downloadAwardPacket, reportTotals, type OutreachRegister } from "@/lib/outreachEvidence";
+import { newLocalId } from "@/lib/localWorkspace/commandValues";
+
+type Props = { projectId: string; onClose: () => void; onUnauthorized: () => void };
+
+export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: Props) {
+  const path = "/outreach/" + encodeURIComponent(projectId);
+  const [register, setRegister] = useState<OutreachRegister>();
+  const [mode, setMode] = useState("activity");
+  const [eventId, setEventId] = useState("");
+  const [sourceId, setSourceId] = useState("");
+  const [date, setDate] = useState("");
+  const [visits, setVisits] = useState("");
+  const [volunteers, setVolunteers] = useState("");
+  const [title, setTitle] = useState("");
+  const [from, setFrom] = useState("");
+  const [through, setThrough] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+  const packetRequest = useRef({ key: "", id: "" });
+  const expire = useRef(onUnauthorized);
+  useEffect(() => { expire.current = onUnauthorized; }, [onUnauthorized]);
+  useEffect(() => {
+    let active = true;
+    requestApi<{ item: OutreachRegister }>(path, {}, () => expire.current()).then(({ item }) => {
+      if (active) setRegister(item);
+    }).catch((cause: Error) => { if (active) setError(cause.message); });
+    return () => { active = false; };
+  }, [path, reload]);
+
+  function selectEvent(id: string) {
+    const row = register?.evidence.find(entry => entry.id === id);
+    setEventId(id);
+    setDate(row?.date ?? "");
+    setSourceId(row?.sourceId ?? "");
+    setVisits(row ? String(row.visits) : "");
+    setVolunteers(row ? String(row.volunteers) : "");
+  }
+  const rows = register?.evidence.filter(row => row.date >= from && row.date <= through) ?? [];
+  const total = reportTotals(rows);
+
+  async function save() {
+    if (!register || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (mode === "activity") {
+        const revision = register.evidence.find(row => row.id === eventId)?.revision ?? 0;
+        setRegister(await requestItem<OutreachRegister, object>(path + "/activities/" + encodeURIComponent(eventId), "PUT",
+          { revision, sourceId, date, visits: Number(visits), volunteers: Number(volunteers) }, onUnauthorized));
+        selectEvent("");
+      } else {
+        const revisions = Object.fromEntries(rows.map(row => [row.id, row.revision]));
+        const key = JSON.stringify([title, from, through, revisions]);
+        if (packetRequest.current.key !== key) packetRequest.current = { key, id: newLocalId() };
+        setRegister(await requestItem<OutreachRegister, object>(path + "/packets", "POST",
+          { id: packetRequest.current.id, title, from, through, revisions }, onUnauthorized));
+        packetRequest.current = { key: "", id: "" };
+        setTitle("");
+        setMode("archive");
+      }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Saving the outreach record failed."); }
+    finally { setBusy(false); }
+  }
+
+  return <ModalDialog label="Outreach evidence" onClose={onClose}>
+    <section className="modal-card modal-panel-surface">
+      <div className="panel-header compact-header"><h2>Outreach evidence</h2>
+        <button type="button" className="icon-button" onClick={onClose}>Close</button>
+      </div>
+      {!!error && <div role="alert">{error} <button type="button" className="secondary-action" onClick={() => {
+        setError(""); selectEvent(""); setRegister(undefined); setReload(n => n + 1);
+      }}>Reload register</button></div>}
+      {register ? <form className="modal-form" onSubmit={event => { event.preventDefault(); void save(); }}>
+        <label className="field modal-wide">Register<select value={mode} disabled={busy} onChange={event => setMode(event.target.value)}>
+          <option value="activity">Activity evidence</option><option value="freeze">Prepare award snapshot</option><option value="archive">Frozen snapshots</option>
+        </select></label>
+        {mode === "activity" && <>
+          <label className="field modal-wide">Outreach activity<select required value={eventId} onChange={event => selectEvent(event.target.value)}>
+            <option value="">Choose a scheduled activity</option>{register.events.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
+          </select></label>
+          {!register.events.length && <p className="muted-copy modal-wide">Link a scheduled milestone to this outreach project to record its results.</p>}
+          {eventId && <>
+            <label className="field">Activity date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
+            <label className="field">Evidence source<select required value={sourceId} onChange={e => setSourceId(e.target.value)}>
+              <option value="">Select a project document</option>{register.sources.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
+            </select></label>
+            {!register.sources.length && <p className="muted-copy modal-wide">Add a project document containing aggregate counts to cite as evidence.</p>}
+            <label className="field">Participant visits<input type="number" min="0" max="1000000" step="1" required value={visits} onChange={e => setVisits(e.target.value)} /></label>
+            <label className="field">Volunteer shifts<input type="number" min="0" max="1000000" step="1" required value={volunteers} onChange={e => setVolunteers(e.target.value)} /></label>
+            <button className="primary-action" disabled={busy}>Save activity evidence</button>
+          </>}
+        </>}
+        {mode === "freeze" && <>
+          <label className="field modal-wide">Snapshot title<input required maxLength={160} value={title} onChange={e => setTitle(e.target.value)} /></label>
+          <label className="field">Period starts<input required type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
+          <label className="field">Period ends<input required min={from} type="date" value={through} onChange={e => setThrough(e.target.value)} /></label>
+          {from && through && <div className="modal-wide">{rows.length} activities · {total.visits} participant visits · {total.volunteers} volunteer shifts
+            <ul>{rows.map(row => <li key={row.id}>{row.activity} · {row.date} · {row.source}</li>)}</ul></div>}
+          <button className="primary-action" disabled={busy || !rows.length}>Freeze award snapshot</button>
+        </>}
+        {mode === "archive" && (!register.packets.length ? <p>No frozen snapshots in this project.</p> : register.packets.map(packet =>
+          <details key={packet.id} className="modal-wide"><summary>{packet.title} · {packet.from} through {packet.through}</summary>
+            <p>Frozen {new Date(packet.createdAt).toLocaleString()}</p>
+            <ul>{packet.evidence.map(row => <li key={row.id}>{row.activity} · {row.date} · {row.visits} participant visits · {row.volunteers} volunteer shifts · {row.source}</li>)}</ul>
+            <button type="button" className="secondary-action" onClick={() => downloadAwardPacket(packet)}>Download evidence</button>
+          </details>))}
+      </form> : !error && <p>Loading outreach evidence…</p>}
+    </section>
+  </ModalDialog>;
+}
