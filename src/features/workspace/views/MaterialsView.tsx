@@ -1,3 +1,4 @@
+import { MaterialBuildPlan } from "./materials/MaterialBuildPlan";
 import { MATERIALS_GRID_TEMPLATE } from "./materials/materialsTableLayout";
 import { useMemo, useState, type CSSProperties } from "react";
 
@@ -45,6 +46,7 @@ export function MaterialsView({
   openCreateMaterialModal,
   openEditMaterialModal,
 }: MaterialsViewProps) {
+  const [planning, setPlanning] = useState(false);
   const isToolsView = inventoryKind === "tools";
   const categoryOptions = MATERIAL_CATEGORY_OPTIONS.filter((option) => (option.id === "tool") === isToolsView);
   const itemLabel = isToolsView ? "Tool" : "Material";
@@ -157,6 +159,7 @@ export function MaterialsView({
               value: search,
             })}
           />
+          {!isToolsView && <button type="button" className="secondary-action" onClick={() => setPlanning(true)}>Plan build</button>}
           <WorkspaceTopbarAddMenu
             actions={buildSingleAddMenuAction({ label: `Add ${itemLabel.toLowerCase()}`, onSelect: () => openCreateMaterialModal(isToolsView ? "tool" : undefined) })}
             ariaLabel={`Add ${itemLabel.toLowerCase()}`}
@@ -166,6 +169,7 @@ export function MaterialsView({
         </WorkspaceTopbarControls>
       </AppTopbarSlotPortal>
 
+      {planning && !isToolsView && <MaterialBuildPlan materials={inventoryItems} purchases={bootstrap.purchaseItems} onClose={() => setPlanning(false)} />}
       <div className={`table-shell ${materialsFilterMotionClass}`}>
         <div
           className="ops-table ops-table-header materials-table"
