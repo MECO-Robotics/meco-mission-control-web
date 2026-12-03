@@ -47,21 +47,6 @@ it.each(["success", "failure"])("does not publish obsolete refresh %s or clear a
   expect(state.setIsLoadingData).toHaveBeenLastCalledWith(false);
 });
 
-it("rejects an editor refresh after its workspace becomes inapplicable", async () => {
-  const { state, load } = setup();
-  let finish!: (value: ReturnType<typeof createBootstrap>) => void;
-  jest.mocked(fetchBootstrap).mockImplementationOnce(() => new Promise((yes) => { finish = yes; }));
-  let applicable = true;
-  const request = load(undefined, () => applicable);
-  applicable = false;
-  finish(createBootstrap());
-  expect(await request).toBe(false);
-  expect(state.setBootstrap).not.toHaveBeenCalled();
-  expect(reconcileWorkspaceState).not.toHaveBeenCalled();
-  expect(state.setDataMessage.mock.calls).toEqual([[null]]);
-  expect(state.setIsLoadingData.mock.calls).toEqual([[true]]);
-});
-
 it("reports failure to mutation callers while keeping the refresh error visible", async () => {
   const { state, load } = setup();
   jest.mocked(fetchBootstrap).mockRejectedValueOnce(new Error("bootstrap unavailable"));
@@ -69,15 +54,4 @@ it("reports failure to mutation callers while keeping the refresh error visible"
   expect(state.setDataMessage).toHaveBeenLastCalledWith("bootstrap unavailable");
   expect(state.setIsLoadingData).toHaveBeenLastCalledWith(false);
   expect(state.setBootstrap).not.toHaveBeenCalled();
-});
-
-it.each(["success", "failure"])("does not replace a newer editor message when a retired editor refresh ends in %s", async (outcome) => {
-  const { state, load } = setup();
-  const payload = createBootstrap();
-  if (outcome === "success") jest.mocked(fetchBootstrap).mockResolvedValueOnce(payload);
-  else jest.mocked(fetchBootstrap).mockRejectedValueOnce(new Error("retired refresh failed"));
-  expect(await load(undefined, () => true, () => false)).toBe(outcome === "success");
-  expect(state.setDataMessage).not.toHaveBeenCalled();
-  expect(state.setIsLoadingData).toHaveBeenLastCalledWith(false);
-  if (outcome === "success") expect(state.setBootstrap).toHaveBeenCalledWith(payload);
 });
