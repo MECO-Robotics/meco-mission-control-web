@@ -1,12 +1,13 @@
+import {formatReadings,type Measure,type Reading} from "./scoutingMeasures";
 import { useRef, useState } from "react";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
 import { requestApi } from "@/lib/auth/core/request";
 
-type Finding = { videoUrl: string; seconds: number; status: string; cycles: number | null; note: string };
+type Finding = { videoUrl: string; seconds: number; status: string; cycles: number | null; note: string; metrics?: Record<string,number> };
 type Entry = { command: { kind: "assign" | "review" | "accept"; operationId: string; note?: string; assigneeId?: string; finding?: Finding };
   sourceIds: string[]; actorName: string; assignedName?: string; at: string };
-type Group = { id: string; match: string; team: number; sourceDigest: string; changed: boolean; disagreement: boolean;
-  sources: { id: string; scoutName: string; status: string; cycles: number | null; note: string }[]; history: Entry[] };
+type Group = { id: string; match: string; team: number; sourceDigest: string; changed: boolean; disagreement: boolean; measures:Measure[];
+  sources: { id: string; scoutName: string; status: string; cycles: number | null; note: string; measures:Reading[] }[]; history: Entry[] };
 type Register = { groups: Group[]; actor: { id: string } | null; canManage: boolean; crew: { id: string; name: string }[] };
 
 function status(group: Group) {
@@ -30,6 +31,7 @@ export function ObservationReview({ path, onUnauthorized, onChange }: { path: st
   const [video, setVideo] = useState("");
   const [seconds, setSeconds] = useState("");
   const [outcome, setOutcome] = useState("observed");
+  const [values,setValues]=useState<Record<string,string>>({});
   const [cycles, setCycles] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,14 +40,14 @@ export function ObservationReview({ path, onUnauthorized, onChange }: { path: st
   const eligible = register?.groups.filter(group => all || group.changed || (status(group) !== "Accepted" && (group.disagreement || group.history.length > 0 || group.sources.some(row => row.status === "missed")))) ?? [];
   const group = eligible.find(row => row.id === groupId);
   const last = group?.history.at(-1)?.command;
-  function edit(next?: typeof mode) { setMode(next); setAssignee(""); setNote(""); setVideo(""); setSeconds(""); setOutcome("observed"); setCycles(""); }
+  function edit(next?: typeof mode) { setMode(next); setAssignee(""); setNote(""); setVideo(""); setSeconds(""); setOutcome("observed"); setCycles(""); setValues({}); }
   async function update(save = false) {
     if (lock.current || (save && (!mode || !group))) return;
     lock.current = true; setBusy(true); setError("");
     try {
       let options: RequestInit = {};
       if (save && group && mode) {
-        const details = mode === "review" ? { finding: { videoUrl: video.trim(), seconds: Number(seconds), status: outcome, cycles: outcome === "observed" && cycles ? Number(cycles) : null, note: note.trim() } }
+        const details = mode === "review" ? { finding: { videoUrl: video.trim(), seconds: Number(seconds), status: outcome, cycles: outcome === "observed" && cycles ? Number(cycles) : null, ...(outcome==="observed" && Object.values(values).some(v=>v!=="") ? {metrics:Object.fromEntries(Object.entries(values).filter(([,v])=>v!=="").map(([id,v])=>[id,Number(v)]))} : {}), note: note.trim() } }
           : mode === "assign" ? { assigneeId: assignee, note: note.trim() } : { note: note.trim() };
         const body = { kind: mode, groupId: group.id, sourceDigest: group.sourceDigest, previousId: last?.operationId ?? null, ...details };
         const signature = JSON.stringify(body);
@@ -69,13 +71,13 @@ export function ObservationReview({ path, onUnauthorized, onChange }: { path: st
         {eligible.map(row => <option key={row.id} value={row.id}>{row.match} · Team {row.team} · {status(row)}</option>)}
       </select></label>}
       {group && <>
-        <ul>{group.sources.map(row => <li key={row.id}>{row.scoutName} · {summary(row.status, row.cycles)}{row.note && " · " + row.note}{group.changed && !group.history.at(-1)?.sourceIds.includes(row.id) && " · New since last review"}</li>)}</ul>
+        <ul>{group.sources.map(row => <li key={row.id}>{row.scoutName} · {summary(row.status, row.cycles)}{formatReadings(row.measures)}{row.note && " · " + row.note}{group.changed && !group.history.at(-1)?.sourceIds.includes(row.id) && " · New since last review"}</li>)}</ul>
         <ol>{group.history.map(entry => <li key={entry.command.operationId}>
           {entry.command.kind === "assign" ? "Assigned to " + entry.assignedName : entry.command.kind === "accept" ? "Accepted finding" : "Video finding"} · {entry.actorName} · {new Date(entry.at).toLocaleString()}
           <details><summary>Original reports ({entry.sourceIds.length})</summary><ul>{group.sources.filter(source => entry.sourceIds.includes(source.id)).map(source =>
-            <li key={source.id}>{source.scoutName} · {summary(source.status, source.cycles)}{source.note && " · " + source.note}</li>)}</ul></details>
+            <li key={source.id}>{source.scoutName} · {summary(source.status, source.cycles)}{formatReadings(source.measures)}{source.note && " · " + source.note}</li>)}</ul></details>
           {entry.command.note && " · " + entry.command.note}
-          {entry.command.finding && <p>{summary(entry.command.finding.status, entry.command.finding.cycles)} · {entry.command.finding.note} · <a href={entry.command.finding.videoUrl} target="_blank" rel="noreferrer">Video</a> at {entry.command.finding.seconds}s</p>}
+          {entry.command.finding && <p>{summary(entry.command.finding.status, entry.command.finding.cycles)}{formatReadings(group.measures.flatMap(m=>entry.command.finding?.metrics?.[m.id]===undefined?[]:[{...m,value:entry.command.finding.metrics[m.id]}]))} · {entry.command.finding.note} · <a href={entry.command.finding.videoUrl} target="_blank" rel="noreferrer">Video</a> at {entry.command.finding.seconds}s</p>}
         </li>)}</ol>
         {group.changed && <p>New observations arrived after the previous review action.</p>}
         {!mode && <div className="form-actions">
@@ -91,6 +93,7 @@ export function ObservationReview({ path, onUnauthorized, onChange }: { path: st
             <label className="field">Time in video (seconds)<input required type="number" min="0" max="86400" value={seconds} onChange={event => setSeconds(event.target.value)} /></label>
             <label className="field">Video observation<select aria-label="Video observation" value={outcome} onChange={event => { setOutcome(event.target.value); setCycles(""); }}>
               <option value="observed">Observed</option><option value="missed">Could not observe</option><option value="no-show">Team did not appear</option></select></label>
+            {outcome==="observed" && group.measures.map(m=><label className="field" key={m.id}>{m.label} ({m.unit}, optional)<small>{m.definition}</small><input aria-label={m.label+" ("+m.unit+")"} type="number" min={m.kind==="count"?0:-1e9} max={1e9} step={m.kind==="count"?"1":"any"} value={values[m.id]??""} onChange={e=>setValues(current=>({...current,[m.id]:e.target.value}))}/></label>)}
             {outcome === "observed" && <label className="field">Completed cycles (optional)<input type="number" min="0" max="999" value={cycles} onChange={event => setCycles(event.target.value)} /></label>}
           </>}
           <label className="field">{mode === "assign" ? "Question to resolve" : mode === "review" ? "Video evidence" : "Decision rationale"}<textarea required maxLength={600} value={note} onChange={event => setNote(event.target.value)} /></label>

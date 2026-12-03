@@ -1,3 +1,4 @@
+import {formatReadings,type Reading} from "./scoutingMeasures";
 import { ScoutingForms, type FormVersion } from "./ScoutingForms";
 import { ScoutCoverage } from "./ScoutCoverage";
 import { ObservationReview } from "./ObservationReview";
@@ -8,10 +9,10 @@ import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 
 interface Observation {
   data: { id: string; match: string; team: number; cycles: number | null; status: string; note: string };
-  receivedAt: string; scoutId: string; scoutName: string; uploaderName: string;
+  measures?:Reading[]; receivedAt: string; scoutId: string; scoutName: string; uploaderName: string;
 }
 type Register = { actor: { id: string; name: string } | null; records: Observation[]; decisions: {
-  match: string; team: number; lead: string; rationale: string; needsReview: boolean;
+  measures?:Reading[]; match: string; team: number; lead: string; rationale: string; needsReview: boolean;
   finding: { status: string; cycles: number | null; note: string; videoUrl: string; seconds: number };
 }[] };
 
@@ -80,10 +81,10 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
     {data && <details><summary>Received observations ({data.records.length})</summary>
       {data.decisions.length > 0 && <><h3>Video review decisions</h3><ul>{data.decisions.map(decision => <li key={JSON.stringify([decision.match, decision.team])}>
         <strong>{decision.match} · Team {decision.team}</strong> · {decision.needsReview ? "Earlier decision · further review needed" : "Accepted finding"} · {decision.finding.status}
-        {decision.finding.cycles !== null && " · Cycles " + decision.finding.cycles} · {decision.finding.note} · {decision.lead}: {decision.rationale} · <a href={decision.finding.videoUrl} target="_blank" rel="noreferrer">Video</a> at {decision.finding.seconds}s
+        {formatReadings(decision.measures)}{decision.finding.cycles !== null && " · Cycles " + decision.finding.cycles} · {decision.finding.note} · {decision.lead}: {decision.rationale} · <a href={decision.finding.videoUrl} target="_blank" rel="noreferrer">Video</a> at {decision.finding.seconds}s
       </li>)}</ul></>}
-      <ol>{data.records.map(({ data: row, scoutName, scoutId, uploaderName, receivedAt }) =>
-      <li key={JSON.stringify([scoutId, row.match, row.team])}>{row.match} · Team {row.team} · {row.status}{row.cycles !== null && " · Cycles " + row.cycles}{row.note && " · " + row.note} · Scout {scoutName} · Uploaded by {uploaderName} · {new Date(receivedAt).toLocaleString()}</li>)}</ol></details>}
+      <ol>{data.records.map(({ data: row, measures, scoutName, scoutId, uploaderName, receivedAt }) =>
+      <li key={JSON.stringify([scoutId, row.match, row.team])}>{row.match} · Team {row.team} · {row.status}{formatReadings(measures)}{row.cycles !== null && " · Cycles " + row.cycles}{row.note && " · " + row.note} · Scout {scoutName} · Uploaded by {uploaderName} · {new Date(receivedAt).toLocaleString()}</li>)}</ol></details>}
     {!local && <button type="button" className="ghost-button" disabled={busy} onClick={() => setRevision(current => current + 1)}>Refresh submissions</button>}
   </section></ModalDialog>;
 }
