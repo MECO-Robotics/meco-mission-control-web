@@ -5,7 +5,7 @@ import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSes
 import type { MilestoneRecord } from "@/types/recordsExecution";
 
 type Entry = { actorName: string; recordedAt: string; command: { kind: "reserve" | "release" | "consume"; quantity: number; operationId: string } };
-type Reservation = { id: string; eventTitle: string; expiresOn: string; history: Entry[] };
+type Reservation = { id: string; unit: string; eventTitle: string; expiresOn: string; history: Entry[] };
 type Sheet = { records: Reservation[]; canWrite: boolean; onHand: number | null; available: number | null; held: number; today: string };
 
 export function EventSparePanel({ materialId, unit, events }: { materialId: string; unit: string; events: MilestoneRecord[] }) {
@@ -61,7 +61,7 @@ export function EventSparePanel({ materialId, unit, events }: { materialId: stri
           const expired = row.expiresOn < sheet.today;
           return <div key={row.id}><strong>{row.eventTitle}</strong> · {expired ? "Expired" : balance + " reserved"} · Through {row.expiresOn} UTC · {row.history[0].actorName}
             {sheet.canWrite && !expired && balance > 0 && <button disabled={busy} type="button" onClick={() => { reset(); setTarget(row.id); }}>Use or release {row.eventTitle} spares</button>}
-            <details><summary>Reservation history</summary><ul>{row.history.map(entry => <li key={entry.command.operationId}>{entry.command.kind} {entry.command.quantity} {unit} · {entry.actorName} · {new Date(entry.recordedAt).toLocaleString()}</li>)}</ul></details>
+            <details><summary>Reservation history</summary><ul>{row.history.map(entry => <li key={entry.command.operationId}>{entry.command.kind} {entry.command.quantity} {row.unit} · {entry.actorName} · {new Date(entry.recordedAt).toLocaleString()}</li>)}</ul></details>
           </div>;
         })}
         {sheet.canWrite && <fieldset disabled={busy} className="modal-form">
