@@ -87,7 +87,7 @@ function status(record: Action) {
 
 function RetrospectiveRegister({ projectId }: { projectId: string }) {
   const path =
-    "/projects/" + encodeURIComponent(projectId) + "/event-retrospectives";
+    "/event-retrospectives/" + encodeURIComponent(projectId);
   const unauthorized = useContext(WorkspaceSessionExpiry);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [selected, setSelected] = useState("");
