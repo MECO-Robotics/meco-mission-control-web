@@ -3,11 +3,12 @@ import { localCommandError, newLocalId } from "./commandValues";
 import { refreshLocalTaskState } from "./taskState";
 
 function materialBalance(snapshot: BootstrapPayload, materialId: string): number | null {
-  let balance = 0;
+  let balance: number | null = 0;
   for (const entry of snapshot.materialTransactions) {
     if (entry.materialId !== materialId) continue;
-    if (entry.quantityDelta === null) return null;
-    balance = Number((balance + entry.quantityDelta).toFixed(12));
+    if (entry.movementType === "physical-count") balance = entry.countedQuantity ?? null;
+    else if (entry.quantityDelta === null || balance === null) balance = null;
+    else balance = Number((balance + entry.quantityDelta).toFixed(12));
   }
   return balance;
 }
