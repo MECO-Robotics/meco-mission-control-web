@@ -175,6 +175,10 @@ exclusion reason. The report records the drive team's choice or decision to
 retest, with its rationale. Expanding the saved report in Results shows the
 comparison and the individual runs supporting it.
 
+## Linear stock and cut lists
+
+Open a material inventoried by length and expand **Cut lists and offcuts**. Identify each measured length with its physical mark. Marking a piece identifies existing stock on the shelf. Enter part dimensions and saw kerf in the catalog unit. The layout assigns each finished part to an individual piece. An exact whole remnant can be used intact. A completed job records measured returns under their original marks and subtracts the finished parts and waste from the stock ledger once.
+
 ## Physical stock counts
 
 The inventory item editor contains a physical count sheet for its bin. A signed-in roster member records the quantity on the shelf. The sheet retains the unit, location, expected balance, observed quantity, variance, counter and note. A later stock movement or count requires a recount. A mentor or admin reconciles the latest valid count and the inventory history shows the resulting absolute balance, including a verified zero.
@@ -243,6 +247,10 @@ In a saved material’s editor, open Event spare reservations to see which event
 ## Battery fleet
 
 Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
+
+## Machine and mentor appointments
+
+Under a saved in-house task’s Machine operator pairing, open Machine and mentor appointments. A current pairing with an independently qualified roster mentor enables booking. Times appear in the browser’s local time zone. Booked slots show the machine, operator, mentor and originating task, including other tasks using the same people or machine. A participant or mentor may withdraw an active slot with a reason. The original appointment remains in its task history.
 
 ## Match scouting
 
