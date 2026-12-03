@@ -219,6 +219,10 @@ In a saved in-house manufacturing task, Machine operator pairing uses the existi
 
 In a shared workspace, open an in-house manufacturing task’s advanced details to see its batch traveler. A lead, mentor or admin starts the batch with its saved piece count and ordered operations. Assigned operators and those supervisors can move part of a batch forward, hold pieces at the current station for rework, or record scrap. A reason accompanies each hold or scrap. Advancing at the last operation records finished pieces. Movement history records the time, operator, quantities and reason. A stale movement requires refreshing and selecting a source again. Task completion and QA remain separate decisions.
 
+## Robot fault investigations
+
+A subsystem's editor opens its fault history. Pit crew can record a symptom against a named match or bench test with a source reference and time. Interventions retain the work and changed hardware. Follow-up checks distinguish recurrence, inconclusive evidence and a symptom that could not be reproduced. A signed closure retains the reasoning and a later recurrence reopens the same history.
+
 ## Match inspections
 
 Robot competition milestones offer **Match turnaround** in the milestone detail.
@@ -239,6 +243,10 @@ In a saved material’s editor, open Event spare reservations to see which event
 ## Battery fleet
 
 Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
+
+## Machine and mentor appointments
+
+Under a saved in-house task’s Machine operator pairing, open Machine and mentor appointments. A current pairing with an independently qualified roster mentor enables booking. Times appear in the browser’s local time zone. Booked slots show the machine, operator, mentor and originating task, including other tasks using the same people or machine. A participant or mentor may withdraw an active slot with a reason. The original appointment remains in its task history.
 
 ## Match scouting
 

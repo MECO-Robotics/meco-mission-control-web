@@ -1,3 +1,5 @@
+import { RobotFaultDialog } from "./RobotFaultDialog";
+import { useState } from "react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -33,6 +35,7 @@ export function SubsystemEditorModal({
   subsystemModalMode,
   setSubsystemDraft,
 }: SubsystemEditorModalProps) {
+  const [showFaults, setShowFaults] = useState(false);
   const subsystemState = buildSubsystemEditorModalState({
     activeSubsystemId,
     bootstrap,
@@ -40,7 +43,10 @@ export function SubsystemEditorModal({
     subsystemModalMode,
   });
 
+  const robotSubsystem = bootstrap.projects.some(project => project.id === subsystemState.currentSubsystem?.projectId && project.projectType === "robot");
+
   return (
+    <>
     <EditorModalShell
       eyebrowLabel="Subsystem editor"
       onClose={closeSubsystemModal}
@@ -55,6 +61,7 @@ export function SubsystemEditorModal({
         setSubsystemDraft={setSubsystemDraft}
         subsystemState={subsystemState}
       />
+      {robotSubsystem && subsystemModalMode === "edit" && activeSubsystemId && <button type="button" className="secondary-action" onClick={() => setShowFaults(true)}>Fault investigations</button>}
       <SubsystemEditorModalActions
         activeSubsystemId={activeSubsystemId}
         closeSubsystemModal={closeSubsystemModal}
@@ -64,5 +71,7 @@ export function SubsystemEditorModal({
         subsystemModalMode={subsystemModalMode}
       />
     </EditorModalShell>
+    {showFaults && activeSubsystemId && <RobotFaultDialog key={activeSubsystemId} subsystemId={activeSubsystemId} name={subsystemDraft.name} onClose={() => setShowFaults(false)} />}
+    </>
   );
 }
