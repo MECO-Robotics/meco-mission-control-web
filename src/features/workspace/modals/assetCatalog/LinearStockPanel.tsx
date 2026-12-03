@@ -57,13 +57,21 @@ export function LinearStockPanel({ material, members, refreshStock, handleUnauth
   async function save(command: Command) {
     if (!sheet) return;
     await requestItem(url, "POST", { ...command, anchor: sheet.anchor, operationId }, handleUnauthorized);
-    await load();
-    if (command.type === "measure") { setMark(""); setLength(""); setMessage("Marked piece recorded."); }
+    setSheet(null);
+    setLayout(null);
+    setOperationId(createClientOperationId());
+    setRemoveId(""); setReason("");
+    if (command.type === "measure") { setMark(""); setLength(""); }
     if (command.type === "cut") {
-      setJob(""); setParts([newPart()]); setRemainders({});
-      const refreshed = await refreshStock();
-      setMessage(refreshed ? "Cuts recorded. Measured offcuts are available for the next job." : "Cuts recorded. Refresh the workspace to update its balance.");
+      setJob(""); setParts([newPart()]); setRemainders({}); setMeasurementNote("");
     }
+    const [rack, workspace] = await Promise.allSettled([
+      load(), command.type === "cut" ? refreshStock() : Promise.resolve(true),
+    ]);
+    const confirmation = command.type === "cut" ? "Cuts recorded." : command.type === "measure" ? "Marked piece recorded." : "Piece mark removed.";
+    const rackMessage = rack.status === "rejected" ? " Reopen the rack to see the latest pieces." : "";
+    const workspaceMessage = workspace.status === "rejected" || !workspace.value ? " Refresh the workspace to update its balance." : "";
+    setMessage(confirmation + rackMessage + workspaceMessage);
   }
   const updatePart = (index: number, field: keyof ReturnType<typeof newPart>, value: string) => {
     setLayout(null);
