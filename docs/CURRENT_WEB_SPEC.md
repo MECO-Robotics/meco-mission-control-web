@@ -166,6 +166,15 @@ overdue counts plus the full date range. Clicking expands the lane. Status color
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
 
+## Practice configuration comparisons
+
+A practice milestone report can compare two named robot configurations on one
+repeatable drill using the same measure and unit. Each measured run contributes
+to its configuration's count, median and range. A disrupted run retains its
+exclusion reason. The report records the drive team's choice or decision to
+retest, with its rationale. Expanding the saved report in Results shows the
+comparison and the individual runs supporting it.
+
 ## Material build planning
 
 In Materials, **Plan build** compares per-build quantities for selected materials
