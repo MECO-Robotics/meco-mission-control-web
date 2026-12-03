@@ -15,29 +15,20 @@ const statusOrder = { unavailable: 0, overloaded: 1, "at-risk": 2, available: 3 
 export function buildRosterInsightsFromBootstrap(bootstrap: BootstrapPayload, scope: RosterScope = {}): RosterInsightsResponse {
   const now = new Date();
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const projectsById = new Map(bootstrap.projects.map(project => [project.id, project]));
-  const scopedSeasonId = scope.seasonId ?? (scope.projectId ? projectsById.get(scope.projectId)?.seasonId : undefined);
+  const projectsById = new Map(bootstrap.projects
+    .filter(project => !scope.seasonId || project.seasonId === scope.seasonId)
+    .map(project => [project.id, project]));
+  const selectedProject = scope.projectId ? projectsById.get(scope.projectId) : undefined;
+  const scopedSeasonId = scope.seasonId ?? selectedProject?.seasonId;
   const scopedMembers = bootstrap.members.filter(member => !scopedSeasonId || isMemberActiveInSeason(member, scopedSeasonId));
   const season = bootstrap.seasons.find(item => item.id === scope.seasonId);
   const attendance = rosterAttendance(bootstrap.attendanceRecords ?? [], new Set(scopedMembers.map(member => member.id)), today, season);
   const openTaskBlockerIds = new Set(bootstrap.risks
     .filter((risk) => risk.blocksWork && risk.status !== "resolved")
     .flatMap((risk) => risk.relatedTargets.filter((target) => target.kind === "task").map((target) => target.id)));
-  const openTasks = bootstrap.tasks.filter((task) => {
-    if (task.status === "complete") {
-      return false;
-    }
-
-    if (scope.projectId) {
-      return task.projectId === scope.projectId;
-    }
-
-    if (scopedSeasonId) {
-      return projectsById.get(task.projectId)?.seasonId === scopedSeasonId;
-    }
-
-    return true;
-  });
+  const openTasks = bootstrap.tasks.filter(task => task.status !== "complete" && (
+    selectedProject ? task.projectId === selectedProject.id : projectsById.has(task.projectId)
+  ));
 
   const isOverdue = (task: BootstrapPayload["tasks"][number]) => {
     const due = utcTimestamp(task.dueDate);

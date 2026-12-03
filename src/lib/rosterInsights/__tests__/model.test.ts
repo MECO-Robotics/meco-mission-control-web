@@ -59,6 +59,17 @@ describe("roster insights from a workspace snapshot", () => {
     expect(scoped.recentAttendance.every((row) => row.memberId === "member-season-1")).toBe(true);
   });
 
+  it("resolves deleted or mismatched project selections within the selected season", () => {
+    const base = createBootstrapFixture();
+    const task = createBootstrap().tasks[0];
+    base.tasks = base.projects.map(project => ({ ...task, id: project.id, projectId: project.id, status: "in-progress" }));
+    const count = (seasonId: string, projectId: string) =>
+      buildRosterInsightsFromBootstrap(base, { seasonId, projectId }).summary.openTaskCount;
+    expect(count("season-1", "deleted-project")).toBe(1);
+    expect(count("season-1", "project-season-2")).toBe(1);
+    expect(count("deleted-season", "project-season-1")).toBe(0);
+  });
+
   it("aggregates attendance windows and ignores invalid or out-of-window records", () => {
     const today = new Date();
     const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
