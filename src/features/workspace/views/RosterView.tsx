@@ -20,6 +20,9 @@ import type { MemberPayload } from "@/types/payloads";
 import type { MemberRecord } from "@/types/recordsOrganization";
 import { isMemberActiveInSeason } from "@/lib/appUtils/common";
 
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
+import { ModalDialog } from "@/components/ModalDialog";
+import { StudentHandoffs } from "./roster/StudentHandoffs";
 import { RosterAddPersonModal } from "./roster/RosterAddPersonModal";
 import { RosterEditPersonModal } from "./roster/RosterEditPersonModal";
 import { RosterMemberRow } from "./roster/RosterMemberRow";
@@ -95,6 +98,9 @@ export const RosterView: React.FC<RosterViewProps> = ({
   rosterMentors,
   externalMembers,
 }) => {
+  const [handoffDialog,setHandoffDialog]=React.useState<{seasonId:string;create:boolean}|null>(null);
+  const handoffSeason=selectedSeasonId ?? selectedProject?.seasonId ?? (bootstrap.seasons.length===1?bootstrap.seasons[0].id:"");
+  const showHandoffs=bootstrap.seasons.length>0 && !getLocalWorkspaceMode();
   const [peopleFilter, setPeopleFilter] = useRememberedViewState<RosterPeopleFilter>("people.peopleFilter", "all");
   const [peopleSort, setPeopleSort] = useRememberedViewState("people.sort", "name");
   const [peopleSortDirection, setPeopleSortDirection] = useRememberedViewState<"asc" | "desc">("people.sortDirection", "asc");
@@ -268,6 +274,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
         <div className="panel-actions filter-toolbar roster-directory-toolbar">
           <TopbarResponsiveSearch
             actions={<>
+              {showHandoffs && <button className="ghost-button" type="button" onClick={()=>setHandoffDialog({seasonId:handoffSeason,create:false})}>Leadership handoffs</button>}
               <WorkspaceSortMenu direction={peopleSortDirection} field={peopleSort} label="people" onDirectionChange={setPeopleSortDirection} onFieldChange={setPeopleSort} options={[{ label: "Name", value: "name" }, { label: "Group", value: "group" }, { label: "Role", value: "role" }]} />
               <CompactFilterMenu
                 activeCount={peopleFilter === "all" ? 0 : 1}
@@ -308,12 +315,19 @@ export const RosterView: React.FC<RosterViewProps> = ({
           makeAddMenuAction("Add student", () => openAddPersonPanel("student")),
           makeAddMenuAction("Add mentor", () => openAddPersonPanel("mentor")),
           makeAddMenuAction("Add external member", () => openAddPersonPanel("external")),
+          ...(showHandoffs ? [makeAddMenuAction("Plan leadership handoff",()=>setHandoffDialog({seasonId:handoffSeason,create:true}))] : []),
         )}
         ariaLabel="Add person"
         title="Add person"
         tutorialTarget="create-person-button"
       />
 
+      {handoffDialog && (!selectedSeasonId || selectedSeasonId===handoffDialog.seasonId) && (handoffDialog.seasonId ?
+        <StudentHandoffs key={handoffDialog.seasonId} seasonId={handoffDialog.seasonId} create={handoffDialog.create} onClose={()=>setHandoffDialog(null)}/> :
+        <ModalDialog label="Choose receiving season" onClose={()=>setHandoffDialog(null)}><section className="modal-card modal-panel-surface">
+          <header className="panel-header"><h2>Choose receiving season</h2><button type="button" onClick={()=>setHandoffDialog(null)}>Close</button></header>
+          <label className="field">Receiving season<select value="" onChange={e=>setHandoffDialog({...handoffDialog,seasonId:e.target.value})}><option value="">Choose season</option>{bootstrap.seasons.map(season=><option key={season.id} value={season.id}>{season.name}</option>)}</select></label>
+        </section></ModalDialog>)}
       <div className="roster-columns">
         {visibleRosterSections.length === 0 ? (
           <p className="empty-state" role="status">

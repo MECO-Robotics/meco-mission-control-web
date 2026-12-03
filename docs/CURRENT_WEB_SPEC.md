@@ -115,6 +115,7 @@ The following recent PR themes are now part of the current spec:
 - WorkLogs Activity now shows platform audit actions, not only work-log records, and follows the
   platform retention/privacy policy for archive, delete, and admin-access behavior.
 - The standalone Part Mapping page was removed from general navigation pressure.
+- People includes leadership handoffs for the receiving season. Outgoing and receiving crew can keep the procedure, live or linked work evidence, independent assessment and carried exception with the signed duty transfer.
 - Robot Configuration is map-first with draggable subsystem cards and subsystem detail editing.
 - Robot Configuration follow-up work hardened rollback behavior, reset-layout scope, storage-failure handling, and robot-only topbar gating.
 - Timeline subsystem rows require correct row-index propagation to keep merged-cell highlights aligned.
