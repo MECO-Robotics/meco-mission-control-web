@@ -165,3 +165,15 @@ fill. The tooltip and accessible description include completion, blocked and
 overdue counts plus the full date range. Clicking expands the lane. Status colors pair with the task’s status glyph. Current agenda, milestone lane, team/subsystem grouping,
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
+
+## Event packing
+
+Competition, practice and demo milestone details in Schedule offer **Packing
+manifest**. Plan records items, planned counts and their physical containers.
+**Copy planned quantities** starts an empty manifest from an earlier event and
+resets all movement counts. **Load out** compares packed counts with the plan.
+**Return** reconciles returned and consumed items with what left the shop.
+
+Save each crew handoff. A concurrent update asks the second editor to reload
+the saved manifest. Names and containers are locked for lines that have packed
+items. A saved correction to zero releases that line for changes.
