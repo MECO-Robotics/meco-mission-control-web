@@ -33,13 +33,13 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
   const selected = materials.filter(item => Object.hasOwn(quantities, item.id)).map(item => {
     if (local) return item;
     const row = stock[item.id];
-    return { ...item, onHandQuantity: row?.onHand == null ? null : Number(Math.max(0, row.onHand - row.held).toFixed(12)) };
+    return { ...item, onHandQuantity: row?.onHand ?? null };
   });
   const count = Number(builds);
 
   const lines = selected.map(item => ({
     item,
-    plan: materialSupplyPlan(item, purchases, count, Number(quantities[item.id]), date, keepReserve),
+    plan: materialSupplyPlan(item, purchases, count, Number(quantities[item.id]), date, keepReserve, local ? 0 : stock[item.id]?.held ?? 0),
   }));
 
   function downloadPickList() {
@@ -54,8 +54,9 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
     for (const { item, plan } of lines) {
       rows.push("", item.name + " (" + item.unit + ")", "Pick from: " + (item.location || "Location unknown"),
         "Per build: " + quantities[item.id] + " · Total needed: " + plan.demand,
-        "Available stock: " + (item.onHandQuantity ?? "Unknown") + " · Event holds: " + (local ? 0 : stock[item.id]?.held ?? "Unknown") + " · Reserve: " + (keepReserve ? item.reorderPoint ?? "Unknown" : 0),
+        "Available stock: " + (plan.available ?? "Unknown") + " · Event holds: " + (local ? 0 : stock[item.id]?.held ?? "Unknown") + " · Reserve: " + (keepReserve ? item.reorderPoint ?? "Unknown" : 0),
         "Short now: " + (plan.shortNow ?? "Unknown"));
+      if (plan.uncoveredHolds) rows.push("Event holds above counted stock: " + plan.uncoveredHolds + " " + item.unit);
       if (date) {
         rows.push("Still needed if listed orders arrive: " + (plan.afterOrders ?? "Unknown"));
         for (const order of plan.dueOrders) rows.push(order.day + " · " + order.title + " · Outstanding: " + order.remaining);
@@ -93,7 +94,8 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
           return <fieldset key={item.id} className="field modal-wide">
             <legend>{item.name}</legend>
             <label className="field">Per build ({item.unit})<input type="number" min="0" step="any" value={quantities[item.id]} onChange={event => setQuantities({ ...quantities, [item.id]: event.target.value })} /></label>
-            <p>Available stock: {item.onHandQuantity ?? "Unknown"} {item.unit}{Boolean(stock[item.id]?.held) && " · Reserved for events: " + stock[item.id].held}</p>
+            <p>Available stock: {plan.available ?? "Unknown"} {item.unit}{Boolean(stock[item.id]?.held) && " · Reserved for events: " + stock[item.id].held}</p>
+            {Boolean(plan.uncoveredHolds) && <p>Event holds above counted stock: {plan.uncoveredHolds} {item.unit}</p>}
             {keepReserve && <p>Reserve: {item.reorderPoint ?? "Unknown"} {item.unit}</p>}
             {plan.demand === null ? <p>Enter a positive whole build count and a positive quantity per build.</p> :
               <p>Required: {plan.demand} {item.unit} · Short now: {plan.shortNow ?? "Unknown"} {item.unit}</p>}
