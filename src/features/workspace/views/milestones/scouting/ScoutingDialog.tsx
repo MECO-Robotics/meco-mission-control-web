@@ -1,3 +1,4 @@
+import { AllianceSelection } from "./AllianceSelection";
 import { ScoutCoverage } from "./ScoutCoverage";
 import { useEffect, useRef, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
@@ -70,6 +71,7 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
       }} /></label>
     </fieldset>}
     {!local && data && <ScoutCoverage path={path} onUnauthorized={onUnauthorized} />}
+    {!local && data && <AllianceSelection path={path} records={data.records} />}
     {data && <details><summary>Received observations ({data.records.length})</summary><ol>{data.records.map(({ data: row, scoutName, scoutId, uploaderName, receivedAt }) =>
       <li key={JSON.stringify([scoutId, row.match, row.team])}>{row.match} · Team {row.team} · {row.status}{row.cycles !== null && " · Cycles " + row.cycles}{row.note && " · " + row.note} · Scout {scoutName} · Uploaded by {uploaderName} · {new Date(receivedAt).toLocaleString()}</li>)}</ol></details>}
     {!local && <button type="button" className="ghost-button" disabled={busy} onClick={() => setRevision(current => current + 1)}>Refresh submissions</button>}
