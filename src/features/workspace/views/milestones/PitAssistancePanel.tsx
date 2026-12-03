@@ -65,7 +65,7 @@ export function PitAssistancePanel({ eventId, onUnauthorized }: { eventId: strin
     const replaced = record.offers.find(offer => offer.id === cmd.replacesOfferId);
     return ({ accept: "Accepted", withdraw: "Withdrawn", fulfill: "Fulfilled", cancel: "Cancelled" })[cmd.kind] + (source ? " · Team " + source.team + " · " + source.supply : "") + (replaced ? " · Replaced team " + replaced.team + " · " + replaced.supply : "") + " · " + cmd.note;
   }
-  return <details className="modal-wide" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open && !busy && !getLocalWorkspaceMode()) void load(); }}>
+  return <details className="modal-wide" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open && !kind && !busy && !getLocalWorkspaceMode()) void load(); }}>
     <summary>Pit assistance requests</summary>
     {getLocalWorkspaceMode() ? <p>Sign in to coordinate requests with the event crew.</p> : <fieldset disabled={busy}>
       {sheet && <>
@@ -98,7 +98,7 @@ export function PitAssistancePanel({ eventId, onUnauthorized }: { eventId: strin
           <button type="submit">Sign {kind === "request" || kind === "offer" ? kind : "decision"}</button><button type="button" onClick={() => edit(null)}>Discard draft</button>
         </fieldset></form>}
       </>}
-      <button type="button" onClick={() => void load()}>Refresh requests</button>
+      {!kind && <button type="button" onClick={() => void load()}>Refresh requests</button>}
       {message && <p role="status">{message}</p>}
     </fieldset>}
   </details>;
