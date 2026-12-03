@@ -165,3 +165,7 @@ fill. The tooltip and accessible description include completion, blocked and
 overdue counts plus the full date range. Clicking expands the lane. Status colors pair with the task’s status glyph. Current agenda, milestone lane, team/subsystem grouping,
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
+
+## Manufacturing batch travelers
+
+In a shared workspace, open an in-house manufacturing task’s advanced details to see its batch traveler. A lead, mentor or admin starts the batch with its saved piece count and ordered operations. Assigned operators and those supervisors can move part of a batch forward, hold pieces at the current station for rework, or record scrap. A reason accompanies each hold or scrap. Advancing at the last operation records finished pieces. Movement history records the time, operator, quantities and reason. A stale movement requires refreshing and selecting a source again. Task completion and QA remain separate decisions.
