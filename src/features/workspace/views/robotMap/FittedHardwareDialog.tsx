@@ -33,7 +33,7 @@ function FittedComparison({ first, second }: { first: Capture; second: Capture }
     {rows.length ? <table><thead><tr><th>Component</th><th>Practice</th><th>Competition</th></tr></thead><tbody>{rows}</tbody></table> : <p>All fitted components match on their recorded revisions.</p>}
     {changed.size > 0 && <><h3>Test evidence to review</h3>
       {[first, second].map(capture => {
-        const tests = capture.results.filter(result => result.subsystemWide || result.instanceIds.some(id => changed.has(id)));
+        const tests = capture.results.filter(result => (result.subsystemWide && result.instanceIds.length === 0) || result.instanceIds.some(id => changed.has(id)));
         return <div key={capture.id}><strong>{capture.request.label} · {capture.request.robot}</strong>
           {tests.length ? <ul>{tests.map(test => <li key={test.id}>{test.title} · {test.status}</li>)}</ul> : <p>No linked tests cover the changed hardware.</p>}</div>;
       })}</>}
@@ -59,7 +59,7 @@ function CaptureForm({ sheet, path, saved, cancel, setBusy, busy }: {
   const fitted = parts.filter(part => part.installed);
   const eligibleTests = sheet.results.filter(test => {
     const targets = fitted.filter(part => test.instanceIds.includes(part.instanceId));
-    return (test.subsystemWide || targets.length > 0)
+    return ((test.subsystemWide && test.instanceIds.length === 0) || targets.length > 0)
       && targets.every(part => part.revision && test.targetRevisions[part.definitionId] === part.revision)
       && fitted.every(part => !(part.definitionId in test.targetRevisions) || test.targetRevisions[part.definitionId] === part.revision);
   });
