@@ -3,6 +3,7 @@ import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction
 import type { MaterialPayload, MaterialTransactionPayload } from "@/types/payloads";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MaterialTransactionRecord } from "@/types/recordsInventory";
+import { MATERIAL_CATEGORY_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
 import { PhotoUploadField } from "@/features/workspace/shared/media/PhotoUploadField";
 
 interface MaterialEditorModalProps {
@@ -111,14 +112,9 @@ export function MaterialEditorModal({
             onChange={(event) => updateDraft("category", event.target.value as MaterialPayload["category"])}
             value={materialDraft.category}
           >
-            <option value="metal">Metal</option>
-            <option value="plastic">Plastic</option>
-            <option value="filament">Filament</option>
-            <option value="electronics">Electronics</option>
-            <option value="hardware">Hardware</option>
-            <option value="consumable">Consumable</option>
-            <option value="tool">Tool</option>
-            <option value="other">Other</option>
+            {MATERIAL_CATEGORY_OPTIONS.map(({ id, name }) => (
+              <option key={id} value={id}>{name}</option>
+            ))}
           </select>
         </label>
         <label className="field">

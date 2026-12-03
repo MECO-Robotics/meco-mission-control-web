@@ -1,5 +1,5 @@
 import type { DropdownOption } from "./workspaceTypes";
-import type { TaskStatus } from "@/types/common";
+import { MATERIAL_CATEGORIES, type TaskStatus } from "@/types/common";
 
 const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   unrecorded: "Unrecorded",
@@ -48,16 +48,10 @@ export const MANUFACTURING_STATUS_OPTIONS: DropdownOption[] = [
   { id: "complete", name: "Complete" },
 ];
 
-export const MATERIAL_CATEGORY_OPTIONS: DropdownOption[] = [
-  { id: "metal", name: "Metal" },
-  { id: "plastic", name: "Plastic" },
-  { id: "filament", name: "Filament" },
-  { id: "electronics", name: "Electronics" },
-  { id: "hardware", name: "Hardware" },
-  { id: "consumable", name: "Consumable" },
-  { id: "tool", name: "Tool" },
-  { id: "other", name: "Other" },
-];
+export const MATERIAL_CATEGORY_OPTIONS = MATERIAL_CATEGORIES.map((id) => ({
+  id,
+  name: id[0].toUpperCase() + id.slice(1),
+}));
 
 export const MATERIAL_STOCK_OPTIONS: DropdownOption[] = [
   { id: "ok", name: "Stock OK" },
