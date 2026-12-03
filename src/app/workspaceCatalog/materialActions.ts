@@ -139,7 +139,7 @@ export function useMaterialEditor({
     handleDeleteMaterial,
     handleMaterialSubmit,
     handleMaterialTransaction, pendingMaterialTransaction, forgetMaterialTransaction,
-    refreshStock: () => captureWorkspace().refresh(), handleUnauthorized,
+    refreshStock: () => captureWorkspace().refresh(), handleUnauthorized, inventoryAccountId: accountId,
     openCreateMaterialModal: openCreateInventoryItem,
     openEditMaterialModal,
   };

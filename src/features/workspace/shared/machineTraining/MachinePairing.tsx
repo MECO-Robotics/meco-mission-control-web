@@ -1,3 +1,4 @@
+import { ShopAppointments } from "./ShopAppointments";
 import { useState } from "react";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { levelLabels, useMachineRecord, type Qualification, type Pairing, type MachinesProps } from "./useMachineRecord";
@@ -41,6 +42,7 @@ export function MachinePairing({ task, machines, members }: MachinesProps & { ta
         }}>Record pairing</button>
       </fieldset>}
     </>}
+    <ShopAppointments taskId={task.id} />
     <button className="ghost-button" type="button" disabled={busy} onClick={() => { setOperator(""); setSupervisor(""); void load(); }}>Refresh pairing</button>
   </details>;
 }

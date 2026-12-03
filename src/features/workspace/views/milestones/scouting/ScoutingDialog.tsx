@@ -1,0 +1,87 @@
+import { ScoutCoverage } from "./ScoutCoverage";
+import { ObservationReview } from "./ObservationReview";
+import { useEffect, useRef, useState } from "react";
+import { ModalDialog } from "@/components/ModalDialog";
+import { requestApi } from "@/lib/auth/core/request";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
+
+interface Observation {
+  data: { id: string; match: string; team: number; cycles: number | null; status: string; note: string };
+  receivedAt: string; scoutId: string; scoutName: string; uploaderName: string;
+}
+type Register = { actor: { id: string; name: string } | null; records: Observation[]; decisions: {
+  match: string; team: number; lead: string; rationale: string; needsReview: boolean;
+  finding: { status: string; cycles: number | null; note: string; videoUrl: string; seconds: number };
+}[] };
+
+export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }: {
+  eventId: string; eventTitle: string; onClose: () => void; onUnauthorized: () => void;
+}) {
+  const path = "/milestones/" + encodeURIComponent(eventId) + "/scouting";
+  const [data, setData] = useState<Register>();
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const unauthorized = useRef(onUnauthorized);
+  useEffect(() => { unauthorized.current = onUnauthorized; }, [onUnauthorized]);
+  const local = Boolean(getLocalWorkspaceMode());
+  useEffect(() => {
+    if (local) return;
+    let live = true;
+    setBusy(true); setError("");
+    requestApi<Register>(path, {}, () => unauthorized.current()).then(rows => { if (live) setData(rows); })
+      .catch((cause: Error) => { if (live) { setError(cause.message); setData(undefined); } })
+      .finally(() => { if (live) setBusy(false); });
+    return () => { live = false; };
+  }, [local, path, revision]);
+  async function act(file?: File) {
+    if (!data?.actor || busy) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const submit = <T,>(suffix: string, body: unknown) => requestApi<T>(path + suffix,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, () => unauthorized.current());
+      if (file) {
+        if (file.size > 1024 * 1024) throw new Error("Choose an exported scouting file under 1 MB.");
+        const payload: unknown = JSON.parse(await file.text());
+        const { saved } = await submit<{ saved: number }>("/import", payload);
+        setMessage(saved ? saved + " new observations received." : "All observations in this file were already received.");
+        setRevision(current => current + 1);
+      } else {
+        const { default: template } = await import("./worksheet.html?raw");
+        const bytes = crypto.getRandomValues(new Uint8Array(32));
+        const token = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+        const { scoutName, assignments } = await submit<{ scoutName: string; assignments: { match: number; station: string }[] }>("/prepare", { token });
+        const payload = JSON.stringify({ token, scoutName, eventId, eventTitle, assignments }).replaceAll("<", "\\u003c");
+        const content = template.replace("SCOUT_DATA", () => payload);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([content], { type: "text/html" }));
+        link.download = eventTitle + " - " + scoutName + " - scouting.html"; link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        setMessage("Open the downloaded worksheet on the scouting device before going offline.");
+      }
+    } catch (cause) { setError(cause instanceof SyntaxError ? "Choose a JSON file exported by a scouting worksheet." : cause instanceof Error ? cause.message : "The scouting request failed."); }
+    finally { setBusy(false); }
+  }
+  return <ModalDialog label="Match scouting" onClose={() => { if (!busy) onClose(); }}><section className="modal-card modal-panel-surface">
+    <header className="panel-header compact-header"><div><h2>Match scouting</h2><p>{eventTitle}</p></div><button className="ghost-button" onClick={onClose} disabled={busy}>Close</button></header>
+    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    {local || data && !data.actor ? <p>Sign in with an active season roster account to prepare or import worksheets.</p> : null}
+    {data?.actor && <fieldset disabled={busy}><legend>Scout submissions</legend>
+      <button type="button" className="secondary-action" onClick={() => void act()}>Download offline worksheet</button>
+      <label className="field">Import completed submissions<input type="file" accept=".json,application/json" onChange={event => {
+        const file = event.target.files?.[0]; event.target.value = ""; if (file) void act(file);
+      }} /></label>
+    </fieldset>}
+    {!local && data && <ScoutCoverage path={path} onUnauthorized={onUnauthorized} />}
+    {data && data.records.length > 0 && <ObservationReview path={path} onUnauthorized={onUnauthorized} onChange={() => setRevision(value => value + 1)} />}
+    {data && <details><summary>Received observations ({data.records.length})</summary>
+      {data.decisions.length > 0 && <><h3>Video review decisions</h3><ul>{data.decisions.map(decision => <li key={JSON.stringify([decision.match, decision.team])}>
+        <strong>{decision.match} · Team {decision.team}</strong> · {decision.needsReview ? "Earlier decision · further review needed" : "Accepted finding"} · {decision.finding.status}
+        {decision.finding.cycles !== null && " · Cycles " + decision.finding.cycles} · {decision.finding.note} · {decision.lead}: {decision.rationale} · <a href={decision.finding.videoUrl} target="_blank" rel="noreferrer">Video</a> at {decision.finding.seconds}s
+      </li>)}</ul></>}
+      <ol>{data.records.map(({ data: row, scoutName, scoutId, uploaderName, receivedAt }) =>
+      <li key={JSON.stringify([scoutId, row.match, row.team])}>{row.match} · Team {row.team} · {row.status}{row.cycles !== null && " · Cycles " + row.cycles}{row.note && " · " + row.note} · Scout {scoutName} · Uploaded by {uploaderName} · {new Date(receivedAt).toLocaleString()}</li>)}</ol></details>}
+    {!local && <button type="button" className="ghost-button" disabled={busy} onClick={() => setRevision(current => current + 1)}>Refresh submissions</button>}
+  </section></ModalDialog>;
+}

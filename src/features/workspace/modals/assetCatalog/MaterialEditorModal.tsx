@@ -1,4 +1,7 @@
+import { EventSparePanel } from "./EventSparePanel";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { PhysicalCountPanel } from "./PhysicalCountPanel";
+import { LinearStockPanel } from "./LinearStockPanel";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { MaterialPayload, MaterialTransactionPayload } from "@/types/payloads";
@@ -18,12 +21,13 @@ interface MaterialEditorModalProps {
   activeMaterialId: string | null;
   setMaterialDraft: Dispatch<SetStateAction<MaterialPayload>>;
   bootstrap: BootstrapPayload;
-  refreshStock: () => Promise<boolean>;
   handleUnauthorized: () => void;
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
   pendingMaterialTransaction: MaterialTransactionPayload | null;
   forgetMaterialTransaction: (id: string) => void;
   handleMaterialTransaction: (payload: Omit<MaterialTransactionPayload, "operationId">, retryId?: string) => Promise<boolean>;
+  inventoryAccountId: string | null;
+  refreshStock: () => Promise<boolean>;
   materialTransactions: MaterialTransactionRecord[];
 }
 
@@ -40,7 +44,7 @@ export function MaterialEditorModal({
   bootstrap,
   requestPhotoUpload,
   handleMaterialTransaction, pendingMaterialTransaction: pending, forgetMaterialTransaction,
-  materialTransactions, refreshStock, handleUnauthorized,
+  materialTransactions, refreshStock, inventoryAccountId, handleUnauthorized,
 }: MaterialEditorModalProps) {
   const activeInventoryItem = bootstrap.materials.find((material) => material.id === activeMaterialId);
   const isTool = activeInventoryItem?.category === "tool" || (materialModalMode === "create" && materialDraft.category === "tool");
@@ -267,7 +271,12 @@ export function MaterialEditorModal({
           </ul>
         </section>
       ) : null}
-      {activeInventoryItem && materialModalMode === "edit" && <PhysicalCountPanel key={activeInventoryItem.id} materialId={activeInventoryItem.id} members={bootstrap.members} refreshStock={refreshStock} handleUnauthorized={handleUnauthorized} />}
+      {materialModalMode === "edit" && activeMaterialId && !isTool && !getLocalWorkspaceMode() &&
+        <EventSparePanel key={`spares-${activeMaterialId}`} materialId={activeMaterialId} unit={materialDraft.unit} events={bootstrap.milestones} refreshStock={refreshStock} accountId={inventoryAccountId} />}
+      {activeInventoryItem && materialModalMode === "edit" && <div key={activeInventoryItem.id} className="field modal-wide">
+        <PhysicalCountPanel materialId={activeInventoryItem.id} members={bootstrap.members} refreshStock={refreshStock} handleUnauthorized={handleUnauthorized} />
+        <LinearStockPanel material={activeInventoryItem} members={bootstrap.members} refreshStock={refreshStock} handleUnauthorized={handleUnauthorized} />
+      </div>}
     </EditorModalShell>
   );
 }
