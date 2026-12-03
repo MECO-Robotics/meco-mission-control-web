@@ -2,6 +2,10 @@
 
 This document captures the current web-app product and implementation shape on the `development` branch. It is intended to sit beside the older Word requirements documents and give future PRs a stable, repo-local reference for the app as it exists now.
 
+## Season scouting forms
+
+Leads can publish an event scouting form using previously published metrics from their team. An offline worksheet shows its issued revision, including numeric measurements or counts. Revision comparisons use matching definitions and units and display the underlying signed observations.
+
 ## Product Role
 
 `meco-mission-control-web` is the broad-screen Mission Control client. It should prioritize high-context planning, review, configuration, and coordination workflows that are too dense for the mobile app.

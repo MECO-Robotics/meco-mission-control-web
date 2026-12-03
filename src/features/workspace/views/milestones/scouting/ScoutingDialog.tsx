@@ -1,3 +1,4 @@
+import { ScoutingForms, type FormVersion } from "./ScoutingForms";
 import { ScoutCoverage } from "./ScoutCoverage";
 import { ObservationReview } from "./ObservationReview";
 import { useEffect, useRef, useState } from "react";
@@ -51,8 +52,8 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
         const { default: template } = await import("./worksheet.html?raw");
         const bytes = crypto.getRandomValues(new Uint8Array(32));
         const token = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
-        const { scoutName, assignments } = await submit<{ scoutName: string; assignments: { match: number; station: string }[] }>("/prepare", { token });
-        const payload = JSON.stringify({ token, scoutName, eventId, eventTitle, assignments }).replaceAll("<", "\\u003c");
+        const { scoutName, assignments, form } = await submit<{ form?:FormVersion; scoutName: string; assignments: { match: number; station: string }[] }>("/prepare", { token });
+        const payload = JSON.stringify({ token, scoutName, eventId, eventTitle, assignments, form }).replaceAll("<", "\\u003c");
         const content = template.replace("SCOUT_DATA", () => payload);
         const link = document.createElement("a");
         link.href = URL.createObjectURL(new Blob([content], { type: "text/html" }));
@@ -73,6 +74,7 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
         const file = event.target.files?.[0]; event.target.value = ""; if (file) void act(file);
       }} /></label>
     </fieldset>}
+    {!local && data && <ScoutingForms path={path} />}
     {!local && data && <ScoutCoverage path={path} onUnauthorized={onUnauthorized} />}
     {data && data.records.length > 0 && <ObservationReview path={path} onUnauthorized={onUnauthorized} onChange={() => setRevision(value => value + 1)} />}
     {data && <details><summary>Received observations ({data.records.length})</summary>
