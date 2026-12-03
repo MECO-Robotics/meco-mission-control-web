@@ -188,6 +188,15 @@ orders and shortages for a second team member to act on. The planner identifies 
 Unknown stock or a missing requested reserve leaves the shortfall unknown.
 The scenario closes without changing stock, placing orders or reserving parts.
 
+## Inter-team pit loans
+
+Tools opens the pit loan desk. Issuing whole inventory units records the receiving
+team and decreases shared stock. A loan stays outstanding until its full quantity
+has been returned. Partial returns restore only the quantity received. Consumable
+donations appear in history without a return obligation. Both issue and return
+confirm a browser operation ID so retrying an interrupted request cannot move
+stock twice.
+
 ## Event packing
 
 Competition, practice and demo milestone details in Schedule offer **Packing
@@ -199,6 +208,16 @@ resets all movement counts. **Load out** compares packed counts with the plan.
 Save each crew handoff. A concurrent update asks the second editor to reload
 the saved manifest. Names and containers are locked for lines that have packed
 items. A saved correction to zero releases that line for changes.
+
+## Machine demonstrations and operator pairing
+
+People records in a shared workspace retain machine-specific signed introduction, supervised use, independent use and revocation history. A signed-in, roster-linked mentor or admin records an observed demonstration for another member or records why a qualification was revoked. The machine's identity comes from the Tools catalog. Give each separately tracked machine its own tool record.
+
+In a saved in-house manufacturing task, Machine operator pairing uses the existing owner and assignees. A supervised operator needs a distinct, independently qualified task participant on the same machine. The signing mentor or admin chooses the supervisor. An independently qualified student assigned to the task can supervise a pairing when the reviewer authorizes it. The task mentor can also supervise when independently qualified. Pairings retain their sign-offs and flag a subsequent change in qualification or task participation when reopened or refreshed.
+
+## Manufacturing batch travelers
+
+In a shared workspace, open an in-house manufacturing task’s advanced details to see its batch traveler. A lead, mentor or admin starts the batch with its saved piece count and ordered operations. Assigned operators and those supervisors can move part of a batch forward, hold pieces at the current station for rework, or record scrap. A reason accompanies each hold or scrap. Advancing at the last operation records finished pieces. Movement history records the time, operator, quantities and reason. A stale movement requires refreshing and selecting a source again. Task completion and QA remain separate decisions.
 
 ## Match inspections
 

@@ -1,3 +1,4 @@
+import { PitLoanDesk } from "./materials/PitLoanDesk";
 import { MaterialBuildPlan } from "./materials/MaterialBuildPlan";
 import { MATERIALS_GRID_TEMPLATE } from "./materials/materialsTableLayout";
 import { useMemo, useState, type CSSProperties } from "react";
@@ -35,6 +36,9 @@ import {
 
 interface MaterialsViewProps {
   bootstrap: BootstrapPayload;
+  loanScope?: string;
+  handleUnauthorized?: () => void;
+  loadWorkspace?: () => Promise<unknown>;
   inventoryKind?: "materials" | "tools";
   openCreateMaterialModal: (category?: "tool") => void;
   openEditMaterialModal: (item: MaterialRecord) => void;
@@ -42,11 +46,12 @@ interface MaterialsViewProps {
 
 export function MaterialsView({
   bootstrap,
-  inventoryKind = "materials",
+  inventoryKind = "materials", loanScope, handleUnauthorized, loadWorkspace,
   openCreateMaterialModal,
   openEditMaterialModal,
 }: MaterialsViewProps) {
   const [planning, setPlanning] = useState(false);
+  const [loansOpen, setLoansOpen] = useState(false);
   const isToolsView = inventoryKind === "tools";
   const categoryOptions = MATERIAL_CATEGORY_OPTIONS.filter((option) => (option.id === "tool") === isToolsView);
   const itemLabel = isToolsView ? "Tool" : "Material";
@@ -160,6 +165,7 @@ export function MaterialsView({
             })}
           />
           {!isToolsView && <button type="button" className="secondary-action" onClick={() => setPlanning(true)}>Plan build</button>}
+          {isToolsView && loanScope && <button type="button" className="secondary-action" onClick={() => setLoansOpen(true)}>Pit loans</button>}
           <WorkspaceTopbarAddMenu
             actions={buildSingleAddMenuAction({ label: `Add ${itemLabel.toLowerCase()}`, onSelect: () => openCreateMaterialModal(isToolsView ? "tool" : undefined) })}
             ariaLabel={`Add ${itemLabel.toLowerCase()}`}
@@ -170,6 +176,7 @@ export function MaterialsView({
       </AppTopbarSlotPortal>
 
       {planning && !isToolsView && <MaterialBuildPlan materials={inventoryItems} purchases={bootstrap.purchaseItems} onClose={() => setPlanning(false)} />}
+      {isToolsView && loansOpen && loanScope && <PitLoanDesk key={loanScope} scope={loanScope} materials={bootstrap.materials} onUnauthorized={handleUnauthorized} refresh={loadWorkspace} onClose={() => setLoansOpen(false)} />}
       <div className={`table-shell ${materialsFilterMotionClass}`}>
         <div
           className="ops-table ops-table-header materials-table"
