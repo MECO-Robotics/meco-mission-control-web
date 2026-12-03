@@ -1,3 +1,5 @@
+import { isPackingMilestone } from "@/lib/packingManifest";
+import { EventPackingDialog } from "./EventPackingDialog";
 import { ReportHistoryList } from "../workLogs/ReportHistoryList";
 import { ModalDialog } from "@/components/ModalDialog";
 import type { CSSProperties, Dispatch, FormEvent, SetStateAction } from "react";
@@ -22,6 +24,7 @@ import {
 import { formatMilestoneRecordDate, formatMilestoneEndDateTime } from "./milestonesViewUtils";
 
 interface MilestonesEventDetailsModalProps {
+  onUnauthorized: () => void;
   activeMilestone: MilestoneRecord;
   bootstrap: BootstrapPayload;
   milestoneModalMode: "detail" | "edit";
@@ -49,6 +52,7 @@ interface MilestonesEventDetailsModalProps {
 }
 
 export function MilestonesEventDetailsModal({
+  onUnauthorized,
   activeMilestone,
   bootstrap,
   isDeletingMilestone,
@@ -74,10 +78,12 @@ export function MilestonesEventDetailsModal({
   setMilestoneStartDate,
   setMilestoneStartTime,
 }: MilestonesEventDetailsModalProps) {
+  const [packing, setPacking] = useState(false);
   const [editingField, setEditingField] = useState<MilestoneDetailEditableField | null>(null);
 
   useEffect(() => {
     setEditingField(null);
+    setPacking(false);
   }, [activeMilestone.id, milestoneModalMode]);
 
   if (!modalPortalTarget) {
@@ -283,6 +289,7 @@ export function MilestonesEventDetailsModal({
 
             <section className="modal-wide"><h3>Results</h3><ReportHistoryList reports={bootstrap.reports.filter((report) => report.targetRefs.some((target) => target.kind === "milestone" && target.id === activeMilestone.id))} bootstrap={bootstrap} /></section>
             <div className="modal-actions modal-wide">
+              {isPackingMilestone(activeMilestone.type) && <button type="button" className="secondary-action" onClick={() => setPacking(true)}>Packing manifest</button>}
               {onRecordResult ? <button className="secondary-action" type="button" onClick={() => onRecordResult(activeMilestone)}>Record result</button> : null}
               <button className="primary-action" onClick={() => onEditMilestone(activeMilestone)} type="button">
                 Edit milestone
@@ -291,6 +298,7 @@ export function MilestonesEventDetailsModal({
           </div>
         )}
       </section>
+      {packing && !isEditMode && <EventPackingDialog onUnauthorized={onUnauthorized} key={activeMilestone.id} milestone={activeMilestone} milestones={bootstrap.milestones} onClose={() => setPacking(false)} />}
     </ModalDialog>,
     modalPortalTarget,
   );

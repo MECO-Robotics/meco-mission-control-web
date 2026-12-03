@@ -54,6 +54,7 @@ export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
         <div className="workspace-schedule-scroll" data-tutorial-target="schedule-view">
           <WorkspaceSubPanel disableAnimations={disablePanelAnimations} isActive swipeDirection={taskSwipeDirection}>
             <MemoizedTimelineView
+              onUnauthorized={props.handleUnauthorized}
               onSaveMeeting={props.handleMeetingSave}
               activePersonFilter={activePersonFilter}
               bootstrap={bootstrap}

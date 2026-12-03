@@ -12,6 +12,7 @@ import { MilestonesMilestoneModalFields } from "./sections/MilestonesEventModalF
 import { MilestonesMilestoneModalReadinessSection } from "./sections/MilestonesEventModalReadinessSection";
 
 interface MilestonesMilestoneModalProps {
+  onUnauthorized: () => void;
   activeMilestone: MilestoneRecord | null;
   bootstrap: BootstrapPayload;
   milestoneError: string | null;
@@ -40,6 +41,7 @@ interface MilestonesMilestoneModalProps {
 }
 
 export function MilestonesMilestoneModal({
+  onUnauthorized,
   activeMilestone,
   bootstrap,
   milestoneError,
@@ -88,6 +90,7 @@ export function MilestonesMilestoneModal({
   if (milestoneModalMode === "detail" || milestoneModalMode === "edit") {
     return activeMilestone ? (
       <MilestonesEventDetailsModal
+        onUnauthorized={onUnauthorized}
         activeMilestone={activeMilestone}
         bootstrap={bootstrap}
         isDeletingMilestone={isDeletingMilestone}
