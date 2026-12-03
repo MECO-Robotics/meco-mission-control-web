@@ -175,6 +175,10 @@ exclusion reason. The report records the drive team's choice or decision to
 retest, with its rationale. Expanding the saved report in Results shows the
 comparison and the individual runs supporting it.
 
+## Linear stock and cut lists
+
+Open a material inventoried by length and expand **Cut lists and offcuts**. Identify each measured length with its physical mark. Marking a piece identifies existing stock on the shelf. Enter part dimensions and saw kerf in the catalog unit. The layout assigns each finished part to an individual piece. An exact whole remnant can be used intact. A completed job records measured returns under their original marks and subtracts the finished parts and waste from the stock ledger once.
+
 ## Physical stock counts
 
 The inventory item editor contains a physical count sheet for its bin. A signed-in roster member records the quantity on the shelf. The sheet retains the unit, location, expected balance, observed quantity, variance, counter and note. A later stock movement or count requires a recount. A mentor or admin reconciles the latest valid count and the inventory history shows the resulting absolute balance, including a verified zero.
@@ -196,6 +200,10 @@ has been returned. Partial returns restore only the quantity received. Consumabl
 donations appear in history without a return obligation. Both issue and return
 confirm a browser operation ID so retrying an interrupted request cannot move
 stock twice.
+
+## Event pit assistance
+
+Robot competition details contain a collapsed request log. The crew records a requesting team, need, meeting point and time constraint, then compares competing offers. One offer is accepted at a time. Replacing it calls out both teams. Withdrawals reopen a request for the remaining volunteers. Confirming handoff or cancellation closes the record and retains its signed history.
 
 ## Event packing
 
@@ -255,6 +263,10 @@ Competition milestone details open Match scouting. Signed-in scouts download a s
 ## Scout coverage and breaks
 
 The Match scouting dialog shows six driver stations by qualification match. Leads set a range for one scout, assign relief or release the remaining matches. Received station reports retain the original observer. A downloaded scouting worksheet suggests the station assigned when it was prepared and lets the scout correct a station after an offline handoff.
+
+## Reviewing scouting observations
+
+In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
 
 ## External drawing releases
 
