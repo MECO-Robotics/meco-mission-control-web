@@ -29,6 +29,7 @@ function entryText(entry: EntryData) {
 export function RobotFaultDialog({ subsystemId, name, onClose }: { subsystemId: string; name: string; onClose: () => void }) {
   const path = "/robot-faults/" + encodeURIComponent(subsystemId);
   const unauthorized = useContext(WorkspaceSessionExpiry);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [selected, setSelected] = useState("");
   const [kind, setKind] = useState<EntryData["kind"] | null>(null);
@@ -46,8 +47,10 @@ export function RobotFaultDialog({ subsystemId, name, onClose }: { subsystemId: 
   useEffect(() => {
     if (local) return;
     let current = true;
+    setInitialLoading(true);
     requestApi<Sheet>(path, {}, unauthorized).then(data => { if (current) setSheet(data); })
-      .catch((cause: Error) => { if (current) setError(cause.message); });
+      .catch((cause: Error) => { if (current) setError(cause.message); })
+      .finally(() => { if (current) setInitialLoading(false); });
     return () => { current = false; };
   }, [path, unauthorized, local]);
   function start(action: typeof kind) {
@@ -85,7 +88,7 @@ export function RobotFaultDialog({ subsystemId, name, onClose }: { subsystemId: 
       <button type="button" className="ghost-button" disabled={busy} onClick={onClose}>Close</button></header>
     {error && <p role="alert">{error}</p>}
     {local ? <p>Sign in to share robot fault evidence with the pit crew.</p> : <>
-      <button type="button" disabled={busy} onClick={() => void refresh()}>Refresh investigations</button>
+      <button type="button" disabled={busy || initialLoading} onClick={() => void refresh()}>Refresh investigations</button>
       {sheet && <>
         <label className="field">Investigation<select disabled={busy} value={selected} onChange={e => { setSelected(e.target.value); start(null); }}>
           <option value="">Select investigation</option>
