@@ -111,7 +111,7 @@ export function FittedHardwareDialog({ subsystemId, name, onClose }: { subsystem
   const unauthorized = useContext(WorkspaceSessionExpiry);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [selection, setSelection] = useState({ practice: "", competition: "" });
-  const [capturing, setCapturing] = useState(false);
+  const [captureSource, setCaptureSource] = useState<Sheet | null>(null);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
@@ -134,15 +134,15 @@ export function FittedHardwareDialog({ subsystemId, name, onClose }: { subsystem
   function saved(capture: Capture) {
     setSheet(current => current && { ...current, history: [...current.history.filter(row => row.id !== capture.id), capture] });
     setSelection(current => ({ ...current, [capture.request.robot]: capture.id }));
-    setCapturing(false);
+    setCaptureSource(null);
   }
   return <ModalDialog label="Compare fitted hardware" onClose={() => { if (!busy) onClose(); }}><section className="modal-card modal-panel-surface">
     <header className="panel-header compact-header"><div><h2>Compare fitted hardware</h2><p>{name}</p></div><button type="button" disabled={busy} onClick={onClose}>Close</button></header>
     {local ? <p>Sign in to compare the team’s fitted hardware.</p> : <>
       {error && <p role="alert">{error}</p>}
-      {capturing && sheet ? <CaptureForm sheet={sheet} path={path} saved={saved} cancel={() => setCapturing(false)} busy={busy} setBusy={setBusy}/> : <>
+      {captureSource ? <CaptureForm sheet={captureSource} path={path} saved={saved} cancel={() => setCaptureSource(null)} busy={busy} setBusy={setBusy}/> : <>
         <button type="button" onClick={() => setRevision(value => value + 1)}>Refresh captures</button>
-        {sheet?.canCapture && <button type="button" onClick={() => setCapturing(true)}>Capture fitted hardware</button>}
+        {sheet?.canCapture && <button type="button" onClick={() => setCaptureSource(sheet)}>Capture fitted hardware</button>}
         {sheet && <>{robots.map(role => {
           const capture = role === "practice" ? practice : competition;
           return <div key={role}><label className="field">{role === "practice" ? "Practice capture" : "Competition capture"}
