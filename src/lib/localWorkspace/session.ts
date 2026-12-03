@@ -3,7 +3,8 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import { normalizeBootstrapPayload } from "@/lib/auth/bootstrap/payload";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { localRosterInsights } from "./roster";
-import { applyLocalCommand, refreshLocalTaskState } from "./commands";
+import { applyLocalCommand } from "./commands";
+import { refreshLocalTaskState } from "./taskState";
 
 const STORAGE_KEY = "meco.local-demo.v1";
 export const DEMO_STOCK_RETRY_PREFIX = "meco.local-demo.stock-retry.v1:";
