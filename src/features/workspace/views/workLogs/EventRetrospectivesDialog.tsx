@@ -11,6 +11,7 @@ interface EventRef {
   title: string;
   date: string;
   endDate?: string;
+  startAt?: string|null;
 }
 interface Line {
   id: string;
@@ -208,10 +209,10 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
       .find((entry) => entry.command.kind === "verify")?.target;
   const after =
     mode === "revise"
-      ? (verifyEvent?.date ?? plan?.target?.date)
+      ? (verifyEvent ?? plan?.target)
       : mode === "reschedule"
-        ? (verifyEvent?.date ?? record?.source.date)
-        : sourceEvent?.date;
+        ? (verifyEvent ?? record?.source)
+        : sourceEvent;
   const background =
     sourceEvent &&
     sourceLog &&
@@ -423,7 +424,7 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
                     <label className="field">
                       Verification event
                       <select
-                        key={after}
+                        key={after?.id}
                         aria-label="Verification event"
                         required
                         defaultValue=""
@@ -431,10 +432,10 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
                       >
                         <option value="">Choose later event</option>
                         {sheet.events
-                          .filter((e) => after && e.date > after)
+                          .filter((e) => after && e.id!==after.id && (e.startAt && after.startAt ? Date.parse(e.startAt)>Date.parse(after.startAt) : e.date > after.date))
                           .map((e) => (
                             <option key={e.id} value={e.id}>
-                              {e.title} · {e.date}
+                              {e.title} · {e.startAt ? new Date(e.startAt).toLocaleString() : e.date}
                             </option>
                           ))}
                       </select>
