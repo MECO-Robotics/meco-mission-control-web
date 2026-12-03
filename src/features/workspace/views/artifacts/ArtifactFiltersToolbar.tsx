@@ -10,6 +10,7 @@ import type { ArtifactSortField } from "./artifactInventoryModel";
 
 interface ArtifactFiltersToolbarProps {
   artifactNoun: string;
+  onOpenOutreach?: () => void;
   search: string;
   setSearch: (value: string) => void;
   setStatusFilter: (value: FilterSelection) => void;
@@ -25,6 +26,7 @@ interface ArtifactFiltersToolbarProps {
 
 export function ArtifactFiltersToolbar({
   artifactNoun,
+  onOpenOutreach,
   search,
   setSearch,
   setStatusFilter,
@@ -69,6 +71,7 @@ export function ArtifactFiltersToolbar({
           placeholder={`Search ${artifactNoun}...`}
           value={search}
         />
+        {onOpenOutreach && <button className="secondary-action" type="button" onClick={onOpenOutreach}>Outreach evidence</button>}
       </div>
     </AppTopbarSlotPortal>
   );
