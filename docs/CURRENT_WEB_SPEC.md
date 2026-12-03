@@ -186,3 +186,16 @@ resets all movement counts. **Load out** compares packed counts with the plan.
 Save each crew handoff. A concurrent update asks the second editor to reload
 the saved manifest. Names and containers are locked for lines that have packed
 items. A saved correction to zero releases that line for changes.
+
+## Match inspections
+
+Robot competition milestones offer **Match turnaround** in the milestone detail.
+Start a match from a short list of robot-specific checks or reuse the selected
+match’s check names. Every new match requires fresh signatures. A failed check
+names a repair owner and records an observation. The owner signs the completed
+repair, then another crew member verifies it or returns it for further work.
+
+Open defects remain visible across matches for the whole event. The crew can
+hand repairs to another active member, inspect the signature history and see
+how many checks have passed for the selected match. Recording an inspection
+requires a signed-in crew member linked to the season roster.
