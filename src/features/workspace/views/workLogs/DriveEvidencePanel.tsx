@@ -73,16 +73,9 @@ const titles: Record<Kind, string> = {
   check: "Verify using a later trial",
 };
 function Source({ value }: { value: string }) {
-  try {
-    const link = new URL(value);
-    if (["http:", "https:"].includes(link.protocol))
-      return (
-        <a target="_blank" rel="noreferrer" href={link.href}>
-          {value}
-        </a>
-      );
-  } catch {
-    /* A local log or video may be identified by filename. */
+  const link = URL.canParse(value) ? new URL(value) : null;
+  if (link && (link.protocol === "http:" || link.protocol === "https:")) {
+    return <a target="_blank" rel="noreferrer" href={link.href}>{value}</a>;
   }
   return <span>{value}</span>;
 }
