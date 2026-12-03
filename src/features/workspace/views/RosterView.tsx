@@ -2,6 +2,7 @@ import { Briefcase } from "lucide-react";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
 import React from "react";
 import { buildAvailableStudentRoster, getPresentRosterMemberIds } from "./roster/availableStudentsRoster";
+import { filterRosterMembers, sortMembersByElevation, sortMembersByName, type RosterPeopleFilter } from "./roster/rosterDirectoryViewModel";
 import { useRosterInsights } from "./roster/useRosterInsights";
 import { buildAttendanceWeek } from "./roster/rosterAttendanceWeek";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -94,7 +95,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   rosterMentors,
   externalMembers,
 }) => {
-  const [peopleFilter, setPeopleFilter] = useRememberedViewState("people.peopleFilter", "all");
+  const [peopleFilter, setPeopleFilter] = useRememberedViewState<RosterPeopleFilter>("people.peopleFilter", "all");
   const [peopleSort, setPeopleSort] = useRememberedViewState("people.sort", "name");
   const [peopleSortDirection, setPeopleSortDirection] = useRememberedViewState<"asc" | "desc">("people.sortDirection", "asc");
   const insights = useRosterInsights({ bootstrap, projectId: selectedProject?.id ?? null, seasonId: selectedSeasonId });
@@ -107,16 +108,10 @@ export const RosterView: React.FC<RosterViewProps> = ({
   const [reactivateExistingMember, setReactivateExistingMember] = React.useState(false);
   const [reactivateMemberId, setReactivateMemberId] = React.useState("");
 
-  const sortedStudents = [...students].sort((a, b) => {
-    const priority = Number(isLeadStudent(b)) - Number(isLeadStudent(a));
-    return priority !== 0 ? priority : a.name.localeCompare(b.name);
-  });
-  const sortedMentors = [...rosterMentors].sort((a, b) => {
-    const priority = Number(isAdminMentor(b)) - Number(isAdminMentor(a));
-    return priority !== 0 ? priority : a.name.localeCompare(b.name);
-  });
-  const sortedExternalMembers = [...externalMembers].sort((a, b) => a.name.localeCompare(b.name));
-  const sortedUnknownMembers = bootstrap.members.filter((member) => member.role === "unknown").sort((a, b) => a.name.localeCompare(b.name));
+  const sortedStudents = sortMembersByElevation(students, isLeadStudent);
+  const sortedMentors = sortMembersByElevation(rosterMentors, isAdminMentor);
+  const sortedExternalMembers = sortMembersByName(externalMembers);
+  const sortedUnknownMembers = sortMembersByName(bootstrap.members.filter(member => member.role === "unknown"));
 
   const responsibleGroups = React.useMemo(
     () => bootstrap.responsibleGroups.filter((group) => !group.isArchived && (!selectedProject || group.projectIds.includes(selectedProject.id))),
@@ -131,23 +126,12 @@ export const RosterView: React.FC<RosterViewProps> = ({
     }));
     return groups;
   }, [responsibleGroups]);
-  const normalizedSearch = searchText.trim().toLowerCase();
   const filterMembers = (members: MemberRecord[]) => {
-    const scopedMembers = members.filter(member => peopleFilter === "all" || (peopleFilter === "present" ? presentMemberIds.has(member.id) : peopleFilter === "available" ? presenceById.get(member.id)?.state === "available" : insightById.get(member.id)?.availabilityStatus === "overloaded"));
-    const searchedMembers = normalizedSearch.length === 0 ? scopedMembers : scopedMembers.filter((member) =>
-      [
-        member.name,
-        member.email,
-        member.role,
-        member.elevated ? "elevated" : "",
-        (groupNamesByMemberId.get(member.id) ?? []).join(" "),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedSearch),
-    );
+    const searchedMembers = filterRosterMembers({
+      members, peopleFilter, presentMemberIds, presenceById, insightById, searchText, groupNamesByMemberId,
+    });
     const groupName = (member: MemberRecord) => (groupNamesByMemberId.get(member.id) ?? []).join(", ");
-    return [...searchedMembers].sort((a, b) => {
+    return searchedMembers.sort((a, b) => {
       const priority = peopleSort === "group" ? groupName(a).localeCompare(groupName(b)) : peopleSort === "role" ? a.role.localeCompare(b.role) : a.name.localeCompare(b.name);
       return priority * (peopleSortDirection === "asc" ? 1 : -1);
     });
@@ -298,7 +282,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                       <select
                         aria-label="Filter people"
                         className="toolbar-filter-select"
-                        onChange={(event) => setPeopleFilter(event.target.value)}
+                        onChange={(event) => setPeopleFilter(event.target.value as RosterPeopleFilter)}
                         value={peopleFilter}
                       >
                         <option value="all">{ALL_FILTER_LABEL}</option>

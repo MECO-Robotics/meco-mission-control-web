@@ -288,6 +288,17 @@ test("local purchase receipts preserve operation identity, stock updates and lin
   expect(state.materials[0]).toMatchObject({ onHandQuantity: 0.5, location: "Material shelf" });
   expect(state.materialTransactions).toContainEqual(expect.objectContaining({ movementType: "receipt", quantityDelta: 0.5, materialId: "steel", purchaseItemId: "material-purchase", purchaseReceiptId: materialReceipt.id }));
 
+  const manual = { movementType: "receipt", quantity: 0.5, reason: "Received through purchase Bearing", taskId: "task", projectId: "robot-project" };
+  const receivedState = structuredClone(state);
+  expect(() => command(state, "/materials/steel/transactions", { ...manual, operationId: "material-receipt" })).toThrow("different material transaction");
+  expect(state).toEqual(receivedState);
+  const replayReceipt = command<{ receipt: { id: string } }>(state, "/purchases/material-purchase/receipts", { operationId: "material-receipt", quantity: 0.5, location: "Material shelf" }).receipt;
+  expect(replayReceipt.id).toBe(materialReceipt.id);
+  command(state, "/materials/steel/transactions", { ...manual, operationId: "manual-receipt" });
+  const manualState = structuredClone(state);
+  expect(() => command(state, "/purchases/material-purchase/receipts", { operationId: "manual-receipt", quantity: 0.5, location: "Material shelf" })).toThrow("different receipt payload");
+  expect(state).toEqual(manualState);
+
   state.purchaseItems.push({ ...state.purchaseItems[0], id: "service-purchase", kind: "manufacturing-service", quantity: 3, receipts: [] });
   const serviceReceipt = command<{ receipt: { quantity: number; partInstanceIds: string[] } }>(state, "/purchases/service-purchase/receipts", { operationId: "service-receipt", quantity: 1.5, location: "Shop" }).receipt;
   expect(serviceReceipt.quantity).toBe(1.5);
@@ -499,4 +510,18 @@ test("replaying a conditional task patch recognizes canonical arrays and inferre
   expect(state.tasks[0].subsystemIds).toEqual(["primary", "parent"]);
   edit();
   expect(state.tasks[0].subsystemIds).toEqual(["primary", "parent"]);
+});
+
+test("local material balances round every ledger entry across repeated decimal receipts", () => {
+  const state = snapshot();
+  state.materials.push({ id: "wire", name: "Wire", category: "metal", unit: "m", onHandQuantity: 0, reorderPoint: null, location: "A", preferredVendorId: null, notes: "" });
+  const movement = (operationId: string, quantity: number) => command(state, "/materials/wire/transactions", {
+    movementType: "receipt", operationId, quantity, reason: "count",
+  });
+  movement("opening", 4000);
+  for (let i = 0; i < 6; i++) movement(String(i), 0.1);
+  expect(state.materials.at(-1)?.onHandQuantity).toBe(4000.6);
+  const loaded: BootstrapPayload = JSON.parse(JSON.stringify(state));
+  command(loaded, "/materials/wire/transactions", { movementType: "consumption", operationId: "subtract", quantity: 0.1, reason: "use" });
+  expect(loaded.materials.at(-1)?.onHandQuantity).toBe(4000.5);
 });
