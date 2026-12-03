@@ -219,6 +219,10 @@ In a saved in-house manufacturing task, Machine operator pairing uses the existi
 
 In a shared workspace, open an in-house manufacturing task’s advanced details to see its batch traveler. A lead, mentor or admin starts the batch with its saved piece count and ordered operations. Assigned operators and those supervisors can move part of a batch forward, hold pieces at the current station for rework, or record scrap. A reason accompanies each hold or scrap. Advancing at the last operation records finished pieces. Movement history records the time, operator, quantities and reason. A stale movement requires refreshing and selecting a source again. Task completion and QA remain separate decisions.
 
+## Robot fault investigations
+
+A subsystem's editor opens its fault history. Pit crew can record a symptom against a named match or bench test with a source reference and time. Interventions retain the work and changed hardware. Follow-up checks distinguish recurrence, inconclusive evidence and a symptom that could not be reproduced. A signed closure retains the reasoning and a later recurrence reopens the same history.
+
 ## Match inspections
 
 Robot competition milestones offer **Match turnaround** in the milestone detail.
@@ -247,5 +251,9 @@ Competition milestone details open Match scouting. Signed-in scouts download a s
 ## Scout coverage and breaks
 
 The Match scouting dialog shows six driver stations by qualification match. Leads set a range for one scout, assign relief or release the remaining matches. Received station reports retain the original observer. A downloaded scouting worksheet suggests the station assigned when it was prepared and lets the scout correct a station after an offline handoff.
+
+## Reviewing scouting observations
+
+In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
 
 In competition-event scouting, Pit interviews records assigned visits, team-reported answers and unavailable contacts. A strategy lead can compare an answer against a specific match observation, assign a follow-up and close the visit with a signed outcome.
