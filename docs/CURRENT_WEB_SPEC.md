@@ -170,6 +170,10 @@ overdue counts plus the full date range. Clicking expands the lane. Status color
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
 
+## Fitted robot hardware
+
+The selected robot subsystem opens **Compare fitted hardware**. A season crew member captures the installed references or extends a past build with replacements, records the observed revisions and attaches scoped test results. Selecting practice and competition captures identifies differing fit, unknown revisions and evidence to review while preserving earlier builds.
+
 ## Practice configuration comparisons
 
 A practice milestone report can compare two named robot configurations on one
@@ -178,6 +182,10 @@ to its configuration's count, median and range. A disrupted run retains its
 exclusion reason. The report records the drive team's choice or decision to
 retest, with its rationale. Expanding the saved report in Results shows the
 comparison and the individual runs supporting it.
+
+## Linear stock and cut lists
+
+Open a material inventoried by length and expand **Cut lists and offcuts**. Identify each measured length with its physical mark. Marking a piece identifies existing stock on the shelf. Enter part dimensions and saw kerf in the catalog unit. The layout assigns each finished part to an individual piece. An exact whole remnant can be used intact. A completed job records measured returns under their original marks and subtracts the finished parts and waste from the stock ledger once.
 
 ## Physical stock counts
 
@@ -200,6 +208,10 @@ has been returned. Partial returns restore only the quantity received. Consumabl
 donations appear in history without a return obligation. Both issue and return
 confirm a browser operation ID so retrying an interrupted request cannot move
 stock twice.
+
+## Event pit assistance
+
+Robot competition details contain a collapsed request log. The crew records a requesting team, need, meeting point and time constraint, then compares competing offers. One offer is accepted at a time. Replacing it calls out both teams. Withdrawals reopen a request for the remaining volunteers. Confirming handoff or cancellation closes the record and retains its signed history.
 
 ## Event packing
 
@@ -248,6 +260,10 @@ In a saved material’s editor, open Event spare reservations to see which event
 
 Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
 
+## Machine and mentor appointments
+
+Under a saved in-house task’s Machine operator pairing, open Machine and mentor appointments. A current pairing with an independently qualified roster mentor enables booking. Times appear in the browser’s local time zone. Booked slots show the machine, operator, mentor and originating task, including other tasks using the same people or machine. A participant or mentor may withdraw an active slot with a reason. The original appointment remains in its task history.
+
 ## Match scouting
 
 Competition milestone details open Match scouting. Signed-in scouts download a small self-contained worksheet prepared for the event and their roster identity. The worksheet works offline, stores saved rows in the browser and exports selected rows to a portable JSON file. A scout can correct or omit an entry before export. A signed-in event crew member may import the file on another device. Received observations retain the original scout and uploader and differentiate an observed zero from missed observation or a no-show.
@@ -255,3 +271,13 @@ Competition milestone details open Match scouting. Signed-in scouts download a s
 ## Scout coverage and breaks
 
 The Match scouting dialog shows six driver stations by qualification match. Leads set a range for one scout, assign relief or release the remaining matches. Received station reports retain the original observer. A downloaded scouting worksheet suggests the station assigned when it was prepared and lets the scout correct a station after an offline handoff.
+
+## Reviewing scouting observations
+
+In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
+
+In competition-event scouting, Pit interviews records assigned visits, team-reported answers and unavailable contacts. A strategy lead can compare an answer against a specific match observation, assign a follow-up and close the visit with a signed outcome.
+
+## External drawing releases
+
+On a saved outsourced Manufacturing task, open External drawing releases to issue a drawing packet to a named supplier. Review the part, revision and quantity, record file checksums, then download the packet for the supplier. A team member records the supplier’s acknowledgement and the inspection of returned pieces. When issuing a new revision, explicitly retain any pieces the supplier should finish under the preceding revision. Downloading a superseded packet includes the replacement release ID and current outstanding balance.

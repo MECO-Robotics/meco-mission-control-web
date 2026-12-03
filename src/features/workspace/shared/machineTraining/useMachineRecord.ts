@@ -22,7 +22,7 @@ export function useMachineRecord<T>(path: string) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const retry = useRef({ signature: "", key: "" });
-  async function load(command?: object) {
+  async function load(command?: object, commandPath = path) {
     if (pending.current) return false;
     pending.current = true;
     setBusy(true);
@@ -33,7 +33,7 @@ export function useMachineRecord<T>(path: string) {
       if (command) {
         const signature = JSON.stringify(command);
         if (retry.current.signature !== signature) retry.current = { signature, key: createClientOperationId() };
-        await requestItem(path, "POST", { ...command, operationId: retry.current.key }, onUnauthorized);
+        await requestItem(commandPath, "POST", { ...command, operationId: retry.current.key }, onUnauthorized);
         acknowledged = true;
         setData(undefined);
       }

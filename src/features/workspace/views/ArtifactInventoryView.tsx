@@ -22,6 +22,7 @@ interface ArtifactInventoryViewProps {
   openCreateArtifactModal: (kind: ArtifactKind) => void;
   openEditArtifactModal: (artifact: ArtifactRecord) => void;
   title?: string;
+  onOpenGrants?: () => void;
   onOpenOutreach?: () => void;
 }
 
@@ -31,6 +32,7 @@ export function ArtifactInventoryView({
   kinds,
   openCreateArtifactModal,
   openEditArtifactModal,
+  onOpenGrants,
   onOpenOutreach,
   title,
 }: ArtifactInventoryViewProps) {
@@ -113,6 +115,7 @@ export function ArtifactInventoryView({
   return (
     <section className={`panel dense-panel ${WORKSPACE_PANEL_CLASS}`}>
       <ArtifactFiltersToolbar
+        onOpenGrants={onOpenGrants}
         onOpenOutreach={onOpenOutreach}
         artifactNoun={artifactNoun}
         search={search}
