@@ -75,7 +75,11 @@ const titles: Record<Kind, string> = {
 function Source({ value }: { value: string }) {
   const link = URL.canParse(value) ? new URL(value) : null;
   if (link && (link.protocol === "http:" || link.protocol === "https:")) {
-    return <a target="_blank" rel="noreferrer" href={link.href}>{value}</a>;
+    return (
+      <a target="_blank" rel="noreferrer" href={link.href}>
+        {value}
+      </a>
+    );
   }
   return <span>{value}</span>;
 }
@@ -106,7 +110,15 @@ function EvidenceField({
     </label>
   );
 }
-export function DriveEvidencePanel({ sourceId }: { sourceId: string }) {
+export function DriveEvidencePanel({
+  sourceId,
+  startAlignment = false,
+  onBusy,
+}: {
+  sourceId: string;
+  startAlignment?: boolean;
+  onBusy?: (busy: boolean) => void;
+}) {
   const path = "/reports/" + encodeURIComponent(sourceId) + "/drive-evidence",
     unauthorized = useContext(WorkspaceSessionExpiry);
   const [sheet, setSheet] = useState<Sheet | null>(null),
@@ -147,7 +159,11 @@ export function DriveEvidencePanel({ sourceId }: { sourceId: string }) {
     setBusy(true);
     setError("");
     try {
-      setSheet(await requestApi<Sheet>(path, {}, unauthorized));
+      const fresh = await requestApi<Sheet>(path, {}, unauthorized);
+      setSheet(fresh);
+      if (startAlignment && !selected && fresh.canWrite) setMode("align");
+      if (startAlignment && !fresh.canWrite)
+        setError("An active robot-project crew member must sign a new review.");
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -212,6 +228,7 @@ export function DriveEvidencePanel({ sourceId }: { sourceId: string }) {
             previousId: record?.history.at(-1)?.command.operationId,
           }),
     };
+    onBusy?.(true);
     const sig = JSON.stringify(body);
     if (sig !== retry.current.sig)
       retry.current = { sig, id: createClientOperationId() };
@@ -244,10 +261,12 @@ export function DriveEvidencePanel({ sourceId }: { sourceId: string }) {
       );
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   }
   return (
     <details
+      open={startAlignment || undefined}
       onToggle={(event) => {
         if (
           event.target === event.currentTarget &&
@@ -292,11 +311,6 @@ export function DriveEvidencePanel({ sourceId }: { sourceId: string }) {
                         ))}
                       </select>
                     </label>
-                    {sheet.canWrite && (
-                      <button type="button" onClick={() => edit("align")}>
-                        {titles.align}
-                      </button>
-                    )}
                   </>
                 )}
                 {record && aligned && mode !== "align" && (
