@@ -80,9 +80,9 @@ export function EventSparePanel({ materialId, unit, events, refreshStock, accoun
       {error && <p role="alert">{error}</p>}
       {sheet && <>
         <p>Physical stock {sheet.onHand ?? "unknown"} · Reserved {sheet.held} · Available {sheet.available ?? "unknown"} {unit}</p>
-        {sheet.onHand !== null && sheet.held > sheet.onHand && <p role="alert">Reservations exceed physical stock by {Number((sheet.held - sheet.onHand).toFixed(9))} {unit}. Coordinate releases with the event leads below.</p>}
+        {sheet.onHand !== null && sheet.held > sheet.onHand && <p role="alert">Reservations exceed physical stock by {Number((sheet.held - sheet.onHand).toFixed(12))} {unit}. Coordinate releases with the event leads below.</p>}
         {sheet.records.map(row => {
-          const balance = Number(row.history.reduce((sum, entry) => sum + (entry.command.kind === "reserve" ? 1 : -1) * entry.command.quantity, 0).toFixed(9));
+          const balance = Number(row.history.reduce((sum, entry) => sum + (entry.command.kind === "reserve" ? 1 : -1) * entry.command.quantity, 0).toFixed(12));
           const expired = row.expiresOn < sheet.today;
           return <div key={row.id}><strong>{row.eventTitle}</strong> · {expired ? "Expired" : balance + " reserved"} · Through {row.expiresOn} UTC · {row.history[0].actorName}
             {sheet.canWrite && !expired && balance > 0 && <button disabled={busy} type="button" onClick={() => { reset(); setTarget(row.id); }}>Use or release {row.eventTitle} spares</button>}

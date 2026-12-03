@@ -33,7 +33,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
   const selected = materials.filter(item => Object.hasOwn(quantities, item.id)).map(item => {
     if (local) return item;
     const row = stock[item.id];
-    return { ...item, onHandQuantity: row?.onHand == null ? null : Number(Math.max(0, row.onHand - row.held).toFixed(9)) };
+    return { ...item, onHandQuantity: row?.onHand == null ? null : Number(Math.max(0, row.onHand - row.held).toFixed(12)) };
   });
   const count = Number(builds);
 
