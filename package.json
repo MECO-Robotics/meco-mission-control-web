@@ -14,8 +14,7 @@
     "test": "jest",
     "test:ci": "jest --ci --maxWorkers=50%",
     "test:watch": "jest --watch",
-    "test:security-workflows": "node --test ./scripts/merge-requirements-gate.test.mjs",
-    "test:app-utils": "jest src/lib/__tests__/appUtils.test.ts src/lib/__tests__/appUtilsSelection.test.ts src/lib/__tests__/workspaceNavigation.test.ts",
+    "test:security-workflows": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/workflow-test-reporter.mjs --test-reporter-destination=stderr scripts/*.test.mjs",
     "verify-contracts": "node ./scripts/verify-bootstrap-contract.mjs",
     "verify": "npm run verify-contracts && npm run test:security-workflows && npm run typecheck && npm run lint && npm run test:ci && npm run build:bundle"
   },

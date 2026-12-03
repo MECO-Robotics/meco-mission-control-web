@@ -1,6 +1,7 @@
 /** @type {import("jest").Config} */
 module.exports = {
   clearMocks: true,
+  testResultsProcessor: "<rootDir>/scripts/app-test-budget.cjs",
   collectCoverageFrom: [
     "src/**/*.ts",
     "src/**/*.tsx",
