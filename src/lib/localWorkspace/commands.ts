@@ -74,6 +74,12 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   const resource = parts[0] === "manufacturing" && parts[1] === "processes" ? "manufacturing/processes" : parts[0];
   const encodedId = resource === "manufacturing/processes" ? parts[2] : parts[1];
   const extra = resource === "manufacturing/processes" ? parts[3] : parts[2];
+  if (resource === "milestones" && encodedId && extra === "turnaround" && parts.length === 3) {
+    const id = decodeURIComponent(encodedId);
+    if (!snapshot.milestones.some(row => row.id === id && row.type === "competition")) throw localCommandError("Competition milestone not found.", 404);
+    if (method !== "GET") throw localCommandError("A roster-linked account must sign match inspections.", 403);
+    return { item: { id, rounds: [] }, crew: [], actorId: null };
+  }
   if (resource === "milestones" && encodedId && extra === "packing" && parts.length === 3) {
     const id = decodeURIComponent(encodedId);
     const milestone = snapshot.milestones.find(row => row.id === id) as (BootstrapPayload["milestones"][number] & { localPacking?: PackingManifest }) | undefined;
