@@ -61,7 +61,7 @@ function CaptureForm({ sheet, path, saved, cancel, setBusy, busy }: {
     const targets = fitted.filter(part => test.instanceIds.includes(part.instanceId));
     return ((test.subsystemWide && test.instanceIds.length === 0) || targets.length > 0)
       && targets.every(part => part.revision && test.targetRevisions[part.definitionId] === part.revision)
-      && fitted.every(part => !(part.definitionId in test.targetRevisions) || test.targetRevisions[part.definitionId] === part.revision);
+      && (test.instanceIds.length > 0 || fitted.every(part => !(part.definitionId in test.targetRevisions) || test.targetRevisions[part.definitionId] === part.revision));
   });
   const extraParts = sheet.installed.filter(part => !parts.some(row => row.instanceId === part.instanceId));
   function changeSource(id: string) {
