@@ -1,3 +1,6 @@
+import { EventSparePanel } from "./EventSparePanel";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
+import { PhysicalCountPanel } from "./PhysicalCountPanel";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { MaterialPayload, MaterialTransactionPayload } from "@/types/payloads";
@@ -17,10 +20,13 @@ interface MaterialEditorModalProps {
   activeMaterialId: string | null;
   setMaterialDraft: Dispatch<SetStateAction<MaterialPayload>>;
   bootstrap: BootstrapPayload;
+  handleUnauthorized: () => void;
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
   pendingMaterialTransaction: MaterialTransactionPayload | null;
   forgetMaterialTransaction: (id: string) => void;
   handleMaterialTransaction: (payload: Omit<MaterialTransactionPayload, "operationId">, retryId?: string) => Promise<boolean>;
+  inventoryAccountId: string | null;
+  refreshStock: () => Promise<boolean>;
   materialTransactions: MaterialTransactionRecord[];
 }
 
@@ -37,7 +43,7 @@ export function MaterialEditorModal({
   bootstrap,
   requestPhotoUpload,
   handleMaterialTransaction, pendingMaterialTransaction: pending, forgetMaterialTransaction,
-  materialTransactions,
+  materialTransactions, refreshStock, inventoryAccountId, handleUnauthorized,
 }: MaterialEditorModalProps) {
   const activeInventoryItem = bootstrap.materials.find((material) => material.id === activeMaterialId);
   const isTool = activeInventoryItem?.category === "tool" || (materialModalMode === "create" && materialDraft.category === "tool");
@@ -257,13 +263,16 @@ export function MaterialEditorModal({
               const linkedTask = transaction.taskId ? bootstrap.tasks.find((task) => task.id === transaction.taskId)?.title : null;
               const linkedProject = transaction.projectId ? bootstrap.projects.find((project) => project.id === transaction.projectId)?.name : null;
               const linkedPurchase = transaction.purchaseItemId ? bootstrap.purchaseItems.find((item) => item.id === transaction.purchaseItemId)?.title : null;
-              const amount = transaction.quantityDelta === null ? "Unknown quantity" : `${transaction.quantityDelta > 0 ? "+" : ""}${transaction.quantityDelta} ${materialDraft.unit}`;
+              const amount = transaction.movementType === "physical-count" ? "Counted " + transaction.countedQuantity + " " + materialDraft.unit : transaction.quantityDelta === null ? "Unknown quantity" : `${transaction.quantityDelta > 0 ? "+" : ""}${transaction.quantityDelta} ${materialDraft.unit}`;
               return <li key={transaction.id}><strong>{amount}</strong> · {transaction.movementType} · {transaction.reason} · {new Date(transaction.recordedAt).toLocaleString()} · {actor}{linkedTask ? ` · Task: ${linkedTask}` : ""}{linkedProject ? ` · Project: ${linkedProject}` : ""}{linkedPurchase ? ` · Purchase: ${linkedPurchase}` : ""}</li>;
             })}
             {materialTransactions.every((transaction) => transaction.materialId !== activeMaterialId) ? <li className="muted-copy">No stock transactions recorded.</li> : null}
           </ul>
         </section>
       ) : null}
+      {materialModalMode === "edit" && activeMaterialId && !isTool && !getLocalWorkspaceMode() &&
+        <EventSparePanel key={activeMaterialId} materialId={activeMaterialId} unit={materialDraft.unit} events={bootstrap.milestones} refreshStock={refreshStock} accountId={inventoryAccountId} />}
+      {activeInventoryItem && materialModalMode === "edit" && <PhysicalCountPanel key={activeInventoryItem.id} materialId={activeInventoryItem.id} members={bootstrap.members} refreshStock={refreshStock} handleUnauthorized={handleUnauthorized} />}
     </EditorModalShell>
   );
 }

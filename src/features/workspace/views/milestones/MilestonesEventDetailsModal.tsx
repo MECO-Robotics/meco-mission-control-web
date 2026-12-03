@@ -1,3 +1,4 @@
+import { ScoutingDialog } from "./scouting/ScoutingDialog";
 import { MatchTurnaroundDialog } from "./MatchTurnaroundDialog";
 import { isPackingMilestone } from "@/lib/packingManifest";
 import { EventPackingDialog } from "./EventPackingDialog";
@@ -79,6 +80,7 @@ export function MilestonesEventDetailsModal({
   setMilestoneStartDate,
   setMilestoneStartTime,
 }: MilestonesEventDetailsModalProps) {
+  const [scouting, setScouting] = useState(false);
   const [inspection, setInspection] = useState(false);
   const [packing, setPacking] = useState(false);
   const [editingField, setEditingField] = useState<MilestoneDetailEditableField | null>(null);
@@ -293,6 +295,7 @@ export function MilestonesEventDetailsModal({
 
             <section className="modal-wide"><h3>Results</h3><ReportHistoryList reports={bootstrap.reports.filter((report) => report.targetRefs.some((target) => target.kind === "milestone" && target.id === activeMilestone.id))} bootstrap={bootstrap} /></section>
             <div className="modal-actions modal-wide">
+              {robotCompetition && <button type="button" className="secondary-action" onClick={() => setScouting(true)}>Match scouting</button>}
               {robotCompetition && <button type="button" className="secondary-action" onClick={() => setInspection(true)}>Match turnaround</button>}
               {isPackingMilestone(activeMilestone.type) && <button type="button" className="secondary-action" onClick={() => setPacking(true)}>Packing manifest</button>}
               {onRecordResult ? <button className="secondary-action" type="button" onClick={() => onRecordResult(activeMilestone)}>Record result</button> : null}
@@ -303,6 +306,7 @@ export function MilestonesEventDetailsModal({
           </div>
         )}
       </section>
+      {scouting && !isEditMode && <ScoutingDialog key={activeMilestone.id} eventId={activeMilestone.id} eventTitle={activeMilestone.title} onUnauthorized={onUnauthorized} onClose={() => setScouting(false)} />}
       {inspection && !isEditMode && <MatchTurnaroundDialog key={activeMilestone.id} id={activeMilestone.id} title={activeMilestone.title} onUnauthorized={onUnauthorized} onClose={() => setInspection(false)} />}
       {packing && !isEditMode && <EventPackingDialog onUnauthorized={onUnauthorized} key={activeMilestone.id} milestone={activeMilestone} milestones={bootstrap.milestones} onClose={() => setPacking(false)} />}
     </ModalDialog>,

@@ -1,3 +1,4 @@
+import type { WorkspaceEditToastNotice } from "@/features/workspace/workspaceEditToastNotice";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkspaceLoader } from "@/app/hooks/workspace/loader/useAppWorkspaceLoaderWorkspaceTypes";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
@@ -16,12 +17,13 @@ import type { MaterialTransactionPayload } from "@/types/payloads";
 import type { MaterialCategory } from "@/types/common";
 
 export function useMaterialEditor({
-  accountId, bootstrap, selectedProjectId, selectedSeasonId,
+  accountId, bootstrap, selectedProjectId, selectedSeasonId, notify,
   handleUnauthorized,
   loadWorkspace,
   setDataMessage,
 }: {
   accountId: string | null;
+  notify: (notice: WorkspaceEditToastNotice) => void;
   bootstrap: BootstrapPayload;
   selectedProjectId: string | null;
   selectedSeasonId: string | null;
@@ -29,7 +31,7 @@ export function useMaterialEditor({
   loadWorkspace: WorkspaceLoader;
   setDataMessage: (message: string | null) => void;
 }) {
-  const { beginOperation, resetEditor, isSaving: isSavingMaterial, isDeleting: isDeletingMaterial } =
+  const { captureWorkspace, beginOperation, resetEditor, isSaving: isSavingMaterial, isDeleting: isDeletingMaterial } =
     useCatalogEditorLifecycle({ loadWorkspace, selectedProjectId, selectedSeasonId });
   const {
     modalMode: materialModalMode,
@@ -120,7 +122,8 @@ export function useMaterialEditor({
       const refreshed = await operation.refresh();
       if (!operation.isCurrent()) return false;
       retry.remove(payload.operationId);
-      setDataMessage(refreshed ? "Stock transaction recorded." : "Stock transaction recorded. Refresh the workspace to see the updated balance.");
+      notify({ title: "Stock transaction recorded", tone: refreshed ? "success" : "info",
+        message: refreshed ? "The inventory ledger is up to date." : "Refresh the workspace to see the updated balance." });
       return true;
     } catch (error) {
       if (operation.isCurrent()) setDataMessage(toErrorMessage(error));
@@ -136,6 +139,7 @@ export function useMaterialEditor({
     handleDeleteMaterial,
     handleMaterialSubmit,
     handleMaterialTransaction, pendingMaterialTransaction, forgetMaterialTransaction,
+    refreshStock: () => captureWorkspace().refresh(), handleUnauthorized, inventoryAccountId: accountId,
     openCreateMaterialModal: openCreateInventoryItem,
     openEditMaterialModal,
   };

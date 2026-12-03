@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Match scouting worksheet</title>
+<style>
+:root{color-scheme:light dark}body{font:1rem/1.45 system-ui,sans-serif;max-width:38rem;margin:2rem auto;padding:0 1rem;color:CanvasText;background:Canvas}h1{font-size:1.5rem}form{display:grid;gap:.75rem}label{display:grid;gap:.2rem}input,textarea,select,button{font:inherit;box-sizing:border-box;padding:.45rem}button{cursor:pointer}ul{padding-inline-start:1.5rem}li{margin-block:.4rem}[role=status]{min-height:1.25rem}
+</style></head><body><main><h1>Match scouting worksheet</h1><p id="context"></p>
+<form id="entry">
+<label>Match label<input id="match" required maxlength="50" placeholder="Qualification 12"></label>
+<label>Team number<input id="team" type="number" required min="1" max="99999"></label>
+<label>Observation<select id="status" aria-label="Observation"><option value="observed">Observed</option><option value="missed">Missed observation</option><option value="no-show">Team did not appear</option></select></label>
+<label>Completed cycles (optional)<input id="cycles" type="number" min="0" max="999"></label>
+<label>Scout notes<textarea id="note" maxlength="500"></textarea></label>
+<button type="submit">Save observation on this device</button><button type="button" id="cancel" hidden>Cancel edit</button>
+</form><p role="status" id="message"></p>
+<h2>Saved observations</h2><p>Uncheck a row to omit it from an export. Changes to entries already received by the team require review.</p><ul id="history"></ul>
+<button type="button" id="download" disabled>Export completed submissions</button>
+<p>Keep the exported file until a crew member imports it into Match scouting at this event. Export before moving the worksheet to another browser or device.</p>
+</main><script type="application/json" id="sheet">SCOUT_DATA</script>
+<script>
+"use strict";
+const sheet = JSON.parse(document.getElementById("sheet").textContent);
+const field = id => document.getElementById(id);
+const prefix = "meco-scout-v1:" + sheet.token + ":";
+const unsaved = new Map();
+const excluded = new Set();
+let editing = null;
+function matchKey(label) { return label.toLowerCase().trim().replace(/\s+/g, " ").replace(/^(?:qualification|qual|qm|q)\s*0*(\d+)(?=$|[^a-z0-9])/, "q$1"); }
+field("context").textContent = sheet.eventTitle + " · Prepared for " + sheet.scoutName;
+function read() {
+  const memory = new Map();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(prefix)) {
+        const row = JSON.parse(localStorage.getItem(key));
+        if (row && typeof row.id === "string") memory.set(row.id, row);
+      }
+    }
+  } catch { field("message").textContent = "Device storage is unavailable. Export your submissions before closing."; }
+  for (const [id, row] of unsaved) memory.set(id, row);
+  return [...memory.values()];
+}
+function refresh() {
+  const list = field("history"); list.replaceChildren();
+  const rows = read();
+  for (const row of rows) {
+    const li = document.createElement("li");
+    li.textContent = row.match + " · Team " + row.team + " · " + row.status + (row.cycles === null ? "" : " · Cycles " + row.cycles) + (row.note ? " · " + row.note : "");
+    const include = document.createElement("input"); include.type = "checkbox"; include.checked = !excluded.has(row.id);
+    include.setAttribute("aria-label", "Include " + row.match + " team " + row.team);
+    include.onchange = () => { if (include.checked) excluded.delete(row.id); else excluded.add(row.id); refresh(); };
+    const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
+    edit.onclick = () => { editing = row.id; field("match").value = row.match; field("team").value = row.team;
+      field("status").value = row.status; field("status").onchange(); field("cycles").value = row.cycles ?? "";
+      field("note").value = row.note; field("cancel").hidden = false; field("match").focus(); };
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove";
+    remove.onclick = () => { if (!confirm("Remove this observation from this device?")) return;
+      try { localStorage.removeItem(prefix + row.id); } catch { if (!unsaved.has(row.id)) { field("message").textContent = "Cannot change device storage."; return; } }
+      unsaved.delete(row.id); excluded.delete(row.id); if (editing === row.id) reset(); refresh(); };
+    li.prepend(include); li.append(" ", edit, " ", remove); list.append(li);
+  }
+  field("download").disabled = !rows.some(row => !excluded.has(row.id));
+}
+field("status").onchange = () => {
+  field("cycles").disabled = field("status").value !== "observed";
+  if (field("cycles").disabled) field("cycles").value = "";
+};
+function reset() { editing = null; field("entry").reset(); field("cycles").disabled = false; field("cancel").hidden = true; }
+field("cancel").onclick = reset;
+field("entry").onsubmit = event => {
+  event.preventDefault();
+  const match = field("match").value.trim(), team = Number(field("team").value);
+  const status = field("status").value, note = field("note").value.trim();
+  const cycles = field("cycles").value === "" ? null : Number(field("cycles").value);
+  const rows = read();
+  if (!match || (status === "observed" && cycles === null && !note)) { field("message").textContent = "Enter a match label and record your observed cycles or notes."; return; }
+  if (rows.some(row => row.id !== editing && row.team === team && matchKey(row.match) === matchKey(match))) { field("message").textContent = "This team and match already have an observation on this sheet."; return; }
+  if (!editing && rows.length >= 200) { field("message").textContent = "This worksheet has reached 200 observations. Export it and prepare a new worksheet."; return; }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const id = editing || Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+  const row = {id, match, team, status, cycles, note};
+  unsaved.set(id, row);
+  try { localStorage.setItem(prefix + id, JSON.stringify(row)); unsaved.delete(id); field("message").textContent = "Saved on this device."; }
+  catch { field("message").textContent = "Export now to keep this observation. Device storage is unavailable."; }
+  reset(); refresh();
+};
+field("download").onclick = () => {
+  const data = {version:1, eventId:sheet.eventId, token:sheet.token, observations:read().filter(row => !excluded.has(row.id))};
+  const link = document.createElement("a");link.href = URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+  link.download = "scouting-" + sheet.scoutName + "-submissions.json";link.click();setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+window.addEventListener("storage", refresh);
+refresh();
+</script></body></html>

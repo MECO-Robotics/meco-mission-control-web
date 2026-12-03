@@ -15,7 +15,7 @@ export function ShopAppointments({ taskId }: { taskId: string }) {
   const [withdraw, setWithdraw] = useState("");
   const [reason, setReason] = useState("");
   const startMs = Date.parse(start), endMs = Date.parse(end);
-  const valid = Number.isFinite(startMs) && startMs > Date.now() && endMs > startMs;
+  const valid = Number.isFinite(startMs) && endMs > startMs;
   function reset() { setStart(""); setEnd(""); setReason(""); setWithdraw(""); }
   async function refresh() { reset(); await load(); }
   return <details className="task-details-section-collapse modal-wide" onToggle={e => { if (e.target === e.currentTarget && e.currentTarget.open) void refresh(); }}>
