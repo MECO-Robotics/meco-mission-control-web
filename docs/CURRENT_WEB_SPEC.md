@@ -175,6 +175,10 @@ exclusion reason. The report records the drive team's choice or decision to
 retest, with its rationale. Expanding the saved report in Results shows the
 comparison and the individual runs supporting it.
 
+## Physical stock counts
+
+The inventory item editor contains a physical count sheet for its bin. A signed-in roster member records the quantity on the shelf. The sheet retains the unit, location, expected balance, observed quantity, variance, counter and note. A later stock movement or count requires a recount. A mentor or admin reconciles the latest valid count and the inventory history shows the resulting absolute balance, including a verified zero.
+
 ## Material build planning
 
 In Materials, **Plan build** compares per-build quantities for selected materials
@@ -227,6 +231,10 @@ Open defects remain visible across matches for the whole event. The crew can
 hand repairs to another active member, inspect the signature history and see
 how many checks have passed for the selected match. Recording an inspection
 requires a signed-in crew member linked to the season roster.
+
+## Battery fleet
+
+Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
 
 ## Linear stock and cut lists
 

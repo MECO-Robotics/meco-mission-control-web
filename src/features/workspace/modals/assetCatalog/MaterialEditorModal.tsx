@@ -1,3 +1,4 @@
+import { PhysicalCountPanel } from "./PhysicalCountPanel";
 import { LinearStockPanel } from "./LinearStockPanel";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
@@ -260,14 +261,17 @@ export function MaterialEditorModal({
               const linkedTask = transaction.taskId ? bootstrap.tasks.find((task) => task.id === transaction.taskId)?.title : null;
               const linkedProject = transaction.projectId ? bootstrap.projects.find((project) => project.id === transaction.projectId)?.name : null;
               const linkedPurchase = transaction.purchaseItemId ? bootstrap.purchaseItems.find((item) => item.id === transaction.purchaseItemId)?.title : null;
-              const amount = transaction.quantityDelta === null ? "Unknown quantity" : `${transaction.quantityDelta > 0 ? "+" : ""}${transaction.quantityDelta} ${materialDraft.unit}`;
+              const amount = transaction.movementType === "physical-count" ? "Counted " + transaction.countedQuantity + " " + materialDraft.unit : transaction.quantityDelta === null ? "Unknown quantity" : `${transaction.quantityDelta > 0 ? "+" : ""}${transaction.quantityDelta} ${materialDraft.unit}`;
               return <li key={transaction.id}><strong>{amount}</strong> · {transaction.movementType} · {transaction.reason} · {new Date(transaction.recordedAt).toLocaleString()} · {actor}{linkedTask ? ` · Task: ${linkedTask}` : ""}{linkedProject ? ` · Project: ${linkedProject}` : ""}{linkedPurchase ? ` · Purchase: ${linkedPurchase}` : ""}</li>;
             })}
             {materialTransactions.every((transaction) => transaction.materialId !== activeMaterialId) ? <li className="muted-copy">No stock transactions recorded.</li> : null}
           </ul>
         </section>
       ) : null}
-      {activeInventoryItem && materialModalMode === "edit" && <LinearStockPanel key={activeInventoryItem.id} material={activeInventoryItem} members={bootstrap.members} refreshStock={refreshStock} handleUnauthorized={handleUnauthorized} />}
+      {activeInventoryItem && materialModalMode === "edit" && <div key={activeInventoryItem.id} className="field modal-wide">
+        <PhysicalCountPanel materialId={activeInventoryItem.id} members={bootstrap.members} refreshStock={refreshStock} handleUnauthorized={handleUnauthorized} />
+        <LinearStockPanel material={activeInventoryItem} members={bootstrap.members} refreshStock={refreshStock} handleUnauthorized={handleUnauthorized} />
+      </div>}
     </EditorModalShell>
   );
 }
