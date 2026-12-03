@@ -60,7 +60,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
       <div className="modal-form">
         <label className="field">Identical builds<input type="number" min="1" step="1" value={builds} onChange={event => setBuilds(event.target.value)} /></label>
         <label className="field">Needed by<input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
-        <label className="field modal-wide"><span><input type="checkbox" checked={keepReserve} onChange={event => setKeepReserve(event.target.checked)} /> Keep stock at or above its reorder point</span></label>
+        <label className="checkbox-field modal-wide"><input type="checkbox" checked={keepReserve} onChange={event => setKeepReserve(event.target.checked)} /><span>Keep stock at or above its reorder point</span></label>
         <label className="field">Material<select value={pick} onChange={event => setPick(event.target.value)}>
           <option value="">Select material</option>
           {materials.filter(item => !Object.hasOwn(quantities, item.id)).map(item => <option key={item.id} value={item.id}>{item.name} ({item.unit})</option>)}
