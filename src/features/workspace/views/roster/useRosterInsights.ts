@@ -1,13 +1,12 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { fetchRosterInsights } from "@/lib/auth/records/roster";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { RosterInsightsResponse } from "@/types/rosterInsights";
 
-import { buildRosterInsightsFromBootstrap } from "./rosterInsightsFallback";
+import { buildRosterInsightsFromBootstrap } from "@/lib/rosterInsights/model";
 import {
   areRosterInsightsRowsInScope,
-  getScopedRosterMemberIds,
 } from "./rosterInsightsScope";
 
 export function useRosterInsights({
@@ -23,10 +22,6 @@ export function useRosterInsights({
     () => buildRosterInsightsFromBootstrap(bootstrap, { projectId, seasonId }),
     [bootstrap, projectId, seasonId],
   );
-  const scopedMemberIds = useMemo(
-    () => getScopedRosterMemberIds(bootstrap, { projectId, seasonId }),
-    [bootstrap, projectId, seasonId],
-  );
   const [remoteInsights, setRemoteInsights] = useState<RosterInsightsResponse | null>(null);
 
   useEffect(() => {
@@ -39,7 +34,7 @@ export function useRosterInsights({
         if (!disposed) {
           if (
             (projectId || seasonId) &&
-            !areRosterInsightsRowsInScope(response, scopedMemberIds)
+            !areRosterInsightsRowsInScope(response, new Set(fallbackInsights.members.map(member => member.memberId)))
           ) {
             setRemoteInsights(null);
             return;
@@ -56,7 +51,7 @@ export function useRosterInsights({
     return () => {
       disposed = true;
     };
-  }, [bootstrap, projectId, scopedMemberIds, seasonId]);
+  }, [fallbackInsights, projectId, seasonId]);
 
   return {
     insights: remoteInsights ?? fallbackInsights,

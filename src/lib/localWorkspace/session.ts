@@ -2,7 +2,7 @@ import type { MaterialTransactionPayload } from "@/types/payloads";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { normalizeBootstrapPayload } from "@/lib/auth/bootstrap/payload";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
-import { localRosterInsights } from "./roster";
+import { buildRosterInsightsFromBootstrap } from "@/lib/rosterInsights/model";
 import { applyLocalCommand } from "./commands";
 import { refreshLocalTaskState } from "./taskState";
 
@@ -193,7 +193,10 @@ export async function requestLocalWorkspace<T>(
     return { ok: true } as T;
   }
   if (pathname === "/bootstrap") return structuredClone(current) as T;
-  if (pathname === "/roster/insights") return localRosterInsights(current, new URLSearchParams(path.split("?")[1])) as T;
+  if (pathname === "/roster/insights") {
+    const query = new URLSearchParams(path.split("?")[1]);
+    return buildRosterInsightsFromBootstrap(current, { projectId: query.get("projectId"), seasonId: query.get("seasonId") }) as T;
+  }
   const draft = structuredClone(current);
   const result = applyLocalCommand(draft, path, options, actorMemberId);
   if ((options.method ?? "GET").toUpperCase() !== "GET") {
