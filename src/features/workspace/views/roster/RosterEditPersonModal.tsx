@@ -1,3 +1,6 @@
+import { MachineQualifications } from "../../shared/machineTraining/MachineQualifications";
+import type { MachinesProps } from "../../shared/machineTraining/useMachineRecord";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { ModalDialog } from "@/components/ModalDialog";
 import React from "react";
 
@@ -6,7 +9,7 @@ import { PhotoUploadField } from "@/features/workspace/shared/media/PhotoUploadF
 import type { MemberPayload } from "@/types/payloads";
 import { RosterAttendanceFields } from "./RosterAttendanceFields";
 
-interface RosterEditPersonModalProps {
+interface RosterEditPersonModalProps extends MachinesProps {
   memberEditDraft: MemberPayload;
   setMemberEditDraft: React.Dispatch<React.SetStateAction<MemberPayload | null>>;
   selectedMemberId: string | null;
@@ -21,6 +24,7 @@ interface RosterEditPersonModalProps {
 }
 
 export const RosterEditPersonModal: React.FC<RosterEditPersonModalProps> = ({
+  machines,
   memberEditDraft,
   setMemberEditDraft,
   selectedMemberId,
@@ -118,6 +122,7 @@ export const RosterEditPersonModal: React.FC<RosterEditPersonModalProps> = ({
             </button>
           </div>
         </form>
+        {selectedMemberId && !getLocalWorkspaceMode() && <MachineQualifications key={selectedMemberId} memberId={selectedMemberId} machines={machines} />}
       </section>
     </ModalDialog>
   );
