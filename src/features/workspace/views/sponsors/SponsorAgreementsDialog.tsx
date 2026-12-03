@@ -42,6 +42,7 @@ export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Pr
     setError(""); setBusy(true);
     try {
       const result = await requestItem<SponsorDesk, object>(path,"POST",{id,revision,operationId,command},onUnauthorized);
+      retry.current = { key: "", id: "", operationId: "" };
       setDesk(result); setAction(undefined); setDirty(false);
       setSelection(command.kind === "renew" && command.projectId === projectId ? command.nextId : id);
     } catch(cause) { setError(cause instanceof Error ? cause.message : "Signing the agreement failed."); }
