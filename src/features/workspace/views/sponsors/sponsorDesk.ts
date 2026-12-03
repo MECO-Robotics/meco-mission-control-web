@@ -12,6 +12,7 @@ export interface SponsorAgreement {
   id: string;
   period: { projectId: string; sponsor: string; agreement: string; renewal: string; previous?: { id: string; projectId: string; agreement: string }; signedAt: string; signedBy: SponsorLead; lead: SponsorLead; commitments: Commitment[] };
   history: { signer: SponsorLead; at: string; operationId: string; command: SponsorCommand; incoming?: SponsorLead }[];
+  predecessor?: Omit<SponsorAgreement, "predecessor">;
   owner: SponsorLead; incoming?: SponsorLead; renewed: string;
   commitments: (Commitment & { completed: string; evidence: string })[];
 }

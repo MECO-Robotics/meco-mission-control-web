@@ -5,7 +5,7 @@ import { requestItem } from "@/lib/auth/records/common";
 import { newLocalId } from "@/lib/localWorkspace/commandValues";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { SponsorActionForm } from "./SponsorActionForm";
-import { actionLabels, type SponsorCommand, type SponsorDesk } from "./sponsorDesk";
+import { actionLabels, type SponsorAgreement, type SponsorCommand, type SponsorDesk } from "./sponsorDesk";
 
 type Props = { projectId: string; onClose: () => void; onUnauthorized: () => void };
 export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Props) {
@@ -74,7 +74,20 @@ export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Pr
         <p>{record.period.sponsor} · {record.period.agreement} · renewal {record.period.renewal} · lead {record.owner.name}</p>
         {record.incoming && <p>Handoff awaiting {record.incoming.name}</p>}
         {renewal && <p>Renewed into {renewal.agreement} · next renewal {renewal.renewal}</p>}
-        <ul>{record.commitments.map(c=><li key={c.id}><strong>{c.title}</strong> · {c.party} · due {c.due} · {c.completed ? "Fulfilled "+c.completed+" · "+c.evidence : "Outstanding"}</li>)}</ul>
+        <SponsorHistory record={record} />
+        {record.predecessor && <details><summary>Previous term · {record.predecessor.period.agreement}</summary>
+          <SponsorHistory record={record.predecessor} />
+        </details>}
+        {!action && actions.map(value=><button type="button" className="secondary-action" key={value} onClick={()=>setAction(value)}>{actionLabels[value]}</button>)}
+      </>}
+      {action && <SponsorActionForm key={selection+action} desk={desk} projectId={projectId} record={record} action={action} busy={busy} onChange={()=>setDirty(true)} onCancel={cancel} onSave={command=>void sign(command)} />}
+    </>}
+  </section></ModalDialog>;
+}
+
+function SponsorHistory({ record }: { record: SponsorAgreement }) {
+  return <>
+    <ul>{record.commitments.map(c=><li key={c.id}><strong>{c.title}</strong> · {c.party} · due {c.due} · {c.completed ? "Fulfilled "+c.completed+" · "+c.evidence : "Outstanding"}</li>)}</ul>
         <details><summary>Signed history ({record.history.length})</summary>
           {record.period.previous && <p>Renewed from {record.period.previous.agreement} by {record.period.signedBy.name} on {new Date(record.period.signedAt).toLocaleDateString()} · carried {record.period.commitments.length} outstanding commitments.</p>}
           <ol>{record.history.map(e=><li key={e.operationId}>{actionLabels[e.command.kind]} · {e.signer.name} · {new Date(e.at).toLocaleString()}
@@ -85,9 +98,5 @@ export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Pr
             {(e.command.kind === "accept" || e.command.kind === "handoff" || e.command.kind === "withdraw") && " · "+(e.incoming ? e.incoming.name+" · " : "")+e.command.note}
           </li>)}</ol>
         </details>
-        {!action && actions.map(value=><button type="button" className="secondary-action" key={value} onClick={()=>setAction(value)}>{actionLabels[value]}</button>)}
-      </>}
-      {action && <SponsorActionForm key={selection+action} desk={desk} projectId={projectId} record={record} action={action} busy={busy} onChange={()=>setDirty(true)} onCancel={cancel} onSave={command=>void sign(command)} />}
-    </>}
-  </section></ModalDialog>;
+  </>;
 }
