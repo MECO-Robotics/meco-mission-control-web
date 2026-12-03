@@ -271,3 +271,7 @@ The Match scouting dialog shows six driver stations by qualification match. Lead
 ## Reviewing scouting observations
 
 In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
+
+## External drawing releases
+
+On a saved outsourced Manufacturing task, open External drawing releases to issue a drawing packet to a named supplier. Review the part, revision and quantity, record file checksums, then download the packet for the supplier. A team member records the supplier’s acknowledgement and the inspection of returned pieces. When issuing a new revision, explicitly retain any pieces the supplier should finish under the preceding revision. Downloading a superseded packet includes the replacement release ID and current outstanding balance.
