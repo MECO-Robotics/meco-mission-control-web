@@ -560,7 +560,7 @@ GitHub Actions file:
 
 Trigger conditions:
 
-- Pushes to `main` affecting app/workflow/deploy files
+- Pushes to `main` affecting application sources, production build inputs, the deployment workflow, or deployment scripts. Jest-only changes and lint configuration changes skip automatic deployment.
 - Manual `workflow_dispatch`
 
 Pipeline summary:

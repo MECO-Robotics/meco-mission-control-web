@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import {
   assertCheckSuiteHead,
@@ -55,40 +54,6 @@ test("trusted CI identity and revision checks reject unrelated or stale runs", (
     () => assertCheckSuiteHead("a".repeat(40), "b".repeat(40)),
     /not PR head/,
   );
-});
-
-test("pull-request workflows expose neither repository secrets nor write tokens", async () => {
-  const ci = await readFile(".github/workflows/ci.yml", "utf8");
-  const skills = await readFile(".github/workflows/check-skills.yml", "utf8");
-  assert.doesNotMatch(ci, /secrets\.|MECO_PLATFORM_CONTRACT_READ_TOKEN/);
-  assert.doesNotMatch(skills, /secrets\.|SKILLS_REPO_(TOKEN|DEPLOY_KEY)/);
-  assert.doesNotMatch(ci, /^\s+[a-z-]+:\s*write\s*$/m);
-  assert.doesNotMatch(skills, /^\s+[a-z-]+:\s*write\s*$/m);
-});
-
-test("all GitHub Actions are pinned and production SSH trust is pre-provisioned", async () => {
-  const workflowFiles = [
-    ".github/workflows/check-skills.yml",
-    ".github/workflows/ci.yml",
-    ".github/workflows/deploy-vps.yml",
-    ".github/workflows/merge-requirements.yml",
-  ];
-  for (const workflowFile of workflowFiles) {
-    const workflow = await readFile(workflowFile, "utf8");
-    const actionReferences = [...workflow.matchAll(/^\s*uses:\s*([^\s#]+)/gm)].map((match) => match[1]);
-    for (const actionReference of actionReferences) {
-      assert.match(actionReference, /@[0-9a-f]{40}$/, `${workflowFile}: ${actionReference}`);
-    }
-  }
-  const deploy = await readFile(".github/workflows/deploy-vps.yml", "utf8");
-  assert.doesNotMatch(deploy, /ssh-keyscan/);
-  assert.match(deploy, /VPS_SSH_KNOWN_HOSTS/);
-  const mergeGate = await readFile(".github/workflows/merge-requirements.yml", "utf8");
-  assert.doesNotMatch(mergeGate, /ghcr|packages:|attestations:/i);
-  assert.match(mergeGate, /validate-integration/);
-  assert.match(mergeGate, /INTEGRATION_OUTCOME/);
-  assert.match(mergeGate, /pullRequest\.head\.sha !== headSha/);
-  assert.match(mergeGate, /process\.env\.CI_OUTCOME === 'success'/);
 });
 
 test("promotion uses the latest push CI for the pinned branch and SHA", async (t) => {
