@@ -282,3 +282,7 @@ In competition-event scouting, Pit interviews records assigned visits, team-repo
 ## External drawing releases
 
 On a saved outsourced Manufacturing task, open External drawing releases to issue a drawing packet to a named supplier. Review the part, revision and quantity, record file checksums, then download the packet for the supplier. A team member records the supplier’s acknowledgement and the inspection of returned pieces. When issuing a new revision, explicitly retain any pieces the supplier should finish under the preceding revision. Downloading a superseded packet includes the replacement release ID and current outstanding balance.
+
+## Part revision dispositions
+
+Edit a saved Parts definition and open Revision change dispositions to review affected jobs and physical parts after changing its catalog revision. Each item retains the location, earlier evidence and decisions for that change. Leads can accept by exception, assign rework or replacement, or change an outstanding assignment. The assigned member signs completion. A different lead or mentor verifies the work or sends it back. Prior inspection evidence keeps its original revision.

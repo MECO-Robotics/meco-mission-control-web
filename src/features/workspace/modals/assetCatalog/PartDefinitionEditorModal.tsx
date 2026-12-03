@@ -1,3 +1,4 @@
+import { RevisionDispositions } from "./RevisionDispositions";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -205,6 +206,7 @@ export function PartDefinitionEditorModal({
           value={partDefinitionDraft.description}
         />
       </label>
+      {activePartDefinitionId && partDefinitionModalMode === "edit" && <RevisionDispositions key={activePartDefinitionId} partId={activePartDefinitionId} />}
       <PhotoUploadField
         currentUrl={partDefinitionDraft.photoUrl}
         label="Part photo"
