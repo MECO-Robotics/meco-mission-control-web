@@ -166,6 +166,15 @@ overdue counts plus the full date range. Clicking expands the lane. Status color
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
 
+## Material build planning
+
+In Materials, **Plan build** compares per-build quantities for selected materials
+with shared stock and an optional reorder reserve. Choosing a need-by date shows
+the unreceived quantities on visible raw-material orders due by that day. A downloadable pick and buy list records inputs, stock locations, dated
+orders and shortages for a second team member to act on. The planner identifies contributing orders and flags missing dates or quantities.
+Unknown stock or a missing requested reserve leaves the shortfall unknown.
+The scenario closes without changing stock, placing orders or reserving parts.
+
 ## Event packing
 
 Competition, practice and demo milestone details in Schedule offer **Packing
