@@ -41,6 +41,15 @@ export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: P
     setVisits(row ? String(row.visits) : "");
     setVolunteers(row ? String(row.volunteers) : "");
   }
+  const current = register?.evidence.find(row => row.id === eventId);
+  const activityDirty = eventId && (date !== (current?.date ?? "") || sourceId !== (current?.sourceId ?? "") ||
+    visits !== (current ? String(current.visits) : "") || volunteers !== (current ? String(current.volunteers) : ""));
+  function mayDiscard() {
+    const dirty = mode === "activity" ? activityDirty : mode === "freeze" && (title || from || through);
+    return !busy && (!dirty || window.confirm("Discard unsaved changes?"));
+  }
+  function close() { if (mayDiscard()) onClose(); }
+
   const rows = register?.evidence.filter(row => row.date >= from && row.date <= through) ?? [];
   const total = reportTotals(rows);
 
@@ -61,27 +70,31 @@ export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: P
         setRegister(await requestItem<OutreachRegister, object>(path + "/packets", "POST",
           { id: packetRequest.current.id, title, from, through, revisions }, onUnauthorized));
         packetRequest.current = { key: "", id: "" };
-        setTitle("");
+        setTitle(""); setFrom(""); setThrough("");
         setMode("archive");
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Saving the outreach record failed."); }
     finally { setBusy(false); }
   }
 
-  return <ModalDialog label="Outreach evidence" onClose={onClose}>
+  return <ModalDialog label="Outreach evidence" onClose={close}>
     <section className="modal-card modal-panel-surface">
       <div className="panel-header compact-header"><h2>Outreach evidence</h2>
-        <button type="button" className="icon-button" onClick={onClose}>Close</button>
+        <button type="button" className="icon-button" onClick={close}>Close</button>
       </div>
       {!!error && <div role="alert">{error} <button type="button" className="secondary-action" onClick={() => {
+        if (!mayDiscard()) return;
         setError(""); selectEvent(""); setRegister(undefined); setReload(n => n + 1);
       }}>Reload register</button></div>}
       {register ? <form className="modal-form" onSubmit={event => { event.preventDefault(); void save(); }}>
-        <label className="field modal-wide">Register<select value={mode} disabled={busy} onChange={event => setMode(event.target.value)}>
+        <label className="field modal-wide">Register<select value={mode} disabled={busy} onChange={event => {
+          if (!mayDiscard()) return;
+          selectEvent(""); setTitle(""); setFrom(""); setThrough(""); setMode(event.target.value);
+        }}>
           <option value="activity">Activity evidence</option><option value="freeze">Prepare award snapshot</option><option value="archive">Frozen snapshots</option>
         </select></label>
         {mode === "activity" && <>
-          <label className="field modal-wide">Outreach activity<select disabled={busy} required value={eventId} onChange={event => selectEvent(event.target.value)}>
+          <label className="field modal-wide">Outreach activity<select disabled={busy} required value={eventId} onChange={event => { if (mayDiscard()) selectEvent(event.target.value); }}>
             <option value="">Choose a scheduled activity</option>{register.events.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
           </select></label>
           {!register.events.length && <p className="muted-copy modal-wide">Link a scheduled milestone to this outreach project to record its results.</p>}
