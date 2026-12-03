@@ -5,9 +5,7 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { RosterInsightsResponse } from "@/types/rosterInsights";
 
 import { buildRosterInsightsFromBootstrap } from "@/lib/rosterInsights/model";
-import {
-  areRosterInsightsRowsInScope,
-} from "./rosterInsightsScope";
+import { areRosterInsightsRowsInScope } from "./rosterInsightsScope";
 
 export function useRosterInsights({
   bootstrap,

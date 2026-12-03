@@ -512,7 +512,6 @@ test("replaying a conditional task patch recognizes canonical arrays and inferre
   expect(state.tasks[0].subsystemIds).toEqual(["primary", "parent"]);
 });
 
-
 test("local material balances round every ledger entry across repeated decimal receipts", () => {
   const state = snapshot();
   state.materials.push({ id: "wire", name: "Wire", category: "metal", unit: "m", onHandQuantity: 0, reorderPoint: null, location: "A", preferredVendorId: null, notes: "" });
