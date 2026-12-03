@@ -232,6 +232,10 @@ hand repairs to another active member, inspect the signature history and see
 how many checks have passed for the selected match. Recording an inspection
 requires a signed-in crew member linked to the season roster.
 
+## Event spare reservations
+
+In a saved material’s editor, open Event spare reservations to see which events hold stock, when each hold expires and who requested it. Leads, mentors and administrators can reserve, record use or release part of a reservation. Unused holds expire after the inclusive UTC date. If a shelf count falls below the reserved quantity, the sheet shows the shortage and affected events. The material build planner uses the current unreserved balance and includes event holds on its downloadable pick list.
+
 ## Battery fleet
 
 Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.

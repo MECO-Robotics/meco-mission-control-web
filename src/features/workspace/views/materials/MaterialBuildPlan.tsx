@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { requestApi } from "@/lib/auth/core/request";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
+import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSessionExpiry";
+import { useContext, useEffect, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { materialSupplyPlan } from "./materialSupplyPlan";
@@ -10,12 +13,28 @@ interface Props {
 }
 
 export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
+  const expire = useContext(WorkspaceSessionExpiry);
+  const local = Boolean(getLocalWorkspaceMode());
+  const [stock, setStock] = useState<Record<string, { onHand: number | null; held: number }>>({});
+  const [stockError, setStockError] = useState("");
+  useEffect(() => {
+    if (local) return;
+    let live = true;
+    requestApi<{ stock: { id: string; onHand: number | null; held: number }[] }>("/event-spares/stock", {}, expire)
+      .then(result => { if (live) setStock(Object.fromEntries(result.stock.map(row => [row.id, row]))); })
+      .catch((e: Error) => { if (live) setStockError(e.message); });
+    return () => { live = false; };
+  }, [local, expire]);
   const [builds, setBuilds] = useState("1");
   const [date, setDate] = useState("");
   const [keepReserve, setKeepReserve] = useState(false);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [pick, setPick] = useState("");
-  const selected = materials.filter(item => Object.hasOwn(quantities, item.id));
+  const selected = materials.filter(item => Object.hasOwn(quantities, item.id)).map(item => {
+    if (local) return item;
+    const row = stock[item.id];
+    return { ...item, onHandQuantity: row?.onHand == null ? null : Number(Math.max(0, row.onHand - row.held).toFixed(12)) };
+  });
   const count = Number(builds);
 
   const lines = selected.map(item => ({
@@ -35,7 +54,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
     for (const { item, plan } of lines) {
       rows.push("", item.name + " (" + item.unit + ")", "Pick from: " + (item.location || "Location unknown"),
         "Per build: " + quantities[item.id] + " · Total needed: " + plan.demand,
-        "Shared stock: " + (item.onHandQuantity ?? "Unknown") + " · Reserve: " + (keepReserve ? item.reorderPoint ?? "Unknown" : 0),
+        "Available stock: " + (item.onHandQuantity ?? "Unknown") + " · Event holds: " + (local ? 0 : stock[item.id]?.held ?? "Unknown") + " · Reserve: " + (keepReserve ? item.reorderPoint ?? "Unknown" : 0),
         "Short now: " + (plan.shortNow ?? "Unknown"));
       if (date) {
         rows.push("Still needed if listed orders arrive: " + (plan.afterOrders ?? "Unknown"));
@@ -58,6 +77,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
         <button type="button" className="icon-button" onClick={onClose}>Close</button>
       </div>
       <div className="modal-form">
+        {stockError && <p role="alert">Available stock could not be verified. {stockError}</p>}
         <label className="field">Identical builds<input type="number" min="1" step="1" value={builds} onChange={event => setBuilds(event.target.value)} /></label>
         <label className="field">Needed by<input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
         <label className="checkbox-field modal-wide"><input type="checkbox" checked={keepReserve} onChange={event => setKeepReserve(event.target.checked)} /><span>Keep stock at or above its reorder point</span></label>
@@ -73,7 +93,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
           return <fieldset key={item.id} className="field modal-wide">
             <legend>{item.name}</legend>
             <label className="field">Per build ({item.unit})<input type="number" min="0" step="any" value={quantities[item.id]} onChange={event => setQuantities({ ...quantities, [item.id]: event.target.value })} /></label>
-            <p>Shared stock: {item.onHandQuantity ?? "Unknown"} {item.unit}</p>
+            <p>Available stock: {item.onHandQuantity ?? "Unknown"} {item.unit}{Boolean(stock[item.id]?.held) && " · Reserved for events: " + stock[item.id].held}</p>
             {keepReserve && <p>Reserve: {item.reorderPoint ?? "Unknown"} {item.unit}</p>}
             {plan.demand === null ? <p>Enter a positive whole build count and a positive quantity per build.</p> :
               <p>Required: {plan.demand} {item.unit} · Short now: {plan.shortNow ?? "Unknown"} {item.unit}</p>}
