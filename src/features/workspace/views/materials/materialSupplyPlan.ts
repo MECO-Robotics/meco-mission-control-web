@@ -13,12 +13,15 @@ function deliveryDay(value: string | null) {
   return Number.isFinite(time) && Number.isFinite(midnight) && new Date(midnight).toISOString().startsWith(day) ? day : null;
 }
 
-export function materialSupplyPlan(material: MaterialRecord, purchases: PurchaseItemRecord[], builds: number, perBuild: number, neededBy: string, keepReserve: boolean) {
+export function materialSupplyPlan(material: MaterialRecord, purchases: PurchaseItemRecord[], builds: number, perBuild: number, neededBy: string, keepReserve: boolean, held: number) {
   const demand = ledgerQuantity(builds * perBuild);
   const valid = Number.isSafeInteger(builds) && builds > 0 && Number.isFinite(demand) && demand > 0;
   const reserve = keepReserve ? material.reorderPoint : 0;
-  const shortNow = valid && material.onHandQuantity !== null && reserve !== null
-    ? Math.max(0, ledgerQuantity(demand + reserve - material.onHandQuantity))
+  const balance = material.onHandQuantity === null ? null : ledgerQuantity(material.onHandQuantity - held);
+  const available = balance === null ? null : Math.max(0, balance);
+  const uncoveredHolds = balance === null ? null : Math.max(0, -balance);
+  const shortNow = valid && balance !== null && reserve !== null
+    ? Math.max(0, ledgerQuantity(demand + reserve - balance))
     : null;
 
   const dueOrders = [];
@@ -38,7 +41,7 @@ export function materialSupplyPlan(material: MaterialRecord, purchases: Purchase
   }
   const incoming = ledgerQuantity(dueOrders.reduce((total, order) => total + order.remaining, 0));
   return {
-    demand: valid ? demand : null, shortNow, dueOrders, incoming, unconfirmed,
+    demand: valid ? demand : null, shortNow, available, uncoveredHolds, dueOrders, incoming, unconfirmed,
     afterOrders: shortNow === null ? null : Math.max(0, ledgerQuantity(shortNow - incoming)),
   };
 }
