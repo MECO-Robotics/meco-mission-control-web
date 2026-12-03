@@ -7,6 +7,7 @@ import type { NavigationTarget } from "@/lib/workspaceNavigation";
 import { makeAddMenuAction } from "@/features/workspace/shared/topbar";
 
 import { CadFileViewer } from "../cad/viewer/CadPartViewer";
+import { BatteryFleetDialog } from "./BatteryFleetDialog";
 import { RobotConfigurationToolbar } from "./RobotConfigurationToolbar";
 import { RobotMapCanvas } from "./RobotMapCanvas";
 import { buildAutoArrangedLayouts, buildUnplacedLayout } from "./robotMapLayout";
@@ -16,6 +17,7 @@ import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 import { buildSingleAddMenuAction } from "@/features/workspace/shared/topbar";
 
 interface RobotMapViewProps {
+  onUnauthorized: () => void;
   bootstrap: BootstrapPayload;
   availableRobotProjects?: BootstrapPayload["projects"];
   onCreateRobot?: () => void;
@@ -49,6 +51,7 @@ interface RobotMapViewProps {
 }
 
 export function RobotMapView({
+  onUnauthorized,
   bootstrap,
   availableRobotProjects,
   onCreateRobot,
@@ -69,6 +72,8 @@ export function RobotMapView({
   saveSubsystemLayout,
   updateSubsystemConfiguration,
 }: RobotMapViewProps) {
+  const [batteryProject, setBatteryProject] = useState<string>();
+  const fleetProject = availableRobotProjects?.find(project => project.id === selectedProjectId)?.id ?? (availableRobotProjects?.length === 1 ? availableRobotProjects[0].id : undefined);
   const [search, setSearch] = useState("");
   const [sortField, setSortField] = useState("layout");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -208,7 +213,9 @@ export function RobotMapView({
 
   return (
     <section className={`panel dense-panel robot-config-shell ${WORKSPACE_PANEL_CLASS}`}>
+      {batteryProject && batteryProject === fleetProject && <BatteryFleetDialog key={batteryProject} projectId={batteryProject} onClose={() => setBatteryProject(undefined)} onUnauthorized={onUnauthorized} />}
       <RobotConfigurationToolbar
+        onBatteryFleet={fleetProject ? () => setBatteryProject(fleetProject) : undefined}
         availableRobotProjects={availableRobotProjects ?? []}
         onEditSelectedRobot={onEditSelectedRobot}
         onSelectProject={onSelectProject}
