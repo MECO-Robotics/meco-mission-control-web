@@ -27,7 +27,7 @@ export function useMachineRecord<T>(path: string) {
     pending.current = true;
     setBusy(true);
     setMessage("");
-    setData(undefined);
+    if (!command) setData(undefined);
     let acknowledged = false;
     try {
       if (command) {

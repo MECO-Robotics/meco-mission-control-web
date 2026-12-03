@@ -12,7 +12,7 @@ export function MachinePairing({ task, machines, members }: MachinesProps & { ta
   const supervisors = members.filter(person => person.id !== operator && [task.mentorId, task.ownerId, ...task.assigneeIds].includes(person.id) && latest.get(person.id)?.level === "independent");
   const selectedOperator = operators.find(person => person.id === operator);
   const current = data?.items.at(-1);
-  return <details className="task-details-section-collapse modal-wide" onToggle={event => { if (event.currentTarget.open) { setOperator(""); setSupervisor(""); void load(); } }}>
+  return <details className="task-details-section-collapse modal-wide" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setOperator(""); setSupervisor(""); void load(); } }}>
     <summary>Machine operator pairing</summary>
     {busy && <p role="status">Checking current records…</p>}
     {message && <p role="alert">{message}</p>}

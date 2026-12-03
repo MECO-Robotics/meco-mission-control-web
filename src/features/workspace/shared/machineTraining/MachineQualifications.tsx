@@ -7,7 +7,7 @@ export function MachineQualifications({ memberId, machines }: MachinesProps & { 
   const [level, setLevel] = useState<Level>("exposure");
   const [evidence, setEvidence] = useState("");
   const previous = data?.items.filter(row => row.machineId === machine).at(-1);
-  return <details className="task-details-section-collapse modal-wide" onToggle={event => { if (event.currentTarget.open) { setEvidence(""); setLevel("exposure"); void load(); } }}>
+  return <details className="task-details-section-collapse modal-wide" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setEvidence(""); setLevel("exposure"); void load(); } }}>
     <summary>Machine qualifications</summary>
     {busy && <p role="status">Checking current records…</p>}
     {message && <p role="alert">{message}</p>}
