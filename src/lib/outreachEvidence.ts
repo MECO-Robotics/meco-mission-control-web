@@ -22,7 +22,7 @@ export interface AwardPacket {
 }
 
 export interface OutreachRegister {
-  events: { id: string; title: string }[];
+  events: { id: string; title: string; revision: number }[];
   sources: { id: string; title: string }[];
   evidence: OutreachEvidence[];
   packets: AwardPacket[];

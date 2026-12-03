@@ -11,7 +11,7 @@ export function applyLocalOutreach(snapshot: BootstrapPayload, parts: string[], 
   const events: Event[] = snapshot.milestones.filter(e => e.projectIds.includes(project.id));
   const sources = snapshot.artifacts.filter(a => a.projectId === project.id);
   function register() {
-    return { item: { events: events.map(({ id, title }) => ({ id, title })), sources: sources.map(({ id, title }) => ({ id, title })),
+    return { item: { events: events.map(({ id, title, localOutreach }) => ({ id, title, revision: localOutreach?.revision ?? 0 })), sources: sources.map(({ id, title }) => ({ id, title })),
       evidence: events.flatMap(e => e.localOutreach?.projectId === project?.id && e.localOutreach ? [e.localOutreach] : []), packets: project?.localAwardPackets ?? [] } };
   }
   if (method === "GET" && parts.length === 2) return register();
@@ -24,7 +24,7 @@ export function applyLocalOutreach(snapshot: BootstrapPayload, parts: string[], 
     if (!event || !source || !day(body.date) || !count(body.visits) || !count(body.volunteers)) throw localCommandError("Enter an activity date, source, and whole aggregate counts.", 400);
     const owner = event.localOutreach?.projectId;
     if (owner && owner !== project.id && event.projectIds.includes(owner)) throw localCommandError("This shared activity is recorded in another outreach project.", 409);
-    const prior = owner === project.id ? event.localOutreach : undefined;
+    const prior = event.localOutreach;
     if (typeof body.revision !== "number" || !Number.isInteger(body.revision) || body.revision < 0) throw localCommandError("Invalid evidence revision.", 400);
     const next = { projectId: project.id, id: event.id, revision: body.revision + 1, date: body.date, sourceId: source.id, source: source.title,
       sourceUri: source.uri ?? "", activity: event.title, visits: body.visits, volunteers: body.volunteers };

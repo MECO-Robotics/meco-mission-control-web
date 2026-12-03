@@ -50,7 +50,7 @@ export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: P
     setError("");
     try {
       if (mode === "activity") {
-        const revision = register.evidence.find(row => row.id === eventId)?.revision ?? 0;
+        const revision = register.events.find(row => row.id === eventId)?.revision ?? 0;
         setRegister(await requestItem<OutreachRegister, object>(path + "/activities/" + encodeURIComponent(eventId), "PUT",
           { revision, sourceId, date, visits: Number(visits), volunteers: Number(volunteers) }, onUnauthorized));
         selectEvent("");
@@ -81,25 +81,25 @@ export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: P
           <option value="activity">Activity evidence</option><option value="freeze">Prepare award snapshot</option><option value="archive">Frozen snapshots</option>
         </select></label>
         {mode === "activity" && <>
-          <label className="field modal-wide">Outreach activity<select required value={eventId} onChange={event => selectEvent(event.target.value)}>
+          <label className="field modal-wide">Outreach activity<select disabled={busy} required value={eventId} onChange={event => selectEvent(event.target.value)}>
             <option value="">Choose a scheduled activity</option>{register.events.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
           </select></label>
           {!register.events.length && <p className="muted-copy modal-wide">Link a scheduled milestone to this outreach project to record its results.</p>}
           {eventId && <>
-            <label className="field">Activity date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
-            <label className="field">Evidence source<select required value={sourceId} onChange={e => setSourceId(e.target.value)}>
+            <label className="field">Activity date<input disabled={busy} type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
+            <label className="field">Evidence source<select disabled={busy} required value={sourceId} onChange={e => setSourceId(e.target.value)}>
               <option value="">Select a project document</option>{register.sources.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
             </select></label>
             {!register.sources.length && <p className="muted-copy modal-wide">Add a project document containing aggregate counts to cite as evidence.</p>}
-            <label className="field">Participant visits<input type="number" min="0" max="1000000" step="1" required value={visits} onChange={e => setVisits(e.target.value)} /></label>
-            <label className="field">Volunteer shifts<input type="number" min="0" max="1000000" step="1" required value={volunteers} onChange={e => setVolunteers(e.target.value)} /></label>
+            <label className="field">Participant visits<input disabled={busy} type="number" min="0" max="1000000" step="1" required value={visits} onChange={e => setVisits(e.target.value)} /></label>
+            <label className="field">Volunteer shifts<input disabled={busy} type="number" min="0" max="1000000" step="1" required value={volunteers} onChange={e => setVolunteers(e.target.value)} /></label>
             <button className="primary-action" disabled={busy}>Save activity evidence</button>
           </>}
         </>}
         {mode === "freeze" && <>
-          <label className="field modal-wide">Snapshot title<input required maxLength={160} value={title} onChange={e => setTitle(e.target.value)} /></label>
-          <label className="field">Period starts<input required type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
-          <label className="field">Period ends<input required min={from} type="date" value={through} onChange={e => setThrough(e.target.value)} /></label>
+          <label className="field modal-wide">Snapshot title<input disabled={busy} required maxLength={160} value={title} onChange={e => setTitle(e.target.value)} /></label>
+          <label className="field">Period starts<input disabled={busy} required type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
+          <label className="field">Period ends<input disabled={busy} required min={from} type="date" value={through} onChange={e => setThrough(e.target.value)} /></label>
           {from && through && <div className="modal-wide">{rows.length} activities · {total.visits} participant visits · {total.volunteers} volunteer shifts
             <ul>{rows.map(row => <li key={row.id}>{row.activity} · {row.date} · {row.source}</li>)}</ul></div>}
           <button className="primary-action" disabled={busy || !rows.length}>Freeze award snapshot</button>
