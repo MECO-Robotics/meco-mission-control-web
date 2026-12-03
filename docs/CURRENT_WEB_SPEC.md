@@ -196,6 +196,10 @@ Save each crew handoff. A concurrent update asks the second editor to reload
 the saved manifest. Names and containers are locked for lines that have packed
 items. A saved correction to zero releases that line for changes.
 
+## Manufacturing batch travelers
+
+In a shared workspace, open an in-house manufacturing task’s advanced details to see its batch traveler. A lead, mentor or admin starts the batch with its saved piece count and ordered operations. Assigned operators and those supervisors can move part of a batch forward, hold pieces at the current station for rework, or record scrap. A reason accompanies each hold or scrap. Advancing at the last operation records finished pieces. Movement history records the time, operator, quantities and reason. A stale movement requires refreshing and selecting a source again. Task completion and QA remain separate decisions.
+
 ## Match inspections
 
 Robot competition milestones offer **Match turnaround** in the milestone detail.
