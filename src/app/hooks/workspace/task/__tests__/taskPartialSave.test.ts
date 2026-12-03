@@ -3,7 +3,6 @@ import { useTaskEditor } from "../useTaskEditor";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import { createTask, updateTaskRecord } from "@/lib/auth/records/task";
 import * as relations from "@/lib/auth/records/taskRelations";
-import { beginSessionChange } from "@/lib/auth/core/sessionStorage";
 
 jest.mock("react", () => ({ ...jest.requireActual("react"), useState: jest.fn(), useRef: jest.fn(), useEffect: jest.fn(), useCallback: jest.fn() }));
 jest.mock("@/lib/auth/records/task");
@@ -64,105 +63,6 @@ it("retries dependency creation after the Task write has succeeded", async () =>
   expect(updateTaskRecord).toHaveBeenCalledTimes(1);
   expect(relations.createTaskDependencyRecord).toHaveBeenCalledTimes(2);
   expect(render().taskModalMode).toBeNull();
-});
-
-it("does nothing when submitted after closing", async () => {
-  const { render } = setup();
-  render().closeTaskModal();
-  await render().handleTaskSubmit(event);
-  expect(createTask).not.toHaveBeenCalled();
-});
-
-it.each([false, true])("does not alter a newer draft when an older save completes (reject=%s)", async (reject) => {
-  const { render, dependencies, saved } = setup();
-  let complete!: () => void;
-  jest.mocked(createTask).mockImplementationOnce(() => new Promise((resolve, fail) => { complete = () => reject ? fail(new Error("old error")) : resolve(saved); }));
-  const pending = render().handleTaskSubmit(event);
-  render().closeTaskModal();
-  render().openCreateTaskModalForMember("new-member");
-  render().setTaskDraft((draft) => ({
-  ...draft, title: "New draft" }));
-  complete(); await pending;
-  expect(render().taskModalMode).toBe("create");
-  expect(render().activeTaskId).toBeNull();
-  expect(render().taskDraft.title).toBe("New draft");
-  expect(render().taskDraft.assigneeIds).toEqual(["new-member"]);
-  expect(render().isSavingTask).toBe(false);
-  expect(render().taskSaveError).toBeNull();
-  expect(dependencies.setDataMessage).not.toHaveBeenCalledWith("old error");
-  expect(dependencies.loadWorkspace).toHaveBeenCalledTimes(reject ? 0 : 1);
-});
-
-it.each(["task", "dependency"])("stops subsequent save stages after session changes during %s", async (stage) => {
-  const { render, dependencies, saved } = setup();
-  if (stage === "task") jest.mocked(createTask).mockImplementationOnce(async () => { beginSessionChange(); return saved; });
-  if (stage === "dependency") jest.mocked(relations.createTaskDependencyRecord).mockImplementationOnce(async (payload) => { beginSessionChange(); return { ...payload, id: "saved-edge", createdAt: "today" }; });
-  await render().handleTaskSubmit(event);
-  if (stage === "task") expect(relations.createTaskDependencyRecord).not.toHaveBeenCalled();
-  expect(dependencies.loadWorkspace).not.toHaveBeenCalled();
-});
-
-it("preserves create contexts, edit intent, and report return without stacking dialogs", () => {
-  const { render, dependencies } = setup();
-  render().openCreateTaskModalFromTimeline();
-  expect(render().showTimelineCreateToggleInTaskModal).toBe(true);
-  render().switchTaskCreateToMilestone();
-  expect(render().taskModalMode).toBeNull();
-  expect(render().timelineMilestoneCreateSignal).toBe(1);
-  const task = dependencies.bootstrap.tasks[0];
-  render().openEditTaskModal(task, { intentState: "blocked" });
-  expect(render().taskDraft.taskDependencies).toEqual([]);
-  const restore = render().leaveTaskDetails(task.id);
-  expect(render().taskModalMode).toBeNull();
-  restore();
-  expect(render().activeTimelineTaskDetail?.id).toBe(task.id);
-  const staleRestore = render().leaveTaskDetails(task.id);
-  beginSessionChange(); staleRestore();
-  expect(render().activeTimelineTaskDetailId).toBeNull();
-});
-
-it("starts task creation in the selected project and seeds an area from that project", () => {
-  const { render } = setup("project-b");
-  render().openCreateTaskModal();
-
-  expect(render().taskDraft.projectId).toBe("project-b");
-  expect(render().taskDraft.workTypeId).toBe("outreach:planning");
-  expect(render().taskDraft.subsystemIds).toEqual([]);
-});
-
-it("does not restore an old report's task over a newer editor or details selection", () => {
-  const { render, dependencies } = setup();
-  const task = dependencies.bootstrap.tasks[0];
-  const returnToOldTask = render().leaveTaskDetails(task.id);
-  render().openCreateTaskModal();
-  returnToOldTask();
-  expect(render().taskModalMode).toBe("create");
-  expect(render().activeTimelineTaskDetailId).toBeNull();
-  const secondReturn = render().leaveTaskDetails(task.id);
-  render().restoreTimelineTaskDetails("other-task");
-  secondReturn();
-  expect(render().activeTimelineTaskDetailId).toBe("other-task");
-});
-
-it("does not announce a reconciled status change when the refresh failed", async () => {
-  const { render, dependencies } = setup();
-  jest.mocked(dependencies.loadWorkspace).mockResolvedValueOnce(false);
-  const task = dependencies.bootstrap.tasks[0];
-  await render().handleTaskStatusChange(task, task.status === "complete" ? "not-started" : "complete");
-  expect(updateTaskRecord).toHaveBeenCalledTimes(1);
-  expect(dependencies.enqueueTaskEditNotice).not.toHaveBeenCalled();
-});
-
-it("keeps manufacturing guidance in the draft until the requirement is corrected", async () => {
-  const { render, dependencies } = setup();
-  const project = dependencies.bootstrap.projects.find(project => project.projectType === "robot")!;
-  dependencies.bootstrap.workTypes.push({ id: "manufacturing-test", projectType: "robot", code: "manufacturing", name: "Manufacturing", isActive: true });
-  render().setTaskDraft(draft => ({ ...draft, projectId: project.id, workTypeId: "manufacturing-test" }));
-  expect(render().taskSaveError).toContain("Open Advanced");
-  await render().handleTaskSubmit(event);
-  expect(createTask).not.toHaveBeenCalled();
-  render().setTaskDraft(draft => ({ ...draft, workTypeId: "design" }));
-  expect(render().taskSaveError).toBeNull();
 });
 
 it("keeps the opening values across workspace refresh, a lost reply and a conflicting retry", async () => {

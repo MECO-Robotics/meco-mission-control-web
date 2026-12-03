@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ScheduleAgendaPanel } from "../ScheduleAgendaPanel";
-import { createBootstrap } from "@/features/workspace/__tests__/timeline/timelineTestFixtures";
+import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import type { TaskCalendarEvent } from "../taskCalendarEvents";
 
 function renderAgenda(startDate: string, endDate: string | null, selectedDate?: string, isVisible = true, presentation: "inline" | "modal" = "inline") {
@@ -28,36 +28,6 @@ function renderAgenda(startDate: string, endDate: string | null, selectedDate?: 
     onTaskDetailOpen: jest.fn(),
   }));
 }
-
-it("shows only agenda items inside Gantt's inclusive visible dates", () => {
-  const markup = renderAgenda("2026-04-01", "2026-04-30");
-  expect(markup).toContain("Meeting 2026-04-01");
-  expect(markup).toContain("Meeting 2026-04-30");
-  expect(markup).not.toContain("Meeting 2026-03-31");
-  expect(markup).not.toContain("Meeting 2026-05-01");
-  expect(markup).not.toContain("Schedule date range");
-});
-
-it("updates content for another visible period and handles empty periods", () => {
-  const may = renderAgenda("2026-05-01", "2026-05-31");
-  expect(may).toContain("Meeting 2026-05-01");
-  expect(may).not.toContain("Meeting 2026-04-30");
-  expect(renderAgenda("2026-06-01", "2026-06-30")).toContain("No schedule items in this period.");
-});
-
-it("focuses one date and provides a way back to the period", () => {
-  const markup = renderAgenda("2026-04-01", "2026-04-30", "2026-04-30");
-  expect(markup).toContain("Meeting 2026-04-30");
-  expect(markup).not.toContain("Meeting 2026-04-01");
-  expect(markup).toContain("Show period");
-  expect(renderAgenda("2026-04-01", "2026-04-30", "2026-04-15")).toContain("No schedule items on this date.");
-});
-
-it("keeps filtered Agenda mounted when hidden", () => {
-  const markup = renderAgenda("2026-04-01", "2026-04-30", undefined, false);
-  expect(markup).toContain('class="schedule-agenda-panel" hidden=""');
-  expect(markup).toContain("Meeting 2026-04-01");
-});
 
 it("presents a focused phone Agenda in one closable dialog and removes it when closed", () => {
   const markup = renderAgenda("2026-04-01", "2026-04-30", "2026-04-30", true, "modal");

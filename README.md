@@ -514,13 +514,12 @@ npm run verify
 ### Useful targeted test patterns
 
 ```bash
-npm run test:ci -- TimelineView
-npm run test:ci -- RisksView
-npm run test:ci -- WorkLogsView
+npm run test:ci -- taskPartialSave
+npm run test:ci -- PurchaseReceiving
 npm run test:ci -- AppSidebar
 ```
 
-Timeline cases live in directly discovered, behavior-named `TimelineView.*.test.ts` suites; no side-effect test-registration imports are needed. Use targeted tests first when narrowing behavior, then run `npm run verify` before marking the PR ready.
+Use targeted tests first when narrowing behavior, then run `npm run verify` before marking the PR ready.
 
 ## Development Workflow
 

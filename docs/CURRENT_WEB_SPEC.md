@@ -132,9 +132,8 @@ npm run verify
 For targeted follow-ups, also run the narrow test command related to the modified view when one exists, such as:
 
 ```bash
-npm run test:ci -- TimelineView
-npm run test:ci -- RisksView
-npm run test:ci -- WorkLogsView
+npm run test:ci -- taskPartialSave
+npm run test:ci -- PurchaseReceiving
 ```
 
 

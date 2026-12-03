@@ -1,6 +1,6 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
-import type { MaterialRecord, PartDefinitionRecord, PartInstanceRecord } from "@/types/recordsInventory";
+import type { PartDefinitionRecord, PartInstanceRecord } from "@/types/recordsInventory";
 import type { ProjectRecord, SubsystemRecord, WorkstreamRecord } from "@/types/recordsOrganization";
 
 function createProject(overrides: Partial<ProjectRecord>): ProjectRecord {
@@ -25,7 +25,7 @@ function createWorkstream(overrides: Partial<WorkstreamRecord>): WorkstreamRecor
   };
 }
 
-export function createSubsystem(overrides: Partial<SubsystemRecord> = {}): SubsystemRecord {
+function createSubsystem(overrides: Partial<SubsystemRecord> = {}): SubsystemRecord {
   return {
     id: "subsystem-core",
     projectId: "project-a",
@@ -45,22 +45,7 @@ export function createSubsystem(overrides: Partial<SubsystemRecord> = {}): Subsy
   };
 }
 
-export function createMaterial(overrides: Partial<MaterialRecord> = {}): MaterialRecord {
-  return {
-    id: "material-aluminum",
-    name: "Aluminum 6061",
-    category: "metal",
-    unit: "bar",
-    onHandQuantity: 4,
-    reorderPoint: 1,
-    location: "Rack",
-    preferredVendorId: null,
-    notes: "",
-    ...overrides,
-  };
-}
-
-export function createPartDefinition(overrides: Partial<PartDefinitionRecord> = {}): PartDefinitionRecord {
+function createPartDefinition(overrides: Partial<PartDefinitionRecord> = {}): PartDefinitionRecord {
   return {
     id: "part-def-1",
     seasonId: "season-2026",
@@ -76,7 +61,7 @@ export function createPartDefinition(overrides: Partial<PartDefinitionRecord> = 
   };
 }
 
-export function createPartInstance(overrides: Partial<PartInstanceRecord> = {}): PartInstanceRecord {
+function createPartInstance(overrides: Partial<PartInstanceRecord> = {}): PartInstanceRecord {
   return {
     id: "part-instance-1",
     intendedSubsystemId: "subsystem-core",

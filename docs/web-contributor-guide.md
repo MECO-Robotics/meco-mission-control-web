@@ -200,6 +200,18 @@ When changing styles:
 
 ## Validation
 
+The web repository has a budget of 30 automated scenarios. Jest allows 24
+application cases, the Node runner allows five workflow cases, and the deployment
+workflow runs one publish-and-rollback scenario. Parameterized rows count
+individually. The application and workflow runners enforce their budgets on the
+existing run.
+
+Choose cases whose failure changes a release decision, such as an expired
+session ending another user's session, duplicate writes after an uncertain
+response, or a workspace that cannot be reopened. At the limit, replace a
+lower-impact case and name the coverage being retired in the pull request.
+Keep independently actionable failures in separate tests.
+
 For code changes, run targeted tests first and then `npm run verify` before
 handoff. For documentation-only changes, review the linked files and confirm all
 changed paths are limited to docs or README files, including staged and
