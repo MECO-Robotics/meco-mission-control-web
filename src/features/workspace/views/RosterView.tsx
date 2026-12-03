@@ -274,7 +274,6 @@ export const RosterView: React.FC<RosterViewProps> = ({
         <div className="panel-actions filter-toolbar roster-directory-toolbar">
           <TopbarResponsiveSearch
             actions={<>
-              {showHandoffs && <button className="ghost-button" type="button" onClick={()=>setHandoffDialog({seasonId:handoffSeason,create:false})}>Leadership handoffs</button>}
               <WorkspaceSortMenu direction={peopleSortDirection} field={peopleSort} label="people" onDirectionChange={setPeopleSortDirection} onFieldChange={setPeopleSort} options={[{ label: "Name", value: "name" }, { label: "Group", value: "group" }, { label: "Role", value: "role" }]} />
               <CompactFilterMenu
                 activeCount={peopleFilter === "all" ? 0 : 1}
@@ -308,6 +307,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
             placeholder="Search people..."
             value={searchText}
           />
+          {showHandoffs && (
+            <button className="ghost-button" type="button" onClick={() => setHandoffDialog({ seasonId: handoffSeason, create: false })}>
+              Leadership handoffs
+            </button>
+          )}
         </div>
       </AppTopbarSlotPortal>
       <WorkspaceTopbarAddMenu
