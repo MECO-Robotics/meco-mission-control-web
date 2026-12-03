@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { FittedHardwareDialog } from "./FittedHardwareDialog";
 import { IconEdit } from "@/components/shared/Icons";
 import type { NavigationTarget } from "@/lib/workspaceNavigation";
 import type { PartInstanceRecord } from "@/types/recordsInventory";
@@ -89,6 +91,7 @@ export function SubsystemDetailPanel({
   onRemovePartFromMechanism,
   selectedSubsystem,
 }: SubsystemDetailPanelProps) {
+  const [comparing, setComparing] = useState<string | null>(null);
   if (!selectedSubsystem) {
     return (
       <aside className="robot-config-detail-panel">
@@ -173,6 +176,8 @@ export function SubsystemDetailPanel({
         </div>
       </section>
 
+      <button type="button" className="ghost-button" onClick={() => setComparing(selectedSubsystem.id)}>Compare fitted hardware</button>
+      {comparing === selectedSubsystem.id && <FittedHardwareDialog key={comparing} subsystemId={comparing} name={selectedSubsystem.name} onClose={() => setComparing(null)} />}
       <SubsystemMechanismSection
         mechanisms={selectedSubsystem.mechanisms}
         onCreateMechanism={() => onCreateMechanism(selectedSubsystem.id)}
