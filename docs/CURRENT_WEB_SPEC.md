@@ -174,3 +174,15 @@ the unreceived quantities on visible raw-material orders due by that day. A down
 orders and shortages for a second team member to act on. The planner identifies contributing orders and flags missing dates or quantities.
 Unknown stock or a missing requested reserve leaves the shortfall unknown.
 The scenario closes without changing stock, placing orders or reserving parts.
+
+## Event packing
+
+Competition, practice and demo milestone details in Schedule offer **Packing
+manifest**. Plan records items, planned counts and their physical containers.
+**Copy planned quantities** starts an empty manifest from an earlier event and
+resets all movement counts. **Load out** compares packed counts with the plan.
+**Return** reconciles returned and consumed items with what left the shop.
+
+Save each crew handoff. A concurrent update asks the second editor to reload
+the saved manifest. Names and containers are locked for lines that have packed
+items. A saved correction to zero releases that line for changes.

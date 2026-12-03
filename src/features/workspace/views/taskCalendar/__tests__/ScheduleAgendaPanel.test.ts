@@ -23,6 +23,7 @@ function renderAgenda(startDate: string, endDate: string | null, selectedDate?: 
     endDate,
     events,
     onSaveMeeting: jest.fn(),
+    onUnauthorized: jest.fn(),
     onDeleteTimelineMilestone: jest.fn(),
     onSaveTimelineMilestone: jest.fn(),
     onTaskDetailOpen: jest.fn(),
@@ -75,7 +76,7 @@ it("retires meeting saves across close/reopen and blocks duplicate submissions",
     const onSaveMeeting = jest.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
     const props: React.ComponentProps<typeof ScheduleAgendaPanel> = {
       bootstrap: createBootstrap(), isAllProjectsView: false, startDate: "2026-04-01", endDate: "2026-04-30", events: [],
-      onSaveMeeting, onSaveTimelineMilestone: jest.fn(), onDeleteTimelineMilestone: jest.fn(), onTaskDetailOpen: jest.fn(),
+      onUnauthorized: jest.fn(), onSaveMeeting, onSaveTimelineMilestone: jest.fn(), onDeleteTimelineMilestone: jest.fn(), onTaskDetailOpen: jest.fn(),
     };
     const render = () => {
       cursor = 0;
