@@ -219,6 +219,10 @@ In a saved in-house manufacturing task, Machine operator pairing uses the existi
 
 In a shared workspace, open an in-house manufacturing task’s advanced details to see its batch traveler. A lead, mentor or admin starts the batch with its saved piece count and ordered operations. Assigned operators and those supervisors can move part of a batch forward, hold pieces at the current station for rework, or record scrap. A reason accompanies each hold or scrap. Advancing at the last operation records finished pieces. Movement history records the time, operator, quantities and reason. A stale movement requires refreshing and selecting a source again. Task completion and QA remain separate decisions.
 
+## Robot fault investigations
+
+A subsystem's editor opens its fault history. Pit crew can record a symptom against a named match or bench test with a source reference and time. Interventions retain the work and changed hardware. Follow-up checks distinguish recurrence, inconclusive evidence and a symptom that could not be reproduced. A signed closure retains the reasoning and a later recurrence reopens the same history.
+
 ## Match inspections
 
 Robot competition milestones offer **Match turnaround** in the milestone detail.
