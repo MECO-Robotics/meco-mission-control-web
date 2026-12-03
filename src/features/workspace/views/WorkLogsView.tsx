@@ -1,4 +1,7 @@
 import { EventRetrospectivesDialog } from "./workLogs/EventRetrospectivesDialog";
+import { ModalDialog } from "@/components/ModalDialog";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
+import { DriveEvidencePanel } from "./workLogs/DriveEvidencePanel";
 import { useCallback, useState } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { fetchFindingForRetest } from "@/lib/auth/bootstrap";
@@ -19,7 +22,7 @@ import { ResultsReportList, type ResultsListEntry } from "./workLogs/ResultsRepo
 import { WorkspaceSortMenu } from "@/features/workspace/shared/filters/WorkspaceSortMenu";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
-import { WorkspaceTopbarControls, buildSingleAddMenuAction, buildTopbarAddMenuActions, makeAddMenuAction } from "@/features/workspace/shared/topbar";
+import { WorkspaceTopbarControls, buildTopbarAddMenuActions, makeAddMenuAction } from "@/features/workspace/shared/topbar";
 
 function resultsEntryDate(entry: ResultsListEntry) {
   if (entry.kind === "test-finding") return entry.finding.createdAt;
@@ -84,21 +87,32 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
   ].sort((left, right) => reportSort === "title"
     ? resultsEntryTitle(left).localeCompare(resultsEntryTitle(right)) * (reportSortDirection === "asc" ? 1 : -1)
     : compareRecentResults(left, right, reportSortDirection));
-  const [retrospectives, setRetrospectives] = useState(false);
+  const [retrospectives, setRetrospectives] = useState<"browse" | "plan" | null>(null);
   const projectChoices = bootstrap.projects.filter(project => !selectedSeasonId || project.seasonId === selectedSeasonId);
+  const [alignmentDialog,setAlignmentDialog]=useState<string|null>(null);
+  const [signingAlignment,setSigningAlignment]=useState(false);
+  const driveSources=bootstrap.reports.filter(r=>r.status!=="draft" && (r.reportType==="practice"||r.reportType==="competition") && bootstrap.projects.some(p=>p.id===r.projectId && p.projectType==="robot"));
+  const closeAlignment=()=>{if(!signingAlignment)setAlignmentDialog(null);};
   const addReportLabel = canCreateQaReport ? "Add report" : "Add milestone report";
   return <section className={`panel dense-panel ${WORKSPACE_PANEL_CLASS}`}>
     <AppTopbarSlotPortal slot="controls"><WorkspaceTopbarControls>
       {view === "logs" ? <WorkLogsToolbar bootstrap={bootstrap} renderMode="topbar" search={state.search} setSearch={state.setSearch} setSortMode={state.setSortMode} setSubsystemFilter={state.setSubsystemFilter} sortMode={state.sortMode} sortOptions={state.sortOptions} subsystemFilter={state.subsystemFilter} /> : view === "activity" ? <WorkLogsActivityToolbar activitySortMode={state.activitySortMode} activitySortDirection={state.activitySortDirection} search={state.search} setActivitySortMode={state.setActivitySortMode} setActivitySortDirection={state.setActivitySortDirection} setSearch={state.setSearch} /> : <TopbarResponsiveSearch actions={<WorkspaceSortMenu direction={reportSortDirection} field={reportSort} label="results" onDirectionChange={setReportSortDirection} onFieldChange={setReportSort} options={[{ label: "Recent", value: "recent" }, { label: "Title", value: "title" }]} />} ariaLabel="Search results" compactPlaceholder="Search" onChange={state.setSearch} placeholder="Search results…" value={state.search} />}
-      {view === "reports" ? <WorkspaceTopbarAddMenu actions={canCreateQaReport
-        ? buildTopbarAddMenuActions(
-          makeAddMenuAction("Add QA report", openCreateQaReportModal),
-          makeAddMenuAction("Add milestone report", openCreateMilestoneReportModal),
-        )
-        : buildSingleAddMenuAction({ label: "Add milestone report", onSelect: openCreateMilestoneReportModal })} ariaLabel={addReportLabel} title={addReportLabel} /> : view === "logs" ? <WorkspaceTopbarAddMenu actions={buildSingleAddMenuAction({ label: "Log work", onSelect: openCreateWorkLogModal })} ariaLabel="Log work" title="Log work" /> : null}
-      {view === "logs" && projectChoices.length > 0 && <button type="button" className="secondary-action" onClick={() => setRetrospectives(true)}>Event retrospectives</button>}
+      {view === "reports" ? <WorkspaceTopbarAddMenu actions={buildTopbarAddMenuActions(
+        makeAddMenuAction("Add milestone report",openCreateMilestoneReportModal),
+        ...(canCreateQaReport?[makeAddMenuAction("Add QA report",openCreateQaReportModal)]:[]),
+        ...(driveSources.length && !getLocalWorkspaceMode()?[makeAddMenuAction("Align video and log",()=>setAlignmentDialog(""))]:[]),
+      )} ariaLabel={addReportLabel} title={addReportLabel} /> : view === "logs" ? <WorkspaceTopbarAddMenu actions={buildTopbarAddMenuActions(
+        makeAddMenuAction("Log work",openCreateWorkLogModal),
+        ...(projectChoices.length && !getLocalWorkspaceMode() ? [makeAddMenuAction("Plan corrective action",()=>setRetrospectives("plan"))] : []),
+      )} ariaLabel="Log work" title="Log work" /> : null}
+      {view === "logs" && projectChoices.length > 0 && <button type="button" className="secondary-action" onClick={() => setRetrospectives("browse")}>Event retrospectives</button>}
     </WorkspaceTopbarControls></AppTopbarSlotPortal>
-    {view === "logs" && retrospectives && <EventRetrospectivesDialog key={String(selectedProjectId) + String(selectedSeasonId)} projects={projectChoices} selectedId={selectedProjectId} onClose={() => setRetrospectives(false)} />}
+    {view==="reports" && alignmentDialog!==null && <ModalDialog label="Align video and log" onClose={closeAlignment}><section className="modal-card modal-panel-surface">
+      <header className="panel-header compact-header"><h2>Align video and log</h2><button type="button" disabled={signingAlignment} onClick={closeAlignment}>Close</button></header>
+      {alignmentDialog ? <><p>{driveSources.find(r=>r.id===alignmentDialog)?.summary}</p><DriveEvidencePanel key={alignmentDialog} sourceId={alignmentDialog} startAlignment onBusy={setSigningAlignment}/></> :
+        <label className="field">Source robot result<select value="" onChange={e=>setAlignmentDialog(e.target.value)}><option value="">Choose result</option>{driveSources.map(r=><option key={r.id} value={r.id}>{r.summary} · {r.createdAt}</option>)}</select></label>}
+    </section></ModalDialog>}
+    {view === "logs" && retrospectives && <EventRetrospectivesDialog key={String(selectedProjectId) + String(selectedSeasonId)} create={retrospectives==="plan"} projects={projectChoices} selectedId={selectedProjectId} onClose={() => setRetrospectives(null)} />}
     {view === "logs" ? <>
       <WorkLogsTableSection membersById={membersById} openEditTaskModal={openEditTaskModal} subsystemsById={subsystemsById} taskById={state.taskById} workLogFilterMotionClass={state.workLogFilterMotionClass} workLogPagination={state.workLogPagination} workLogs={state.workLogs} />
     </> : view === "activity" ? <WorkLogsActivitySection actions={state.activityActions} activityPagination={state.activityPagination} membersById={membersById} openEditTaskModal={openEditTaskModal} subsystemsById={subsystemsById} taskById={state.taskById} /> : <ResultsReportList entries={results} bootstrap={bootstrap} canReviewFindings={canReviewFindings} localActorMemberId={localActorMemberId} operationScope={operationScope} viewScope={viewScope} handleUnauthorized={handleUnauthorized} loadWorkspace={loadWorkspace} setDataMessage={setDataMessage} readFinding={readFinding} onOpenTask={id => { const task = state.taskById[id]; if (task) openEditTaskModal(task); }} onOpenMilestone={onOpenSchedule} />}

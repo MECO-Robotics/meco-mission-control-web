@@ -2,6 +2,10 @@
 
 This document captures the current web-app product and implementation shape on the `development` branch. It is intended to sit beside the older Word requirements documents and give future PRs a stable, repo-local reference for the app as it exists now.
 
+## Alliance selection
+
+Competition match scouting includes a role-specific pick list. Leads record reasons for the team's placement and switch the target role after a partner joins. An invitation recorded once follows the team across roles. Corrections preserve the original entry and signer in decision history.
+
 ## Product Role
 
 `meco-mission-control-web` is the broad-screen Mission Control client. It should prioritize high-context planning, review, configuration, and coordination workflows that are too dense for the mobile app.
@@ -115,6 +119,7 @@ The following recent PR themes are now part of the current spec:
 - WorkLogs Activity now shows platform audit actions, not only work-log records, and follows the
   platform retention/privacy policy for archive, delete, and admin-access behavior.
 - The standalone Part Mapping page was removed from general navigation pressure.
+- Expand a submitted robot competition or practice result to align film with a Driver Station log. The drive team can cite paired moments, sign a change and verify it using a later measured practice run.
 - Robot Configuration is map-first with draggable subsystem cards and subsystem detail editing.
 - Robot Configuration follow-up work hardened rollback behavior, reset-layout scope, storage-failure handling, and robot-only topbar gating.
 - Timeline subsystem rows require correct row-index propagation to keep merged-cell highlights aligned.
@@ -123,7 +128,7 @@ The following recent PR themes are now part of the current spec:
 
 ## Event retrospective actions
 
-Work logs opens a project’s event retrospectives in the shared topbar. Each corrective action preserves the source event and work log, change owner, target event, and verification criterion. The crew can sign implementation, link a named packing line and record what actually happened at the next event. Rescheduling or reassigning retains the original commitment and evidence.
+The Work logs plus menu starts a corrective action. Its shared topbar also opens existing event retrospectives for review. Each corrective action preserves the source event and work log, change owner, target event, and verification criterion. The crew can sign implementation, link a named packing line and record what actually happened at the next event. Rescheduling or reassigning retains the original commitment and evidence.
 
 ## Validation Expectations
 
@@ -170,6 +175,10 @@ overdue counts plus the full date range. Clicking expands the lane. Status color
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
 
+## Fitted robot hardware
+
+The selected robot subsystem opens **Compare fitted hardware**. A season crew member captures the installed references or extends a past build with replacements, records the observed revisions and attaches scoped test results. Selecting practice and competition captures identifies differing fit, unknown revisions and evidence to review while preserving earlier builds.
+
 ## Practice configuration comparisons
 
 A practice milestone report can compare two named robot configurations on one
@@ -204,6 +213,10 @@ has been returned. Partial returns restore only the quantity received. Consumabl
 donations appear in history without a return obligation. Both issue and return
 confirm a browser operation ID so retrying an interrupted request cannot move
 stock twice.
+
+## Event pit assistance
+
+Robot competition details contain a collapsed request log. The crew records a requesting team, need, meeting point and time constraint, then compares competing offers. One offer is accepted at a time. Replacing it calls out both teams. Withdrawals reopen a request for the remaining volunteers. Confirming handoff or cancellation closes the record and retains its signed history.
 
 ## Event packing
 
@@ -267,3 +280,9 @@ The Match scouting dialog shows six driver stations by qualification match. Lead
 ## Reviewing scouting observations
 
 In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
+
+In competition-event scouting, Pit interviews records assigned visits, team-reported answers and unavailable contacts. A strategy lead can compare an answer against a specific match observation, assign a follow-up and close the visit with a signed outcome.
+
+## External drawing releases
+
+On a saved outsourced Manufacturing task, open External drawing releases to issue a drawing packet to a named supplier. Review the part, revision and quantity, record file checksums, then download the packet for the supplier. A team member records the supplier’s acknowledgement and the inspection of returned pieces. When issuing a new revision, explicitly retain any pieces the supplier should finish under the preceding revision. Downloading a superseded packet includes the replacement release ID and current outstanding balance.

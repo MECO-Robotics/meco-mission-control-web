@@ -1,3 +1,4 @@
+import { DriveEvidencePanel } from "./DriveEvidencePanel";
 import { practiceStats } from "@/lib/practiceComparison";
 import { type CSSProperties } from "react";
 
@@ -77,6 +78,7 @@ export function ResultsReportList({ bootstrap, entries, canReviewFindings = fals
               {milestoneTargets.map((target) => onOpenMilestone ? <button className="secondary-action" key={target.id} onClick={() => onOpenMilestone(target.id)} type="button">Open milestone</button> : null)}
               {report ? <>
                 <p>Observed: {report.createdAt}</p>
+                {(report.reportType === "practice" || report.reportType === "competition") && report.status !== "draft" && bootstrap.projects.some(project => project.id === report.projectId && project.projectType === "robot") && <DriveEvidencePanel key={report.id} sourceId={report.id} />}
                 {report.practiceComparison && <div className="results-finding-details">
                   <h3>{report.practiceComparison.drill}</h3>
                   <p>{report.practiceComparison.metric} ({report.practiceComparison.unit})</p>

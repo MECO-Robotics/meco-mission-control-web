@@ -86,13 +86,13 @@ function status(record: Action) {
   return last.kind === "implement" ? "Awaiting event check" : "Assigned";
 }
 
-function RetrospectiveRegister({ projectId }: { projectId: string }) {
+function RetrospectiveRegister({ projectId, create }: { projectId: string; create: boolean }) {
   const path =
     "/event-retrospectives/" + encodeURIComponent(projectId);
   const unauthorized = useContext(WorkspaceSessionExpiry);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [selected, setSelected] = useState("");
-  const [mode, setMode] = useState<Kind | null>(null);
+  const [mode, setMode] = useState<Kind | null>(create ? "open" : null);
   const [source, setSource] = useState("");
   const [logId, setLogId] = useState("");
   const [pending, setPending] = useState(false);
@@ -259,11 +259,7 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
                   ))}
                 </select>
               </label>
-              {sheet.actorId && (
-                <button type="button" onClick={() => edit("open")}>
-                  Plan corrective action
-                </button>
-              )}
+
             </>
           )}
           {record && mode !== "open" && (
@@ -352,7 +348,8 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
                 )}
             </>
           )}
-          {mode && (
+          {mode==="open" && !sheet.actorId && <p>Sign in as a member of this project season to plan a corrective action.</p>}
+          {mode && (mode!=="open" || sheet.actorId) && (
             <form
               key={mode}
               onSubmit={(event) => {
@@ -532,6 +529,7 @@ function RetrospectiveRegister({ projectId }: { projectId: string }) {
 }
 
 export function EventRetrospectivesDialog({
+  create,
   projects,
   selectedId,
   onClose,
@@ -539,6 +537,7 @@ export function EventRetrospectivesDialog({
   projects: { id: string; name: string }[];
   selectedId: string | null;
   onClose: () => void;
+  create: boolean;
 }) {
   const [project, setProject] = useState(selectedId ?? projects[0]?.id ?? "");
   return (
@@ -566,7 +565,7 @@ export function EventRetrospectivesDialog({
             </select>
           </label>
         )}
-        {project && <RetrospectiveRegister key={project} projectId={project} />}
+        {project && <RetrospectiveRegister key={project} projectId={project} create={create} />}
       </section>
     </ModalDialog>
   );
