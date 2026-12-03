@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 export type ViewTab =
@@ -25,11 +26,7 @@ export type ViewAvailabilityContext =
 export type TaskViewTab = "timeline" | "robot-map" | "kanban";
 export type WorklogsViewTab = "logs" | "activity" | "reports";
 export type InventoryViewTab = "materials" | "tools" | "documents" | "parts" | "part-mappings" | "purchases";
-export type NavigationSubItemId =
-  | "home" | "work-tasks" | "work-schedule" | "work-activity" | "work-risks"
-  | "resources-materials" | "resources-tools" | "resources-documents" | "resources-qa-reports" | "resources-parts"
-  | "resources-purchases" | "resources-structure"
-  | "team-people" | "team-teams";
+export type NavigationSubItemId = (typeof import("./constants").NAVIGATION_SUB_ITEMS)[number]["id"];
 
 export interface NavigationItem {
   value: ViewTab;
@@ -54,12 +51,12 @@ export interface NavigationState {
   inventoryView: InventoryViewTab;
 }
 
-export interface NavigationSubItem {
-  id: NavigationSubItemId;
+export interface NavigationSubItem<Id extends string = NavigationSubItemId> {
+  id: Id;
   label: string;
   section: NavigationSection;
   target: NavigationTarget;
-  icon: string;
+  icon: LucideIcon;
 }
 
 export interface ViewAvailabilityScope {
