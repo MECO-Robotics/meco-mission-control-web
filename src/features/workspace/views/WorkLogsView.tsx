@@ -1,4 +1,5 @@
-import { useCallback } from "react";
+import { EventRetrospectivesDialog } from "./workLogs/EventRetrospectivesDialog";
+import { useCallback, useState } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { fetchFindingForRetest } from "@/lib/auth/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -83,6 +84,8 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
   ].sort((left, right) => reportSort === "title"
     ? resultsEntryTitle(left).localeCompare(resultsEntryTitle(right)) * (reportSortDirection === "asc" ? 1 : -1)
     : compareRecentResults(left, right, reportSortDirection));
+  const [retrospectives, setRetrospectives] = useState(false);
+  const projectChoices = bootstrap.projects.filter(project => !selectedSeasonId || project.seasonId === selectedSeasonId);
   const addReportLabel = canCreateQaReport ? "Add report" : "Add milestone report";
   return <section className={`panel dense-panel ${WORKSPACE_PANEL_CLASS}`}>
     <AppTopbarSlotPortal slot="controls"><WorkspaceTopbarControls>
@@ -93,7 +96,9 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
           makeAddMenuAction("Add milestone report", openCreateMilestoneReportModal),
         )
         : buildSingleAddMenuAction({ label: "Add milestone report", onSelect: openCreateMilestoneReportModal })} ariaLabel={addReportLabel} title={addReportLabel} /> : view === "logs" ? <WorkspaceTopbarAddMenu actions={buildSingleAddMenuAction({ label: "Log work", onSelect: openCreateWorkLogModal })} ariaLabel="Log work" title="Log work" /> : null}
+      {view === "logs" && projectChoices.length > 0 && <button type="button" className="secondary-action" onClick={() => setRetrospectives(true)}>Event retrospectives</button>}
     </WorkspaceTopbarControls></AppTopbarSlotPortal>
+    {view === "logs" && retrospectives && <EventRetrospectivesDialog key={String(selectedProjectId) + String(selectedSeasonId)} projects={projectChoices} selectedId={selectedProjectId} onClose={() => setRetrospectives(false)} />}
     {view === "logs" ? <>
       <WorkLogsTableSection membersById={membersById} openEditTaskModal={openEditTaskModal} subsystemsById={subsystemsById} taskById={state.taskById} workLogFilterMotionClass={state.workLogFilterMotionClass} workLogPagination={state.workLogPagination} workLogs={state.workLogs} />
     </> : view === "activity" ? <WorkLogsActivitySection actions={state.activityActions} activityPagination={state.activityPagination} membersById={membersById} openEditTaskModal={openEditTaskModal} subsystemsById={subsystemsById} taskById={state.taskById} /> : <ResultsReportList entries={results} bootstrap={bootstrap} canReviewFindings={canReviewFindings} localActorMemberId={localActorMemberId} operationScope={operationScope} viewScope={viewScope} handleUnauthorized={handleUnauthorized} loadWorkspace={loadWorkspace} setDataMessage={setDataMessage} readFinding={readFinding} onOpenTask={id => { const task = state.taskById[id]; if (task) openEditTaskModal(task); }} onOpenMilestone={onOpenSchedule} />}

@@ -121,6 +121,10 @@ The following recent PR themes are now part of the current spec:
 - Topbar portal/search behavior should avoid flicker and target churn.
 - Organization audit rules are part of the expected validation and maintainability flow.
 
+## Event retrospective actions
+
+Work logs opens a project’s event retrospectives in the shared topbar. Each corrective action preserves the source event and work log, change owner, target event, and verification criterion. The crew can sign implementation, link a named packing line and record what actually happened at the next event. Rescheduling or reassigning retains the original commitment and evidence.
+
 ## Validation Expectations
 
 Before merging web-app changes, run:
