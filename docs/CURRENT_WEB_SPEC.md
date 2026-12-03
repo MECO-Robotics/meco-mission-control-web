@@ -201,6 +201,10 @@ donations appear in history without a return obligation. Both issue and return
 confirm a browser operation ID so retrying an interrupted request cannot move
 stock twice.
 
+## Event pit assistance
+
+Robot competition details contain a collapsed request log. The crew records a requesting team, need, meeting point and time constraint, then compares competing offers. One offer is accepted at a time. Replacing it calls out both teams. Withdrawals reopen a request for the remaining volunteers. Confirming handoff or cancellation closes the record and retains its signed history.
+
 ## Event packing
 
 Competition, practice and demo milestone details in Schedule offer **Packing
