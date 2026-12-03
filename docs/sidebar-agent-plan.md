@@ -1,3 +1,5 @@
+> Historical proposal. The current destination catalog and navigation guidance are in the [web contributor guide](web-contributor-guide.md#view-and-tab-routing).
+
 # Stage 5 Implementation Plan: AppSidebarPopups Catalog Integration
 
 ## Objective

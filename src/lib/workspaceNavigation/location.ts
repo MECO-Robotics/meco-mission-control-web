@@ -17,9 +17,9 @@ export function readNavigationLocation(search: string, context: ViewAvailability
   return target;
 }
 
-export function writeNavigationLocation(state: NavigationState, context: ViewAvailabilityContext, search: string): string {
+export function writeNavigationLocation(state: NavigationState, search: string): string {
   const params = new URLSearchParams(search);
-  const id = getActiveNavigationSubItemId(state, context);
+  const id = getActiveNavigationSubItemId(state);
   params.set("view", id ?? "home");
   if (id !== "work-schedule") params.delete("milestone");
   if (id !== "work-risks") params.delete("risk");

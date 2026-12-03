@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { AppSidebarPopups } from "@/components/layout/AppSidebarPopups";
 import type { SeasonRecord } from "@/types/recordsOrganization";
-import sidebarCatalog from "@/components/layout/sidebar/sidebarItems.json";
 
 import { renderSidebar, signedInUser } from "./AppSidebar.testUtils";
 
@@ -94,6 +93,5 @@ describe("AppSidebar season selector", () => {
     );
     expect(css).not.toContain("sidebar-scope-kind-panel");
     expect(css).not.toContain("sidebar-scope-option-caret");
-    expect(sidebarCatalog.some((item) => item.id === "scope-panels")).toBe(false);
   });
 });
