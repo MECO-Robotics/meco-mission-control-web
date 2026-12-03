@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSessionExpiry";
+import { useContext, useState, useRef } from "react";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
 import { requestApi } from "@/lib/auth/core/request";
 import { requestItem } from "@/lib/auth/records/common";
@@ -9,6 +10,7 @@ interface Traveler { quantity: number; stages: Station[]; history: Movement[]; f
 interface Access { item: Traveler | null; canMove: boolean; canStart: boolean }
 
 export function BatchTraveler({ taskId, quantity, process, members }: { taskId: string; quantity: number; process: string; members: { id: string; name: string }[] }) {
+  const onUnauthorized = useContext(WorkspaceSessionExpiry);
   const [access, setAccess] = useState<Access>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,12 +47,12 @@ export function BatchTraveler({ taskId, quantity, process, members }: { taskId: 
       if (command && access) {
         const payload = JSON.stringify(command);
         if (operation.current.payload !== payload) operation.current = { payload, id: createClientOperationId() };
-        const item = await requestItem<Traveler, object>(path, "POST", { ...command, operationId: operation.current.id });
+        const item = await requestItem<Traveler, object>(path, "POST", { ...command, operationId: operation.current.id }, onUnauthorized);
         setAccess({ ...access, item });
         clearMovement();
         operation.current = { payload: "", id: "" };
       } else {
-        const latest = await requestApi<Access>(path);
+        const latest = await requestApi<Access>(path, {}, onUnauthorized);
         clearMovement();
         setAccess(latest);
       }
