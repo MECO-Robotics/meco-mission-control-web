@@ -8,7 +8,7 @@ import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 
 type Robot = "practice" | "competition";
 interface Part { instanceId: string; definitionId: string; name: string; revision: string; installed: boolean }
-interface Result { id: string; title: string; status: string; basis: string; instanceIds: string[]; subsystemWide: boolean }
+interface Result { id: string; title: string; status: string; basis: string; targetRevisions: Record<string, string>; instanceIds: string[]; subsystemWide: boolean }
 interface Capture {
   id: string; capturedAt: string; actorName: string; request: { robot: Robot; label: string };
   parts: Part[]; results: Result[];
@@ -56,8 +56,13 @@ function CaptureForm({ sheet, path, saved, cancel, setBusy, busy }: {
   const originalIds = new Set(original.map(part => part.instanceId));
   const additions = parts.filter(part => !originalIds.has(part.instanceId)).map(part => part.instanceId);
   const base = new Map([...sheet.installed, ...original].map(part => [part.instanceId, part]));
-  const fittedIds = new Set(parts.filter(part => part.installed).map(part => part.instanceId));
-  const eligibleTests = sheet.results.filter(test => test.subsystemWide || test.instanceIds.some(id => fittedIds.has(id)));
+  const fitted = parts.filter(part => part.installed);
+  const eligibleTests = sheet.results.filter(test => {
+    const targets = fitted.filter(part => test.instanceIds.includes(part.instanceId));
+    return (test.subsystemWide || targets.length > 0)
+      && targets.every(part => part.revision && test.targetRevisions[part.definitionId] === part.revision)
+      && fitted.every(part => !(part.definitionId in test.targetRevisions) || test.targetRevisions[part.definitionId] === part.revision);
+  });
   const extraParts = sheet.installed.filter(part => !parts.some(row => row.instanceId === part.instanceId));
   function changeSource(id: string) {
     setSource(id);
@@ -97,7 +102,7 @@ function CaptureForm({ sheet, path, saved, cancel, setBusy, busy }: {
     {eligibleTests.length > 0 && <fieldset><legend>Tests run on this build</legend>
       {eligibleTests.map(test => <label className="field" key={test.id}><span><input type="checkbox" checked={tests.includes(test.id)} onChange={event => setTests(current => event.target.checked ? [...current, test.id] : current.filter(id => id !== test.id))}/> {test.title} · {test.status}</span></label>)}</fieldset>}
     {error && <p role="alert">{error}</p>}
-    <button type="submit" disabled={!parts.length || !label.trim()}>Save capture</button><button type="button" onClick={cancel}>Cancel</button>
+    <button type="submit" disabled={!fitted.length || !label.trim()}>Save capture</button><button type="button" onClick={cancel}>Cancel</button>
   </fieldset></form>;
 }
 
