@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 export type ViewTab =
@@ -55,7 +56,7 @@ export interface NavigationSubItem<Id extends string = NavigationSubItemId> {
   label: string;
   section: NavigationSection;
   target: NavigationTarget;
-  icon: string;
+  icon: LucideIcon;
 }
 
 export interface ViewAvailabilityScope {

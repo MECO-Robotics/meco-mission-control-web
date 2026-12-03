@@ -41,7 +41,7 @@ When adding or changing a destination:
 
 1. Add the sidebar destination to `NAVIGATION_SUB_ITEMS` in
    `src/lib/workspaceNavigation/constants.ts`. Each row defines its ID, label,
-   section, icon, target and scope. Routing and sidebar selection use this catalog.
+   section, Lucide icon component, target and scope. Routing and sidebar selection use this catalog.
 2. Add route-specific handling for nested screens or scope-dependent targets.
 3. Wire the destination through the relevant section renderer in
    `src/features/workspace/components/sections/`.
