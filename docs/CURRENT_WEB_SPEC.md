@@ -208,3 +208,7 @@ Open defects remain visible across matches for the whole event. The crew can
 hand repairs to another active member, inspect the signature history and see
 how many checks have passed for the selected match. Recording an inspection
 requires a signed-in crew member linked to the season roster.
+
+## Battery fleet
+
+Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
