@@ -1,3 +1,5 @@
+import type { PracticeComparison } from "@/types/recordsReporting";
+import { comparisonProblem } from "@/lib/practiceComparison";
 import { getMemberActiveSeasonIds, isMemberActiveInSeason } from "@/lib/appUtils/common";
 import { localTodayDate } from "@/lib/dateUtils";
 import { applyLocalTaskEdit } from "./taskEdit";
@@ -178,6 +180,17 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       refreshLocalTaskState(snapshot);
       const existing = snapshot.tasks.find((task) => task.id === id);
       if (existing?.isBlocked || existing?.isWaitingOnDependency) throw new Error("Resolve Risks and required dependencies before completing this task.");
+    }
+  }
+  if (resource === "reports" && item.practiceComparison !== undefined) {
+    const problem = comparisonProblem(item.practiceComparison as PracticeComparison);
+    if (problem) throw localCommandError(problem, 400);
+    const project = snapshot.projects.find(row => row.id === item.projectId);
+    const refs = Array.isArray(item.targetRefs) ? item.targetRefs : [];
+    if (!project || item.reportType !== "practice" || !snapshot.milestones.some(event =>
+      event.type === "practice" && refs.some(ref => ref?.kind === "milestone" && ref.id === event.id) &&
+      (event.projectIds.length ? event.projectIds.includes(project.id) : event.seasonId === project.seasonId))) {
+      throw localCommandError("Configuration comparisons require a practice milestone in the report project.", 400);
     }
   }
   if (resource === "work-logs") {

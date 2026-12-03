@@ -1,3 +1,4 @@
+import { practiceStats } from "@/lib/practiceComparison";
 import { type CSSProperties } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -76,6 +77,18 @@ export function ResultsReportList({ bootstrap, entries, canReviewFindings = fals
               {milestoneTargets.map((target) => onOpenMilestone ? <button className="secondary-action" key={target.id} onClick={() => onOpenMilestone(target.id)} type="button">Open milestone</button> : null)}
               {report ? <>
                 <p>Observed: {report.createdAt}</p>
+                {report.practiceComparison && <div className="results-finding-details">
+                  <h3>{report.practiceComparison.drill}</h3>
+                  <p>{report.practiceComparison.metric} ({report.practiceComparison.unit})</p>
+                  <p>{report.practiceComparison.setupA} · {practiceStats(report.practiceComparison, "A")}</p>
+                  <p>{report.practiceComparison.setupB} · {practiceStats(report.practiceComparison, "B")}</p>
+                  <p>Decision: {report.practiceComparison.decision === "retest" ? "Run another test" : report.practiceComparison.decision === "A" ? report.practiceComparison.setupA : report.practiceComparison.setupB} · {report.practiceComparison.rationale}</p>
+                  <details><summary>Recorded runs ({report.practiceComparison.trials.length})</summary><ol>
+                    {report.practiceComparison.trials.map((trial, index) => <li key={index}>
+                      {trial.setup === "A" ? report.practiceComparison!.setupA : report.practiceComparison!.setupB} · {trial.status === "excluded" ? "Excluded: " + trial.reason : trial.value + " " + report.practiceComparison!.unit}
+                    </li>)}
+                  </ol></details>
+                </div>}
                 {report.evidenceNotes ? <p>Evidence: {report.evidenceNotes}</p> : null}
                 {isQaReport && report.status === "reviewed" ? <p>Reviewed by: {bootstrap.members.find((member) => member.id === report.reviewedById)?.name ?? "Reviewer unavailable"}</p> : null}
                 {isQaReport && report.status === "reviewed" && typeof report.reviewOrder === "number" ? <p>Review {report.reviewOrder}</p> : null}
