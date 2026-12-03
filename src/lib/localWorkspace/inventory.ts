@@ -1,0 +1,111 @@
+import type { BootstrapPayload } from "@/types/bootstrap";
+import { localCommandError, newLocalId } from "./commandValues";
+import { refreshLocalTaskState } from "./taskState";
+
+function recalculateLocalMaterialBalance(snapshot: BootstrapPayload, materialId: string) {
+  const material = snapshot.materials.find((candidate) => candidate.id === materialId);
+  if (!material) return null;
+  const movements = (snapshot.materialTransactions ?? []).filter((entry) => entry.materialId === materialId);
+  material.onHandQuantity = movements.some((entry) => entry.quantityDelta === null)
+    ? null
+    : Number(movements.reduce((total, entry) => total + (entry.quantityDelta ?? 0), 0).toFixed(12));
+  return material;
+}
+
+export function createLocalMaterialTransaction(snapshot: BootstrapPayload, materialId: string, body: Record<string, unknown>, actorMemberId?: string | null) {
+  const material = snapshot.materials.find((candidate) => candidate.id === materialId);
+  if (!material) throw localCommandError("Material not found.", 404);
+  const operationId = typeof body.operationId === "string" ? body.operationId.trim() : "";
+  const movementType = body.movementType;
+  const quantity = typeof body.quantity === "number" ? body.quantity : Number.NaN;
+  const adjustmentDirection = body.adjustmentDirection;
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  const taskId = typeof body.taskId === "string" ? body.taskId : undefined;
+  const projectId = typeof body.projectId === "string" ? body.projectId : undefined;
+  if (!operationId || operationId.length > 200 || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 || !reason || reason.length > 1000 || !["receipt", "consumption", "adjustment"].includes(String(movementType))) {
+    throw localCommandError("Material transaction details are invalid.", 400);
+  }
+  if (movementType === "adjustment" && adjustmentDirection !== "increase" && adjustmentDirection !== "decrease") throw localCommandError("Choose whether the adjustment increases or decreases stock.", 400);
+  if (movementType !== "adjustment" && adjustmentDirection !== undefined) throw localCommandError("Adjustment direction only applies to adjustments.", 400);
+  const signedQuantity = movementType === "consumption" || (movementType === "adjustment" && adjustmentDirection === "decrease") ? -quantity : quantity;
+  const quantityDelta = Number(signedQuantity.toFixed(12));
+  if (!quantityDelta) throw localCommandError("Material transaction quantity rounds to zero.", 400);
+  const previous = (snapshot.materialTransactions ?? []).find((entry) => entry.materialId === materialId && entry.operationId === operationId);
+  if (previous) {
+    const samePayload = previous.movementType === movementType && previous.quantityDelta === quantityDelta && previous.reason === reason && previous.taskId === taskId && previous.projectId === projectId;
+    if (!samePayload) throw localCommandError("This operationId was already used with a different material transaction.", 409);
+    return { item: material, transaction: previous, replayed: true };
+  }
+  if (material.category === "tool" && movementType === "consumption") throw localCommandError("Tools cannot be consumed.", 409);
+  const currentBalance = recalculateLocalMaterialBalance(snapshot, materialId)?.onHandQuantity ?? null;
+  if (quantityDelta < 0) {
+    if (currentBalance === null) throw localCommandError("A count reconciliation is required before decreasing stock.", 409);
+    if (Number((currentBalance + quantityDelta).toFixed(12)) < 0) throw localCommandError("This transaction would make stock negative.", 409);
+  }
+  if (taskId && !snapshot.tasks.some((task) => task.id === taskId)) throw localCommandError("The linked task does not exist.", 400);
+  if (projectId && !snapshot.projects.some((project) => project.id === projectId)) throw localCommandError("The linked project does not exist.", 400);
+  const transaction = {
+    id: newLocalId(), operationId, materialId,
+    movementType: movementType as "receipt" | "consumption" | "adjustment",
+    quantityDelta, reason, recordedAt: new Date().toISOString(),
+    actorMemberId: snapshot.members.some((member) => member.id === actorMemberId) ? actorMemberId ?? null : null,
+    ...(taskId ? { taskId } : {}), ...(projectId ? { projectId } : {}),
+  };
+  snapshot.materialTransactions.push(transaction);
+  recalculateLocalMaterialBalance(snapshot, materialId);
+  return { item: material, transaction, replayed: false };
+}
+
+export function receiveLocalPurchase(snapshot: BootstrapPayload, itemId: string, body: Record<string, unknown>, actorMemberId?: string | null) {
+  const item = snapshot.purchaseItems.find((candidate) => candidate.id === itemId);
+  if (!item) throw localCommandError("Purchase item not found.", 404);
+  const operationId = typeof body.operationId === "string" ? body.operationId.trim() : "";
+  const quantity = typeof body.quantity === "number" ? Number(body.quantity.toFixed(12)) : Number.NaN;
+  const location = typeof body.location === "string" ? body.location.trim() : "";
+  if (!operationId || operationId.length > 200 || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1000 || !location || location.length > 200) {
+    throw localCommandError("Receipt quantity, location, or operationId is invalid.", 400);
+  }
+  const receipts = item.receipts ?? [];
+  const prior = receipts.find((receipt) => receipt.operationId === operationId);
+  if (prior) {
+    if (prior.quantity !== quantity || prior.location !== location) throw localCommandError("This operationId was already used with a different receipt payload.", 409);
+    return { item, receipt: prior };
+  }
+  const discretePart = item.kind !== "manufacturing-service" && item.partDefinitionId !== null;
+  if (discretePart && !Number.isSafeInteger(quantity)) throw localCommandError("Part-instance receipts require a whole number.", 400);
+  if (!["ordered", "shipped", "delivered"].includes(item.orderStatus)) throw localCommandError("Only ordered purchases can be received.", 409);
+  const received = receipts.reduce((total, receipt) => total + receipt.quantity, 0);
+  if (item.quantity === null) throw localCommandError("This purchase has no recorded quantity, so it cannot be received until its quantity is verified.", 409);
+  if (received + quantity > item.quantity + Number.EPSILON * Math.max(1, item.quantity, received, quantity) * 8) throw localCommandError("Receipt quantity exceeds the remaining purchase quantity.", 409);
+  const task = item.taskId ? snapshot.tasks.find((candidate) => candidate.id === item.taskId) : undefined;
+  const projectId = task?.projectId ?? item.projectId ?? undefined;
+  if ((!task && item.taskId) || !projectId) throw localCommandError("Purchase item or linked project not found.", 404);
+  const isMaterialPurchase = item.kind !== "manufacturing-service" && item.partDefinitionId === null && item.materialId !== null;
+  const material = isMaterialPurchase ? snapshot.materials.find((candidate) => candidate.id === item.materialId) : undefined;
+  if (isMaterialPurchase && !material) throw localCommandError("Linked stock material not found.", 404);
+  if (material && material.onHandQuantity !== null && material.onHandQuantity > 0 && material.location.trim() !== location) throw localCommandError("Receive this material at its existing stock location.", 409);
+  if (discretePart && !snapshot.partDefinitions.some((definition) => definition.id === item.partDefinitionId)) throw localCommandError("The purchased part definition no longer exists.", 409);
+  const partInstanceIds: string[] = [];
+  if (discretePart) {
+    for (let index = 0; index < quantity; index += 1) {
+      const partInstanceId = newLocalId();
+      partInstanceIds.push(partInstanceId);
+      snapshot.partInstances.push({ id: partInstanceId, partDefinitionId: item.partDefinitionId!, intendedSubsystemId: task?.subsystemIds[0] ?? null, intendedMechanismId: null, location: { kind: "stock", location } });
+    }
+  }
+  const receipt = { id: newLocalId(), operationId, quantity, location, receivedAt: new Date().toISOString(), partInstanceIds };
+  item.receipts = [...receipts, receipt];
+  if (material) {
+    snapshot.materialTransactions.push({
+      id: newLocalId(), operationId, materialId: material.id, movementType: "receipt", quantityDelta: quantity,
+      reason: `Received through purchase ${item.title}`, recordedAt: receipt.receivedAt,
+      actorMemberId: snapshot.members.some((member) => member.id === actorMemberId) ? actorMemberId ?? null : null,
+      purchaseItemId: item.id, purchaseReceiptId: receipt.id, ...(item.taskId ? { taskId: item.taskId } : {}), projectId,
+    });
+    const wasEmpty = material.onHandQuantity === 0;
+    recalculateLocalMaterialBalance(snapshot, material.id);
+    if (wasEmpty) material.location = location;
+  }
+  refreshLocalTaskState(snapshot);
+  return { item, receipt };
+}

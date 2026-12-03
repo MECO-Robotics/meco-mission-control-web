@@ -1,3 +1,4 @@
+import { localCommandError, newLocalId } from "./commandValues";
 import { buildTaskDependencyPayload } from "@/features/workspace/tasks/domain/taskPayloadNormalization";
 import { resolveTaskTargetIds } from "@/lib/appUtils/taskTargets/normalization";
 import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
@@ -10,7 +11,7 @@ function key(value: unknown) {
     ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
 }
 
-export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, task: Record<string, unknown>, command: TaskEditCommand, newId: () => string) {
+export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, task: Record<string, unknown>, command: TaskEditCommand) {
   const { expected, dependencyEdit, ...fields } = command;
   const patch: Record<string, unknown> = {};
   const normalized = (input: Record<string, unknown>) => {
@@ -31,7 +32,7 @@ export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, t
     return normalizedFields;
   };
   const canonical = normalized(fields);
-  const conflict = (field: string) => Object.assign(new Error(`This task's ${field} changed since you opened it. Refresh and reopen the task to review the latest changes.`), { statusCode: 409 });
+  const conflict = (field: string) => localCommandError(`This task's ${field} changed since you opened it. Refresh and reopen the task to review the latest changes.`, 409);
   for (const [field, value] of Object.entries(fields)) {
     const current = task[field] ?? (field === "photoUrl" ? "" : null);
     if (expected) {
@@ -51,7 +52,7 @@ export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, t
       if (current !== keys(dependencyEdit.before)) throw conflict("dependencies");
       const desired = dependencyEdit.after.map(edge => {
         const index = existing.findIndex(record => key(payload(record)) === key(edge));
-        return index < 0 ? { ...edge, id: newId(), createdAt: new Date().toISOString() } : existing.splice(index, 1)[0];
+        return index < 0 ? { ...edge, id: newLocalId(), createdAt: new Date().toISOString() } : existing.splice(index, 1)[0];
       });
       const otherEdges = snapshot.taskDependencies.filter(edge => edge.taskId !== taskId);
       const pending: string[] = [];
