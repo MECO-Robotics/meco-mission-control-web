@@ -174,3 +174,12 @@ the unreceived quantities on visible raw-material orders due by that day. A down
 orders and shortages for a second team member to act on. The planner identifies contributing orders and flags missing dates or quantities.
 Unknown stock or a missing requested reserve leaves the shortfall unknown.
 The scenario closes without changing stock, placing orders or reserving parts.
+
+## Inter-team pit loans
+
+Tools opens the pit loan desk. Issuing whole inventory units records the receiving
+team and decreases shared stock. A loan stays outstanding until its full quantity
+has been returned. Partial returns restore only the quantity received. Consumable
+donations appear in history without a return obligation. Both issue and return
+confirm a browser operation ID so retrying an interrupted request cannot move
+stock twice.
