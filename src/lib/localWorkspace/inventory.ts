@@ -2,14 +2,18 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
 import { refreshLocalTaskState } from "./taskState";
 
-function recalculateLocalMaterialBalance(snapshot: BootstrapPayload, materialId: string) {
-  const material = snapshot.materials.find((candidate) => candidate.id === materialId);
-  if (!material) return null;
-  const movements = (snapshot.materialTransactions ?? []).filter((entry) => entry.materialId === materialId);
-  material.onHandQuantity = movements.some((entry) => entry.quantityDelta === null)
-    ? null
-    : Number(movements.reduce((total, entry) => total + (entry.quantityDelta ?? 0), 0).toFixed(12));
-  return material;
+function materialBalance(snapshot: BootstrapPayload, materialId: string): number | null {
+  let balance = 0;
+  for (const entry of snapshot.materialTransactions) {
+    if (entry.materialId !== materialId) continue;
+    if (entry.quantityDelta === null) return null;
+    balance = Number((balance + entry.quantityDelta).toFixed(12));
+  }
+  return balance;
+}
+
+function existingMovement(snapshot: BootstrapPayload, materialId: string, operationId: string) {
+  return snapshot.materialTransactions.find(entry => entry.materialId === materialId && entry.operationId === operationId);
 }
 
 export function createLocalMaterialTransaction(snapshot: BootstrapPayload, materialId: string, body: Record<string, unknown>, actorMemberId?: string | null) {
@@ -30,14 +34,14 @@ export function createLocalMaterialTransaction(snapshot: BootstrapPayload, mater
   const signedQuantity = movementType === "consumption" || (movementType === "adjustment" && adjustmentDirection === "decrease") ? -quantity : quantity;
   const quantityDelta = Number(signedQuantity.toFixed(12));
   if (!quantityDelta) throw localCommandError("Material transaction quantity rounds to zero.", 400);
-  const previous = (snapshot.materialTransactions ?? []).find((entry) => entry.materialId === materialId && entry.operationId === operationId);
+  const previous = existingMovement(snapshot, materialId, operationId);
   if (previous) {
-    const samePayload = previous.movementType === movementType && previous.quantityDelta === quantityDelta && previous.reason === reason && previous.taskId === taskId && previous.projectId === projectId;
+    const samePayload = !previous.purchaseReceiptId && !previous.purchaseItemId && previous.movementType === movementType && previous.quantityDelta === quantityDelta && previous.reason === reason && previous.taskId === taskId && previous.projectId === projectId;
     if (!samePayload) throw localCommandError("This operationId was already used with a different material transaction.", 409);
     return { item: material, transaction: previous, replayed: true };
   }
   if (material.category === "tool" && movementType === "consumption") throw localCommandError("Tools cannot be consumed.", 409);
-  const currentBalance = recalculateLocalMaterialBalance(snapshot, materialId)?.onHandQuantity ?? null;
+  const currentBalance = materialBalance(snapshot, materialId);
   if (quantityDelta < 0) {
     if (currentBalance === null) throw localCommandError("A count reconciliation is required before decreasing stock.", 409);
     if (Number((currentBalance + quantityDelta).toFixed(12)) < 0) throw localCommandError("This transaction would make stock negative.", 409);
@@ -52,7 +56,7 @@ export function createLocalMaterialTransaction(snapshot: BootstrapPayload, mater
     ...(taskId ? { taskId } : {}), ...(projectId ? { projectId } : {}),
   };
   snapshot.materialTransactions.push(transaction);
-  recalculateLocalMaterialBalance(snapshot, materialId);
+  material.onHandQuantity = materialBalance(snapshot, materialId);
   return { item: material, transaction, replayed: false };
 }
 
@@ -83,6 +87,9 @@ export function receiveLocalPurchase(snapshot: BootstrapPayload, itemId: string,
   const isMaterialPurchase = item.kind !== "manufacturing-service" && item.partDefinitionId === null && item.materialId !== null;
   const material = isMaterialPurchase ? snapshot.materials.find((candidate) => candidate.id === item.materialId) : undefined;
   if (isMaterialPurchase && !material) throw localCommandError("Linked stock material not found.", 404);
+  if (material && existingMovement(snapshot, material.id, operationId)) {
+    throw localCommandError("This operationId was already used with a different receipt payload.", 409);
+  }
   if (material && material.onHandQuantity !== null && material.onHandQuantity > 0 && material.location.trim() !== location) throw localCommandError("Receive this material at its existing stock location.", 409);
   if (discretePart && !snapshot.partDefinitions.some((definition) => definition.id === item.partDefinitionId)) throw localCommandError("The purchased part definition no longer exists.", 409);
   const partInstanceIds: string[] = [];
@@ -103,7 +110,7 @@ export function receiveLocalPurchase(snapshot: BootstrapPayload, itemId: string,
       purchaseItemId: item.id, purchaseReceiptId: receipt.id, ...(item.taskId ? { taskId: item.taskId } : {}), projectId,
     });
     const wasEmpty = material.onHandQuantity === 0;
-    recalculateLocalMaterialBalance(snapshot, material.id);
+    material.onHandQuantity = materialBalance(snapshot, material.id);
     if (wasEmpty) material.location = location;
   }
   refreshLocalTaskState(snapshot);
