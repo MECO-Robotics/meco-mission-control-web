@@ -1,4 +1,5 @@
 import { isMemberActiveInSeason } from "@/lib/appUtils/common";
+import { FabricationReleases } from "./FabricationReleases";
 import { MachinePairing } from "@/features/workspace/shared/machineTraining/MachinePairing";
 import { BatchTraveler } from "./BatchTraveler";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
@@ -107,6 +108,8 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
           process={processes.find(item => item.id === activeTask.manufacturingDetails?.processId)?.name ?? ""} />
         </>
       )}
+      {activeTask.manufacturingDetails?.fulfillmentSource === "outsourced" && bootstrap.tasks.some(task => task.id === activeTask.id) && !getLocalWorkspaceMode() &&
+        <FabricationReleases key={activeTask.id} taskId={activeTask.id} />}
       {canEdit ? <details className="task-details-section-collapse modal-wide">
         <summary className="task-details-section-title task-details-section-summary">Manage Robot manufacturing processes</summary>
         <div className="task-details-section-grid">

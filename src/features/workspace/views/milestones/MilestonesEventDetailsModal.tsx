@@ -1,3 +1,4 @@
+import { PitAssistancePanel } from "./PitAssistancePanel";
 import { ScoutingDialog } from "./scouting/ScoutingDialog";
 import { MatchTurnaroundDialog } from "./MatchTurnaroundDialog";
 import { isPackingMilestone } from "@/lib/packingManifest";
@@ -287,6 +288,7 @@ export function MilestonesEventDetailsModal({
               </div>
             </div>
 
+            {robotCompetition && <PitAssistancePanel key={activeMilestone.id} eventId={activeMilestone.id} onUnauthorized={onUnauthorized} />}
             <MilestonesMilestoneModalReadinessSection
               activeMilestone={activeMilestone}
               bootstrap={bootstrap}
