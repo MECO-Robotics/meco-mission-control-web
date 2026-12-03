@@ -13,15 +13,18 @@ function manifestPath(id: string) {
   return "/milestones/" + encodeURIComponent(id) + "/packing";
 }
 
-function readManifest(id: string) {
-  return requestApi<{ item: PackingManifest }>(manifestPath(id)).then(response => response.item);
+function readManifest(id: string, onUnauthorized: () => void) {
+  return requestApi<{ item: PackingManifest }>(manifestPath(id), {}, onUnauthorized).then(response => response.item);
 }
 
-export function EventPackingDialog({ milestone, milestones, onClose }: {
+export function EventPackingDialog({ milestone, milestones, onClose, onUnauthorized }: {
+  onUnauthorized: () => void;
   milestone: MilestoneRecord;
   milestones: MilestoneRecord[];
   onClose: () => void;
 }) {
+  const expireSession = useRef(onUnauthorized);
+  useEffect(() => { expireSession.current = onUnauthorized; }, [onUnauthorized]);
   const active = useRef(false);
   useEffect(() => {
     active.current = true;
@@ -41,7 +44,7 @@ export function EventPackingDialog({ milestone, milestones, onClose }: {
     let active = true;
     setSaved(null);
     setError("");
-    readManifest(milestone.id).then(manifest => {
+    readManifest(milestone.id, () => expireSession.current()).then(manifest => {
       if (!active) return;
       setSaved(manifest);
       setLines(manifest.lines);
@@ -63,7 +66,7 @@ export function EventPackingDialog({ milestone, milestones, onClose }: {
     setError("");
     try {
       const result = await requestItem<PackingManifest, Pick<PackingManifest, "revision" | "lines">>(
-        manifestPath(milestone.id), "PUT", { revision: saved.revision, lines },
+        manifestPath(milestone.id), "PUT", { revision: saved.revision, lines }, onUnauthorized,
       );
       if (!active.current) return;
       setSaved(result);
@@ -80,7 +83,7 @@ export function EventPackingDialog({ milestone, milestones, onClose }: {
     setBusy(true);
     setError("");
     try {
-      const manifest = await readManifest(source);
+      const manifest = await readManifest(source, onUnauthorized);
       if (!active.current) return;
       if (!manifest.lines.length) setError("That event has no packing lines.");
       setLines(manifest.lines.map(row => ({ ...row, id: newLocalId(), packed: 0, returned: 0, consumed: 0 })));

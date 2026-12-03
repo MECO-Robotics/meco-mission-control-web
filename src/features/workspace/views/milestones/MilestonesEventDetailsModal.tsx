@@ -24,6 +24,7 @@ import {
 import { formatMilestoneRecordDate, formatMilestoneEndDateTime } from "./milestonesViewUtils";
 
 interface MilestonesEventDetailsModalProps {
+  onUnauthorized: () => void;
   activeMilestone: MilestoneRecord;
   bootstrap: BootstrapPayload;
   milestoneModalMode: "detail" | "edit";
@@ -51,6 +52,7 @@ interface MilestonesEventDetailsModalProps {
 }
 
 export function MilestonesEventDetailsModal({
+  onUnauthorized,
   activeMilestone,
   bootstrap,
   isDeletingMilestone,
@@ -296,7 +298,7 @@ export function MilestonesEventDetailsModal({
           </div>
         )}
       </section>
-      {packing && !isEditMode && <EventPackingDialog key={activeMilestone.id} milestone={activeMilestone} milestones={bootstrap.milestones} onClose={() => setPacking(false)} />}
+      {packing && !isEditMode && <EventPackingDialog onUnauthorized={onUnauthorized} key={activeMilestone.id} milestone={activeMilestone} milestones={bootstrap.milestones} onClose={() => setPacking(false)} />}
     </ModalDialog>,
     modalPortalTarget,
   );

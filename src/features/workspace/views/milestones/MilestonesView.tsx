@@ -14,6 +14,7 @@ import { MilestonesAgendaList } from "./MilestonesAgendaList";
 import { useMilestonesViewState } from "./sections/milestonesViewState";
 
 interface MilestonesViewProps {
+  onUnauthorized: () => void;
   onCreateMilestoneReport?: (milestoneId: string, onReturn?: () => void) => void;
   activePersonFilter: FilterSelection;
   bootstrap: BootstrapPayload;
@@ -29,6 +30,7 @@ interface MilestonesViewProps {
 }
 
 export function MilestonesView({
+  onUnauthorized,
   onCreateMilestoneReport,
   activePersonFilter,
   bootstrap,
@@ -135,6 +137,7 @@ export function MilestonesView({
       />
 
       <MilestonesMilestoneModal
+        onUnauthorized={onUnauthorized}
         activeMilestone={milestones.activeMilestone}
         bootstrap={bootstrap}
         milestoneError={milestones.milestoneError}

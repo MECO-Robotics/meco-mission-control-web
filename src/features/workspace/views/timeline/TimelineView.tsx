@@ -19,6 +19,7 @@ import { useTimelineViewState } from "./hooks/useTimelineViewState";
 import { useTimelinePeriodNavigation } from "./hooks/useTimelinePeriodNavigation";
 
 interface TimelineViewProps {
+  onUnauthorized: () => void;
   onSaveMeeting: (payload: MeetingPayload) => Promise<void>;
   onCreateMilestoneReport?: (milestoneId: string, onReturn?: () => void) => void;
   bootstrap: BootstrapPayload;
@@ -37,7 +38,7 @@ interface TimelineViewProps {
 }
 
 export function TimelineView({
-  onSaveMeeting, onCreateMilestoneReport, bootstrap, isAllProjectsView, activePersonFilter,
+  onUnauthorized, onSaveMeeting, onCreateMilestoneReport, bootstrap, isAllProjectsView, activePersonFilter,
   setActivePersonFilter, onTaskEditCanceled, onTaskEditSaved, openTaskDetailModal, openCreateTaskModal,
   onDeleteTimelineMilestone, onSaveTimelineMilestone, triggerCreateMilestoneToken,
   searchFilter: controlledSearchFilter, onSearchChange,
@@ -110,7 +111,7 @@ export function TimelineView({
         >
           {!isPhone && showAgenda ? <IconChevronRight /> : <IconChevronLeft />}
         </button>
-        <ScheduleAgendaPanel id={agendaId} ref={agendaRef} bootstrap={bootstrap} isAllProjectsView={isAllProjectsView}
+        <ScheduleAgendaPanel onUnauthorized={onUnauthorized} id={agendaId} ref={agendaRef} bootstrap={bootstrap} isAllProjectsView={isAllProjectsView}
           presentation={isPhone ? "modal" : "inline"} isVisible={isPhone ? mobileAgendaOpen : showAgenda} onClose={() => setMobileAgendaOpen(false)}
           startDate={data.days[0] ?? state.viewAnchorDate} endDate={data.days.at(-1) ?? null} events={data.agendaEvents}
           selectedDate={selectedDate} onClearSelectedDate={() => setSelectedDate(null)} triggerCreateMilestoneToken={triggerCreateMilestoneToken}
