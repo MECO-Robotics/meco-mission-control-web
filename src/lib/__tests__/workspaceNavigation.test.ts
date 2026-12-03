@@ -19,8 +19,8 @@ describe("canonical workspace navigation", () => {
       if (!isNavigationSubItemAvailable(item.id, { context })) continue;
       const target = getNavigationTarget(item.id, context);
       const next = { ...state, ...target, activeTab: target.tab };
-      expect(getActiveNavigationSubItemId(next, context)).toBe(item.id);
-      expect(readNavigationLocation(writeNavigationLocation(next, context, ""), context)).toEqual(target);
+      expect(getActiveNavigationSubItemId(next)).toBe(item.id);
+      expect(readNavigationLocation(writeNavigationLocation(next, ""), context)).toEqual(target);
     }
   });
   it("uses distinct materials and documents destinations by project", () => {
@@ -30,7 +30,7 @@ describe("canonical workspace navigation", () => {
   });
   it("retains schedule presentation and unrelated URL parameters on refresh", () => {
     const next = { ...state, activeTab: "tasks" as const, taskView: "timeline" as const };
-    const search = writeNavigationLocation(next, "robot-project", "?season=s&project=p");
+    const search = writeNavigationLocation(next, "?season=s&project=p");
     expect(new URLSearchParams(search).get("project")).toBe("p");
     expect(new URLSearchParams(search).has("presentation")).toBe(false);
     expect(new URLSearchParams(search).has("mode")).toBe(false);
@@ -46,11 +46,18 @@ describe("canonical workspace navigation", () => {
   });
   it("routes old milestone-results URLs to the combined Results destination", () => {
     expect(readNavigationLocation("?view=resources-qa-reports&presentation=results", "robot-project")).toEqual({ tab: "worklogs", worklogsView: "reports" });
-    const search = writeNavigationLocation({ ...state, activeTab: "worklogs", worklogsView: "reports" }, "robot-project", "?presentation=results");
+    const search = writeNavigationLocation({ ...state, activeTab: "worklogs", worklogsView: "reports" }, "?presentation=results");
     expect(search).toBe("?view=resources-qa-reports");
   });
+  it("retains parent highlights for screens without their own sidebar destinations", () => {
+    expect(getActiveNavigationSubItemId({ ...state, activeTab: "inventory", inventoryView: "part-mappings" })).toBe("resources-parts");
+    expect(getActiveNavigationSubItemId({ ...state, activeTab: "inventory", inventoryView: "documents" })).toBe("resources-parts");
+    expect(getActiveNavigationSubItemId({ ...state, activeTab: "subsystems" })).toBe("resources-structure");
+    expect(writeNavigationLocation({ ...state, activeTab: "worklogs", worklogsView: "activity" }, "")).toBe("?view=work-activity&presentation=activity");
+    expect(getActiveNavigationSubItemId({ ...state, activeTab: "help" })).toBeNull();
+  });
   it("keeps CAD nested under Structure", () => {
-    expect(writeNavigationLocation({ ...state, activeTab: "cad" }, "robot-project", "")).toBe("?view=resources-structure&mode=cad");
+    expect(writeNavigationLocation({ ...state, activeTab: "cad" }, "")).toBe("?view=resources-structure&mode=cad");
     expect(readNavigationLocation("?view=resources-structure&mode=cad", "robot-project")).toEqual({ tab: "cad" });
   });
 });

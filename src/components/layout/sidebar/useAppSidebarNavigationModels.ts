@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 
 import {
   NAVIGATION_SECTION_ORDER,
-  NAVIGATION_SUB_ITEMS_BY_SECTION,
+  NAVIGATION_SUB_ITEMS,
   getActiveNavigationSubItemId,
   getNavigationTarget,
   isNavigationSubItemAvailable,
@@ -37,7 +37,7 @@ export function useAppSidebarNavigationModels({
     inventoryView,
     taskView,
     worklogsView,
-  }, viewAvailabilityContext);
+  });
   const isSubItemEnabled = useCallback(
     (subItemId: NavigationSubItemId) =>
       isNavigationSubItemAvailable(subItemId, {
@@ -47,7 +47,7 @@ export function useAppSidebarNavigationModels({
   );
   const getSectionSubItems = useCallback(
     (section: NavigationSection): SidebarSubItemModel[] =>
-      NAVIGATION_SUB_ITEMS_BY_SECTION[section].map((subItem) => ({
+      NAVIGATION_SUB_ITEMS.filter((item) => item.section === section).map((subItem) => ({
         ...subItem,
         target: getNavigationTarget(subItem.id, viewAvailabilityContext),
         isEnabled: isSubItemEnabled(subItem.id),

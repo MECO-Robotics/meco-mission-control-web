@@ -27,7 +27,7 @@ export function useWorkspaceShellNavigation(c: WorkspaceShellController) {
   });
   const { activeTab, inventoryView, taskView, worklogsView } = c;
   const navigationState = { activeTab, inventoryView, taskView, worklogsView };
-  const activeSubItemId = getActiveNavigationSubItemId(navigationState, navigationContext);
+  const activeSubItemId = getActiveNavigationSubItemId(navigationState);
   const activeSection = activeSubItemId ? getNavigationSectionFromSubItem(activeSubItemId) : null;
   const activeSectionLabel = activeSection
     ? NAVIGATION_SECTION_LABELS[activeSection]
@@ -77,7 +77,7 @@ export function useWorkspaceShellNavigation(c: WorkspaceShellController) {
   if (c.selectedProjectId) scopeParams.set("project", c.selectedProjectId); else scopeParams.delete("project");
   if (c.activeTimelineTaskDetailId) scopeParams.set("task", c.activeTimelineTaskDetailId); else scopeParams.delete("task");
   const previousContext = useRef(navigationContext);
-  const currentSearch = writeNavigationLocation(navigationState, navigationContext, scopeParams.toString());
+  const currentSearch = writeNavigationLocation(navigationState, scopeParams.toString());
   const availableViews = NAVIGATION_SUB_ITEMS
     .filter(({ id }) => isNavigationSubItemAvailable(id, { context: navigationContext }));
 
@@ -100,7 +100,7 @@ export function useWorkspaceShellNavigation(c: WorkspaceShellController) {
     }
     if (!restoringLocation.current && previousContext.current !== navigationContext) {
       previousContext.current = navigationContext;
-      const currentId = getActiveNavigationSubItemId(navigationState, navigationContext);
+      const currentId = getActiveNavigationSubItemId(navigationState);
       const currentView = availableViews.find((view) => view.id === currentId);
       const fallback = currentView ?? availableViews.find((view) => view.section === activeSection) ?? availableViews[0];
       if (fallback && (!currentView || (currentId === "resources-structure" && navigationContext !== "robot-project"))) {

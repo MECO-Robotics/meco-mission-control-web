@@ -39,9 +39,10 @@ rules live under `src/lib/workspaceNavigation/`.
 
 When adding or changing a destination:
 
-1. Update the navigation types and constants in `src/lib/workspaceNavigation/`.
-2. Update route matching and availability helpers when project, season, or robot
-   scope changes.
+1. Add the sidebar destination to `NAVIGATION_SUB_ITEMS` in
+   `src/lib/workspaceNavigation/constants.ts`. Each row defines its ID, label,
+   section, Lucide icon component, target and scope. Routing and sidebar selection use this catalog.
+2. Add route-specific handling for nested screens or scope-dependent targets.
 3. Wire the destination through the relevant section renderer in
    `src/features/workspace/components/sections/`.
 4. Keep the view implementation under `src/features/workspace/views/`.

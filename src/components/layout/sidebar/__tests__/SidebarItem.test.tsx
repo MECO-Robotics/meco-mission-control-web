@@ -1,3 +1,4 @@
+import { Package } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ComponentProps } from "react";
 
@@ -8,7 +9,7 @@ const config: SidebarItemConfig = {
   label: "Parts",
   section: "resources",
   target: { tab: "inventory", inventoryView: "parts" },
-  icon: "Package",
+  icon: Package,
   isEnabled: true,
   isDisabled: false,
 };
@@ -47,6 +48,7 @@ describe("SidebarItem", () => {
     });
 
     expect(markup).toContain('title="Parts"');
+    expect(markup).toContain("lucide-package");
     expect(markup).toContain('data-enabled="false"');
     expect(markup).toContain('data-robot-disabled="true"');
     expect(markup).toContain('aria-disabled="true"');

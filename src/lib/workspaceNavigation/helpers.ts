@@ -1,5 +1,4 @@
 import { NAVIGATION_SUB_ITEMS } from "./constants";
-import { NAVIGATION_SUB_ITEM_AVAILABILITY_MATRIX } from "./availability";
 import type {
   InventoryViewTab,
   NavigationSection,
@@ -33,20 +32,15 @@ export function targetMatchesNavigationState(
   return true;
 }
 
-export function getActiveNavigationSubItemId(state: NavigationState, context?: ViewAvailabilityContext): NavigationSubItemId | null {
-  void context;
-  switch (state.activeTab) {
-    case "home": return "home";
-    case "risks": return "work-risks";
-    case "documents": return "resources-documents";
-    case "tasks": return state.taskView === "robot-map" ? "resources-structure" : state.taskView === "kanban" ? "work-tasks" : "work-schedule";
-    case "worklogs": return state.worklogsView === "reports" ? "resources-qa-reports" : "work-activity";
-    case "cad": case "subsystems": return "resources-structure";
-    case "roster": return "team-people";
-    case "teams": return "team-teams";
-    case "inventory": return state.inventoryView === "tools" ? "resources-tools" : state.inventoryView === "purchases" ? "resources-purchases" : state.inventoryView === "materials" ? "resources-materials" : "resources-parts";
-    default: return null;
-  }
+export function getActiveNavigationSubItemId(state: NavigationState): NavigationSubItemId | null {
+  const match = NAVIGATION_SUB_ITEMS.find((item) => targetMatchesNavigationState(item.target, state));
+  if (match) return match.id;
+
+  // Nested screens use their parent destination in the sidebar and URL.
+  if (state.activeTab === "cad" || state.activeTab === "subsystems") return "resources-structure";
+  if (state.activeTab === "worklogs" && state.worklogsView === "activity") return "work-activity";
+  if (state.activeTab === "inventory" && (state.inventoryView === "part-mappings" || state.inventoryView === "documents")) return "resources-parts";
+  return null;
 }
 
 export function getNavigationTarget(id: NavigationSubItemId, context: ViewAvailabilityContext): NavigationTarget {
@@ -105,7 +99,7 @@ export function isNavigationSubItemAvailable(
     return false;
   }
 
-  return NAVIGATION_SUB_ITEM_AVAILABILITY_MATRIX[subItemId][scope.context];
+  return subItem.available[scope.context];
 }
 
 export function getAvailableNavigationSubItems(

@@ -1,16 +1,5 @@
 import { useState } from "react";
-import {
-  Activity, Bot, Boxes, ChartGantt, ClipboardCheck, FileText, LayoutDashboard,
-  ListTodo, Network, Package, ShieldAlert, ShoppingCart, Users, Wrench,
-  type LucideIcon,
-} from "lucide-react";
-
 import type { NavigationSubItem } from "@/lib/workspaceNavigation";
-
-const sidebarIcons: Partial<Record<string, LucideIcon>> = {
-  Activity, Bot, Boxes, ChartGantt, ClipboardCheck, FileText, LayoutDashboard,
-  ListTodo, Network, Package, ShieldAlert, ShoppingCart, Users, Wrench,
-};
 
 export interface SidebarItemConfig extends NavigationSubItem {
   isEnabled: boolean;
@@ -28,7 +17,7 @@ interface SidebarItemProps {
 
 export function SidebarItem({ config, isActive, activeViewId, isCollapsed, onSelect, onDisabledSelect }: SidebarItemProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const Icon = sidebarIcons[config.icon];
+  const Icon = config.icon;
 
   return (
     <button
@@ -49,7 +38,7 @@ export function SidebarItem({ config, isActive, activeViewId, isCollapsed, onSel
       onClick={() => config.isDisabled ? onDisabledSelect(config) : onSelect(config)}
       type="button"
     >
-      <span aria-hidden="true" className="sidebar-nav-item-icon">{Icon ? <Icon size={14} /> : null}</span>
+      <span aria-hidden="true" className="sidebar-nav-item-icon"><Icon size={14} /></span>
       {!isCollapsed ? <span className="sidebar-nav-item-label">{config.label}</span> : null}
       {isCollapsed ? (
         <span aria-hidden="true" className="sidebar-nav-item-rollout" data-visible={isHovered ? "true" : "false"}>

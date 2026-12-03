@@ -1,3 +1,5 @@
+> Historical proposal. The current destination catalog and navigation guidance are in the [web contributor guide](web-contributor-guide.md#view-and-tab-routing).
+
 ### Stage 5 — Modularize scope data and actions
 
 Goal: separate dynamic records from popup structure.
