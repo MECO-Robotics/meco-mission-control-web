@@ -28,30 +28,6 @@ const seasons: SeasonRecord[] = [
 ];
 
 describe("AppSidebarScopeMenuPopup", () => {
-  it("renders season choices with the selected season marked", () => {
-    const markup = renderToStaticMarkup(
-      React.createElement(AppSidebarScopeMenuPopup, {
-        onSelectSeason: jest.fn(),
-        onSelectProject: jest.fn(),
-        projects: [],
-        selectedProjectId: null,
-        onCreateSeason: jest.fn(),
-        seasons,
-        selectedSeasonId: "season-2026",
-      }),
-    );
-
-    expect(markup).toContain('aria-label="Select season or project"');
-    expect(markup).toContain('aria-label="Seasons"');
-    expect(markup).toContain("All seasons");
-    expect(markup).toContain("2026 Season");
-    expect(markup).toContain("2027 Season");
-    expect(markup).toContain("Create new season");
-    expect(markup).toContain('aria-pressed="true"');
-    expect(markup).not.toContain("Projects");
-    expect(markup).not.toContain("All projects");
-  });
-
   it("offers season projects including non-robot projects and keeps the existing selection", () => {
     const markup = renderToStaticMarkup(
       React.createElement(AppSidebarScopeMenuPopup, {

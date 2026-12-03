@@ -1,24 +1,12 @@
 /// <reference types="jest" />
 
 import { readFileSync } from "node:fs";
-import * as React from "react";
 
 import { renderSidebar, signedInUser } from "./AppSidebar.testUtils";
 
 describe("AppSidebar chrome", () => {
   it("renders Profile and Fold above the scope selector", () => {
-    const markup = renderSidebar(
-      [
-        {
-          value: "tasks",
-          label: "Tasks",
-          icon: React.createElement("span"),
-          count: 4,
-        },
-      ],
-      "tasks",
-      { sessionUser: signedInUser },
-    );
+    const markup = renderSidebar("tasks", { sessionUser: signedInUser });
     const quickIndex = markup.indexOf("sidebar-quick-actions");
     const profileIndex = markup.indexOf("sidebar-quick-action-profile");
     expect(markup).not.toContain("sidebar-quick-action-add");
@@ -41,21 +29,7 @@ describe("AppSidebar chrome", () => {
   });
 
   it("keeps the folded sidebar expand button available", () => {
-    const markup = renderSidebar(
-      [
-        {
-          value: "tasks",
-          label: "Tasks",
-          icon: React.createElement("span"),
-          count: 4,
-        },
-      ],
-      "tasks",
-      {
-        isCollapsed: true,
-        sessionUser: signedInUser,
-      },
-    );
+    const markup = renderSidebar("tasks", { isCollapsed: true, sessionUser: signedInUser });
 
     expect(markup).toMatch(
       /<button(?=[^>]*class="[^"]*sidebar-quick-action-fold)(?=[^>]*aria-label="Expand sidebar")[^>]*>[\s\S]*lucide-panel-left-open[\s\S]*<\/button>/,
@@ -65,18 +39,7 @@ describe("AppSidebar chrome", () => {
   });
 
   it("adds edge gradient hints for vertical sidebar scrolling", () => {
-    const markup = renderSidebar(
-      [
-        {
-          value: "tasks",
-          label: "Tasks",
-          icon: React.createElement("span"),
-          count: 4,
-        },
-      ],
-      "tasks",
-      { sessionUser: signedInUser },
-    );
+    const markup = renderSidebar("tasks", { sessionUser: signedInUser });
     const sidebarSource = readFileSync("src/components/layout/AppSidebar.tsx", "utf8");
     const hookSource = readFileSync("src/components/layout/sidebar/useSidebarScrollHints.ts", "utf8");
     const shellCss = readFileSync("src/app/styles/shell.css", "utf8");
@@ -106,18 +69,7 @@ describe("AppSidebar chrome", () => {
   });
 
   it("renders Settings, Help, and Notifications as the bottom triplet", () => {
-    const markup = renderSidebar(
-      [
-        {
-          value: "tasks",
-          label: "Tasks",
-          icon: React.createElement("span"),
-          count: 4,
-        },
-      ],
-      "tasks",
-      { sessionUser: signedInUser },
-    );
+    const markup = renderSidebar("tasks", { sessionUser: signedInUser });
     const footerActionsIndex = markup.indexOf("sidebar-footer-actions");
     const settingsIndex = markup.indexOf("sidebar-settings-menu");
     const helpIndex = markup.indexOf("sidebar-footer-action-help");
@@ -148,21 +100,7 @@ describe("AppSidebar chrome", () => {
   });
 
   it("keeps the bottom triplet icon-only when the sidebar is folded", () => {
-    const markup = renderSidebar(
-      [
-        {
-          value: "tasks",
-          label: "Tasks",
-          icon: React.createElement("span"),
-          count: 4,
-        },
-      ],
-      "tasks",
-      {
-        isCollapsed: true,
-        sessionUser: signedInUser,
-      },
-    );
+    const markup = renderSidebar("tasks", { isCollapsed: true, sessionUser: signedInUser });
     const css = readFileSync("src/app/styles/shell/sidebar/sidebar-settings.css", "utf8");
     const settingsIndex = markup.indexOf("sidebar-settings-collapsed-trigger");
     const helpIndex = markup.indexOf("sidebar-help-collapsed-trigger");

@@ -30,18 +30,7 @@ describe("AppSidebar season selector", () => {
   ];
 
   it("renders the selected season control below the profile switch", () => {
-    const markup = renderSidebar(
-      [
-        {
-          value: "tasks",
-          label: "Tasks",
-          icon: React.createElement("span"),
-          count: 4,
-        },
-      ],
-      "tasks",
-      { seasons, selectedSeasonId: "season-1", sessionUser: signedInUser },
-    );
+    const markup = renderSidebar("tasks", { seasons, selectedSeasonId: "season-1", sessionUser: signedInUser });
     const profileIndex = markup.indexOf("sidebar-quick-action-profile");
     const scopeIndex = markup.indexOf("sidebar-scope-trigger");
 
@@ -69,7 +58,9 @@ describe("AppSidebar season selector", () => {
     expect(markup).toContain('aria-label="Select season or project"');
     expect(markup).toContain('aria-label="Seasons"');
     expect(markup).toContain("All seasons");
-    expect(markup).toContain("2026 Season");
+    const selected = markup.match(/<button[^>]*aria-pressed="true"[^>]*>[\s\S]*?<\/button>/g);
+    expect(selected).toHaveLength(1);
+    expect(selected?.[0]).toContain(">2026 Season<");
     expect(markup).toContain("2027 Season");
     expect(markup).toContain("Create new season");
     expect(markup).not.toContain("Projects");
@@ -79,7 +70,7 @@ describe("AppSidebar season selector", () => {
 
   it("keeps the selector compact and removes retired two-panel styles", () => {
     const css = readFileSync("src/app/styles/shell/sidebar/sidebar-scope.css", "utf8");
-    const markup = renderSidebar([], "tasks", { sessionUser: signedInUser });
+    const markup = renderSidebar("tasks", { sessionUser: signedInUser });
 
     expect(markup).toContain("sidebar-scope-trigger");
     expect(markup).toContain('width="13"');
