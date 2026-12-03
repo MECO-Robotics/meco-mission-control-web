@@ -244,6 +244,10 @@ In a saved material’s editor, open Event spare reservations to see which event
 
 Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
 
+## Machine and mentor appointments
+
+Under a saved in-house task’s Machine operator pairing, open Machine and mentor appointments. A current pairing with an independently qualified roster mentor enables booking. Times appear in the browser’s local time zone. Booked slots show the machine, operator, mentor and originating task, including other tasks using the same people or machine. A participant or mentor may withdraw an active slot with a reason. The original appointment remains in its task history.
+
 ## Match scouting
 
 Competition milestone details open Match scouting. Signed-in scouts download a small self-contained worksheet prepared for the event and their roster identity. The worksheet works offline, stores saved rows in the browser and exports selected rows to a portable JSON file. A scout can correct or omit an entry before export. A signed-in event crew member may import the file on another device. Received observations retain the original scout and uploader and differentiate an observed zero from missed observation or a no-show.
