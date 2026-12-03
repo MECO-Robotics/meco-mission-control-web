@@ -227,3 +227,7 @@ Open defects remain visible across matches for the whole event. The crew can
 hand repairs to another active member, inspect the signature history and see
 how many checks have passed for the selected match. Recording an inspection
 requires a signed-in crew member linked to the season roster.
+
+## Event spare reservations
+
+In a saved material’s editor, open Event spare reservations to see which events hold stock, when each hold expires and who requested it. Leads, mentors and administrators can reserve, record use or release part of a reservation. Unused holds expire after the inclusive UTC date. If a shelf count falls below the reserved quantity, the sheet shows the shortage and affected events. The material build planner uses the current unreserved balance and includes event holds on its downloadable pick list.

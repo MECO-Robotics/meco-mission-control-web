@@ -1,3 +1,5 @@
+import { EventSparePanel } from "./EventSparePanel";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { MaterialPayload, MaterialTransactionPayload } from "@/types/payloads";
@@ -264,6 +266,8 @@ export function MaterialEditorModal({
           </ul>
         </section>
       ) : null}
+      {materialModalMode === "edit" && activeMaterialId && !isTool && !getLocalWorkspaceMode() &&
+        <EventSparePanel key={activeMaterialId} materialId={activeMaterialId} unit={materialDraft.unit} events={bootstrap.milestones} />}
     </EditorModalShell>
   );
 }
