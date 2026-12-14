@@ -35,28 +35,15 @@ export function useAppWorkspaceDerivedSelection(state: AppWorkspaceState) {
   const isAllProjectsView = selectedProjectId === null;
   const isNonRobotProject =
     selectedProjectType !== null && selectedProjectType !== "robot";
-  const subsystemsLabel = isNonRobotProject ? "Workflow" : "Subsystems";
-
-  const scopedArtifacts = useMemo(() => {
-    const activeProjectIds = new Set(
-      scopedBootstrap.projects.map((project) => project.id),
-    );
-
-    return bootstrap.artifacts.filter((artifact) =>
-      activeProjectIds.has(artifact.projectId),
-    );
-  }, [bootstrap.artifacts, scopedBootstrap.projects]);
 
   return {
     isAllProjectsView,
     isNonRobotProject,
     projectsInSelectedSeason,
-    scopedArtifacts,
     scopedBootstrap,
     selectedProject,
     selectedProjectType,
     signedInMember,
-    subsystemsLabel,
   };
 }
 

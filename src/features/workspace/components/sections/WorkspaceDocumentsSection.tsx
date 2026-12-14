@@ -23,7 +23,7 @@ export function WorkspaceDocumentsSection(props: WorkspaceContentPanelsViewProps
         onOpenSponsors={project && project.projectType !== "robot" ? () => setSponsorProject(project.id) : undefined}
         onOpenGrants={project && project.projectType !== "robot" ? () => setGrantProject(project.id) : undefined}
         onOpenOutreach={project?.projectType === "outreach" ? () => setOpenProject(project.id) : undefined}
-        artifacts={props.artifacts}
+        artifacts={props.bootstrap.artifacts}
         createKind="document"
         kinds={DOCUMENT_ARTIFACT_KINDS}
         openCreateArtifactModal={props.openCreateArtifactModal}

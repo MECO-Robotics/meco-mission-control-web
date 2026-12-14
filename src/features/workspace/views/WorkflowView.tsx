@@ -1,7 +1,6 @@
 import { WORKFLOW_GRID_TEMPLATE } from "./subsystems/subsystemsViewTypes";
 import { useMemo, useState } from "react";
 
-import type { ArtifactRecord } from "@/types/recordsInventory";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { AppTopbarSlotPortal } from "@/components/layout/AppTopbarSlotPortal";
 import { WorkspaceEmptyState, WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
@@ -13,7 +12,6 @@ import { useFilterChangeMotionClass } from "@/features/workspace/shared/filters/
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/shared/model/workspaceTypes";
 
 interface WorkflowViewProps {
-  artifacts: ArtifactRecord[];
   bootstrap: BootstrapPayload;
   membersById: Record<string, BootstrapPayload["members"][number]>;
   openCreateWorkstreamModal: () => void;
@@ -21,7 +19,6 @@ interface WorkflowViewProps {
 }
 
 export function WorkflowView({
-  artifacts,
   bootstrap,
   membersById,
   openCreateWorkstreamModal,
@@ -42,7 +39,7 @@ export function WorkflowView({
         const openTaskCount = workstreamTasks.filter(
           (task) => task.status !== "complete",
         ).length;
-        const workstreamArtifacts = artifacts.filter((artifact) =>
+        const workstreamArtifacts = bootstrap.artifacts.filter((artifact) =>
           artifact.targetRefs.some((target) => target.kind === "workstream" && target.id === workstream.id),
         );
         const contributorNames = Array.from(
@@ -68,7 +65,7 @@ export function WorkflowView({
           workstream,
         };
       });
-  }, [artifacts, bootstrap.tasks, bootstrap.workstreams, membersById]);
+  }, [bootstrap.artifacts, bootstrap.tasks, bootstrap.workstreams, membersById]);
 
   const filteredRows = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();

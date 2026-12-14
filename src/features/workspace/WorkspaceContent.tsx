@@ -57,7 +57,6 @@ export interface WorkspaceContentProps {
   tabSwitchDirection: TabSwitchDirection;
   allMembers: BootstrapPayload["members"];
   availableRobotProjects: BootstrapPayload["projects"];
-  artifacts: ArtifactRecord[];
   availabilityBootstrap: BootstrapPayload;
   bootstrap: BootstrapPayload;
   workTypesById: Record<string, BootstrapPayload["workTypes"][number]>;
