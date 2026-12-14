@@ -31,6 +31,13 @@ contract.
 
 Tutorial chapters target actionable destinations and controls. Sidebar section headings are labels, not tutorial steps. Pending interaction checks retain the latest context and callbacks across ordinary rerenders; changing steps or closing the tutorial cancels them.
 
+The People directory groups and sorts the scoped roster in
+`views/roster/rosterDirectoryViewModel.ts`. Availability uses team-wide records.
+A student or lead with positive attendance today is available only if they have
+no open assignment as owner or assignee and no work log today. The add and edit
+dialogs share `RosterPersonFields`. The add dialog owns reactivation and looks
+up inactive members in the full roster.
+
 ## View And Tab Routing
 
 User-facing navigation is defined around workspace sections instead of raw data

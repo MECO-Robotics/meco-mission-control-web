@@ -4,36 +4,6 @@ import type { WorkspaceContentPanelsViewProps } from "../workspaceContentPanelsV
 
 export function WorkspaceRosterSection(props: WorkspaceContentPanelsViewProps) {
   const disablePanelAnimations = props.disablePanelAnimations ?? false;
-  const {
-    allMembers,
-    availabilityBootstrap,
-    bootstrap,
-    externalMembers,
-    handleCreateMember,
-    handleDeleteMember,
-    handleReactivateMemberForSeason,
-    handleUpdateMember,
-    isAddPersonOpen,
-    isDeletingMember,
-    isEditPersonOpen,
-    isSavingMember,
-    memberEditDraft,
-    memberForm,
-    openTimelineTaskDetailsModal,
-    openCreateTaskModalForMember,
-    requestMemberPhotoUpload,
-    rosterMentors,
-    selectMember,
-    selectedMemberId,
-    selectedProject,
-    selectedSeasonId,
-    setIsAddPersonOpen,
-    setIsEditPersonOpen,
-    setMemberEditDraft,
-    setMemberForm,
-    students,
-  } = props;
-
   return (
     <WorkspaceSectionPanel
       disableAnimations={disablePanelAnimations}
@@ -42,33 +12,29 @@ export function WorkspaceRosterSection(props: WorkspaceContentPanelsViewProps) {
     >
       <WorkspaceSubPanel disableAnimations={disablePanelAnimations} isActive>
         <RosterView
-        availabilityBootstrap={availabilityBootstrap}
-        onCreateTaskForMember={openCreateTaskModalForMember}
-        onOpenTask={openTimelineTaskDetailsModal}
-        allMembers={allMembers}
-        bootstrap={bootstrap}
-        selectedProject={selectedProject}
-        handleCreateMember={handleCreateMember}
-        handleReactivateMemberForSeason={handleReactivateMemberForSeason}
-        handleDeleteMember={handleDeleteMember}
-        handleUpdateMember={handleUpdateMember}
-        isAddPersonOpen={isAddPersonOpen}
-        isDeletingMember={isDeletingMember}
-        isEditPersonOpen={isEditPersonOpen}
-        isSavingMember={isSavingMember}
-        memberEditDraft={memberEditDraft}
-        memberForm={memberForm}
-        externalMembers={externalMembers}
-        rosterMentors={rosterMentors}
-        requestMemberPhotoUpload={requestMemberPhotoUpload}
-        selectMember={selectMember}
-        selectedSeasonId={selectedSeasonId}
-        selectedMemberId={selectedMemberId}
-        setIsAddPersonOpen={setIsAddPersonOpen}
-        setIsEditPersonOpen={setIsEditPersonOpen}
-        setMemberEditDraft={setMemberEditDraft}
-        setMemberForm={setMemberForm}
-        students={students}
+          availabilityBootstrap={props.availabilityBootstrap}
+          onCreateTaskForMember={props.openCreateTaskModalForMember}
+          onOpenTask={props.openTimelineTaskDetailsModal}
+          bootstrap={props.bootstrap}
+          selectedProject={props.selectedProject}
+          handleCreateMember={props.handleCreateMember}
+          handleReactivateMemberForSeason={props.handleReactivateMemberForSeason}
+          handleDeleteMember={props.handleDeleteMember}
+          handleUpdateMember={props.handleUpdateMember}
+          isAddPersonOpen={props.isAddPersonOpen}
+          isDeletingMember={props.isDeletingMember}
+          isEditPersonOpen={props.isEditPersonOpen}
+          isSavingMember={props.isSavingMember}
+          memberEditDraft={props.memberEditDraft}
+          memberForm={props.memberForm}
+          requestMemberPhotoUpload={props.requestMemberPhotoUpload}
+          selectMember={props.selectMember}
+          selectedSeasonId={props.selectedSeasonId}
+          selectedMemberId={props.selectedMemberId}
+          setIsAddPersonOpen={props.setIsAddPersonOpen}
+          setIsEditPersonOpen={props.setIsEditPersonOpen}
+          setMemberEditDraft={props.setMemberEditDraft}
+          setMemberForm={props.setMemberForm}
         />
       </WorkspaceSubPanel>
     </WorkspaceSectionPanel>

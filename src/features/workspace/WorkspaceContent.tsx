@@ -55,12 +55,10 @@ export interface WorkspaceContentProps {
   activePersonFilter: FilterSelection;
   activeTab: ViewTab;
   tabSwitchDirection: TabSwitchDirection;
-  allMembers: BootstrapPayload["members"];
   availableRobotProjects: BootstrapPayload["projects"];
   availabilityBootstrap: BootstrapPayload;
   bootstrap: BootstrapPayload;
   workTypesById: Record<string, BootstrapPayload["workTypes"][number]>;
-  externalMembers: BootstrapPayload["members"];
   handleCreateMember: (milestone: React.FormEvent<HTMLFormElement>) => void;
   handleReactivateMemberForSeason: (memberId: string) => Promise<void>;
   handleDeleteMember: (id: string) => void;
@@ -133,7 +131,6 @@ export interface WorkspaceContentProps {
   openTimelineTaskDetailsModal: (task: TaskRecord) => void;
   onUpdateRisk: (riskId: string, payload: Partial<RiskPayload>) => Promise<void>;
   partDefinitionsById: Record<string, BootstrapPayload["partDefinitions"][number]>;
-  rosterMentors: BootstrapPayload["members"];
   showCncMentorQuickActions: boolean;
   setActiveTab: Dispatch<SetStateAction<ViewTab>>;
   setInventoryView: Dispatch<SetStateAction<InventoryViewTab>>;
@@ -154,7 +151,6 @@ export interface WorkspaceContentProps {
   setIsEditPersonOpen: (open: boolean) => void;
   setMemberEditDraft: Dispatch<SetStateAction<MemberPayload | null>>;
   setMemberForm: Dispatch<SetStateAction<MemberPayload>>;
-  students: BootstrapPayload["members"];
   subsystemsById: Record<string, BootstrapPayload["subsystems"][number]>;
   timelineMilestoneCreateSignal: number;
   disablePanelAnimations?: boolean;

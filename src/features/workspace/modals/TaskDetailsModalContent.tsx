@@ -20,7 +20,6 @@ interface TaskDetailsModalProps {
   beforeOverviewContent?: ReactNode;
   beforeFooterContent?: ReactNode;
   dependencyTargetProjectId?: string | null;
-  editableMemberOptions?: BootstrapPayload["members"];
   eyebrowLabel?: string;
   footerActions?: ReactNode;
   headerTitle?: ReactNode;
@@ -46,7 +45,6 @@ export function TaskDetailsModal({
   beforeOverviewContent,
   beforeFooterContent,
   dependencyTargetProjectId,
-  editableMemberOptions,
   eyebrowLabel,
   footerActions,
   headerTitle,
@@ -126,7 +124,6 @@ export function TaskDetailsModal({
             activeTask={activeTask}
             bootstrap={bootstrap}
             canInlineEdit={canInlineEdit}
-            editableMemberOptions={editableMemberOptions}
             editingField={editingField}
             openTaskEditModal={openTaskEditModal}
             setEditingField={setEditingField}

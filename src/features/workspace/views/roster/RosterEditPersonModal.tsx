@@ -5,9 +5,8 @@ import { ModalDialog } from "@/components/ModalDialog";
 import React from "react";
 
 import { IconTrash } from "@/components/shared/Icons";
-import { PhotoUploadField } from "@/features/workspace/shared/media/PhotoUploadField";
 import type { MemberPayload } from "@/types/payloads";
-import { RosterAttendanceFields } from "./RosterAttendanceFields";
+import { RosterPersonFields } from "./RosterPersonFields";
 
 interface RosterEditPersonModalProps extends MachinesProps {
   memberEditDraft: MemberPayload;
@@ -19,8 +18,6 @@ interface RosterEditPersonModalProps extends MachinesProps {
   onClose: () => void;
   onSubmit: (milestone: React.FormEvent<HTMLFormElement>) => void;
   onDeleteMember: (id: string) => void;
-  isElevatedRole: (role: MemberPayload["role"]) => boolean;
-  getEmailPlaceholder: (role: MemberPayload["role"]) => string;
 }
 
 export const RosterEditPersonModal: React.FC<RosterEditPersonModalProps> = ({
@@ -34,8 +31,6 @@ export const RosterEditPersonModal: React.FC<RosterEditPersonModalProps> = ({
   onClose,
   onSubmit,
   onDeleteMember,
-  isElevatedRole,
-  getEmailPlaceholder,
 }) => {
   const signature = JSON.stringify(memberEditDraft);
   const initialDraft = React.useRef(signature);
@@ -55,51 +50,12 @@ export const RosterEditPersonModal: React.FC<RosterEditPersonModalProps> = ({
           </div>
         </div>
         <form className="compact-form roster-inline-form" onSubmit={onSubmit}>
-          <PhotoUploadField
-            currentUrl={memberEditDraft.photoUrl ?? ""}
-            label="Profile photo"
-            onChange={(value) => setMemberEditDraft((curr) => (curr ? { ...curr, photoUrl: value } : null))}
+          <RosterPersonFields
+            value={memberEditDraft}
+            onChange={patch => setMemberEditDraft(current => current ? { ...current, ...patch } : null)}
             onUpload={requestMemberPhotoUpload}
+            requireName={false}
           />
-          <label className="field">
-            <span>Name</span>
-            <input onChange={(e) => setMemberEditDraft((curr) => (curr ? { ...curr, name: e.target.value } : null))} value={memberEditDraft.name} />
-          </label>
-          <label className="field">
-            <span>Email</span>
-            <input
-              onChange={(e) => setMemberEditDraft((curr) => (curr ? { ...curr, email: e.target.value } : null))}
-              placeholder={getEmailPlaceholder(memberEditDraft.role)}
-              type="email"
-              value={memberEditDraft.email}
-            />
-          </label>
-          <label className="field">
-            <span>Role</span>
-            <select
-              onChange={(e) => {
-                const nextRole = e.target.value as MemberPayload["role"];
-                setMemberEditDraft((curr) =>
-                  curr ? { ...curr, role: nextRole, elevated: isElevatedRole(nextRole) } : null,
-                );
-              }}
-              value={memberEditDraft.role}
-            >
-              <option value="student">Student</option>
-              <option value="lead">Lead</option>
-              <option value="mentor">Mentor</option>
-              <option value="admin">Admin</option>
-              <option value="external">External access</option>
-              <option value="unknown">Unknown role</option>
-            </select>
-          </label>
-          <details className="modal-wide">
-            <summary>Attendance planning</summary>
-            <RosterAttendanceFields
-              onChange={(patch) => setMemberEditDraft((curr) => (curr ? { ...curr, ...patch } : null))}
-              value={memberEditDraft}
-            />
-          </details>
           <div className="modal-actions modal-wide">
             <button
               className="danger-action modal-actions-leading"

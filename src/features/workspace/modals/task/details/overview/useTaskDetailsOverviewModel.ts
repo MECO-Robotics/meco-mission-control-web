@@ -1,5 +1,6 @@
 import { setTaskPrimaryTargetSelection } from "@/lib/appUtils/taskTargets/selection";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
+import { indexRecordsById } from "@/features/workspace/shared/model/indexRecordsById";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -15,7 +16,6 @@ import { getStableToneClassName } from "./taskDetailsOverviewTone";
 interface UseTaskDetailsOverviewModelArgs {
   activeTask: TaskRecord;
   bootstrap: BootstrapPayload;
-  editableMemberOptions?: BootstrapPayload["members"];
   setEditingField: Dispatch<SetStateAction<TaskDetailsEditableField | null>>;
   setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
   taskDraft?: TaskPayload;
@@ -24,19 +24,14 @@ interface UseTaskDetailsOverviewModelArgs {
 export function useTaskDetailsOverviewModel({
   activeTask,
   bootstrap,
-  editableMemberOptions,
   setEditingField,
   setTaskDraft,
   taskDraft,
 }: UseTaskDetailsOverviewModelArgs) {
   const editableTask = taskDraft ?? activeTask;
   const isDraftEditing = Boolean(taskDraft);
-  const membersById = Object.fromEntries(
-    bootstrap.members.map((member) => [member.id, member] as const),
-  ) as Record<string, BootstrapPayload["members"][number]>;
-  const subsystemsById = Object.fromEntries(
-    bootstrap.subsystems.map((subsystem) => [subsystem.id, subsystem] as const),
-  ) as Record<string, BootstrapPayload["subsystems"][number]>;
+  const membersById = indexRecordsById(bootstrap.members);
+  const subsystemsById = indexRecordsById(bootstrap.subsystems);
   const selectedAssigneeIds = getTaskSelectedAssigneeIds(editableTask);
   const priorityText = taskDraft?.priority ?? activeTask.priority;
   const priorityPillClassName = `pill priority-${priorityText}`;
@@ -82,15 +77,8 @@ export function useTaskDetailsOverviewModel({
   const assigneeNames = selectedAssigneeIds
     .map((memberId) => membersById[memberId]?.name)
     .filter((name): name is string => Boolean(name));
-  const editableMentorOptions = Object.values(membersById).filter(
-    (member) => member.role === "mentor",
-  );
-  const defaultEditableMemberOptions = Object.values(membersById).filter(
-    (member) => member.role === "student" || member.role === "lead",
-  );
-  const ownerOptions = (editableMemberOptions ?? defaultEditableMemberOptions).filter(
-    (member) => member.role === "student" || member.role === "lead",
-  );
+  const editableMentorOptions = bootstrap.members.filter(member => member.role === "mentor");
+  const editableMemberOptions = bootstrap.members.filter(member => member.role === "student" || member.role === "lead");
   const getSubsystemOptionToneClassName = (option: { id: string }) =>
     getStableToneClassName(option.id);
   const subsystemToneClassName = selectedPrimaryTargetId
@@ -153,7 +141,7 @@ export function useTaskDetailsOverviewModel({
 
   return {
     assigneeNames,
-    editableMemberOptions: ownerOptions,
+    editableMemberOptions,
     editableMentorOptions,
     editableTask,
     handleAssignedChange,

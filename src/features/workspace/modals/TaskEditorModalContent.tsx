@@ -15,7 +15,6 @@ interface TaskEditorModalProps {
   handleTaskSubmit: (milestone: FormEvent<HTMLFormElement>) => void;
   isDeletingTask: boolean;
   isSavingTask: boolean;
-  students: BootstrapPayload["members"];
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
   openTaskDetailsModal: (task: TaskRecord) => void;
   onTaskEditCanceled: () => void;
@@ -192,7 +191,6 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
             {taskSaveError && <p className="modal-wide" role="alert">{taskSaveError}</p>}
           </>}
           dependencyTargetProjectId={isCreateTaskModal ? taskDraft.projectId : undefined}
-          editableMemberOptions={isCreateTaskModal ? props.students : undefined}
           eyebrowLabel={isCreateTaskModal ? "Create Task Details" : undefined}
           footerActions={
             <TaskEditorFooterActions
