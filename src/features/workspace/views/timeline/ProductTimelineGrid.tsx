@@ -8,7 +8,7 @@ import { IconChevronRight } from "@/components/shared/Icons";
 import { localTodayDate } from "@/lib/dateUtils";
 import { endOfTimelineWeek } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { TimelineDateHeader, TimelineDayGrid, TimelineHoverRegion } from "./TimelineDayColumns";
-import { indexRecordsById } from "@/features/workspace/shared/model/indexRecordsById";
+import { indexRecordsById } from "@/lib/recordIds";
 import { TaskAssigneeSummary } from "@/features/workspace/shared/task/TaskAssigneeSummary";
 import { TeamIcon } from "@/features/workspace/shared/team/TeamIcon";
 import { useTimelineShellSizing } from "./hooks/useTimelineShellSizing";

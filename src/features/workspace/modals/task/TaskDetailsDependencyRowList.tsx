@@ -1,3 +1,4 @@
+import type { DropdownOption } from "../../shared/model/workspaceTypes";
 import type { Dispatch, SetStateAction } from "react";
 import type { TaskDependencyKind, TaskDependencyType } from "@/types/common";
 import type { PartInstanceDependencyCondition } from "@/types/common";
@@ -8,13 +9,11 @@ import {
   TASK_DEPENDENCY_KIND_LABELS,
   TASK_DEPENDENCY_KIND_OPTIONS,
   TASK_DEPENDENCY_TYPE_LABELS,
-  type getTaskDependencyTargetOptions,
 } from "../../shared/task/taskTargeting";
 import { TaskDetailReveal } from "./details/TaskDetailReveal";
 import { TaskDetailsDependencyEditActions } from "./TaskDetailsDependencyEditActions";
 
 type TaskDependencyDraft = NonNullable<TaskPayload["taskDependencies"]>[number];
-type DependencyTargetOptions = ReturnType<typeof getTaskDependencyTargetOptions>;
 
 interface TaskDetailsDependencyRow {
   dependencyType?: TaskDependencyType | null;
@@ -31,14 +30,13 @@ interface TaskDetailsDependencyRowListProps {
   dependencyRows: readonly TaskDetailsDependencyRow[];
   editingDependencyKey: string | null;
   getDependencyDefaultState: (kind: TaskDependencyKind) => string;
-  getDependencyTargetOptions: (kind: TaskDependencyKind) => DependencyTargetOptions;
+  getDependencyTargetOptions: (kind: TaskDependencyKind) => DropdownOption[];
   removeDependencyDraft: (dependencyKey: string) => void;
   setEditingDependencyKey: Dispatch<SetStateAction<string | null>>;
   setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
   updateDependencyDraft: (dependencyKey: string, updates: Partial<TaskDependencyDraft>) => void;
 }
 
-const dependencyKindOptions = TASK_DEPENDENCY_KIND_OPTIONS;
 const dependencyTypeOptions = Object.entries(TASK_DEPENDENCY_TYPE_LABELS).map(([type, label]) => ({
   id: type,
   name: label,
@@ -60,7 +58,6 @@ export function TaskDetailsDependencyRowList({
     <div className="task-details-dependency-editor">
       {dependencyRows.map((dependency, index) => {
         const isEditing = canInlineEdit && editingDependencyKey === dependency.key;
-        const targetOptions = getDependencyTargetOptions(dependency.kind);
 
         if (isEditing && setTaskDraft) {
           return (
@@ -80,7 +77,7 @@ export function TaskDetailsDependencyRowList({
                       refId: "",
                     })
                   }
-                  options={dependencyKindOptions}
+                  options={TASK_DEPENDENCY_KIND_OPTIONS}
                   portalMenu
                   portalMenuPlacement="below"
                   singleSelect
@@ -101,7 +98,7 @@ export function TaskDetailsDependencyRowList({
                       refId: selection[0] ?? "",
                     })
                   }
-                  options={targetOptions}
+                  options={getDependencyTargetOptions(dependency.kind)}
                   portalMenu
                   portalMenuPlacement="below"
                   singleSelect

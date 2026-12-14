@@ -1,13 +1,10 @@
+import { uniqueIds } from "@/lib/recordIds";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskDependencyRecord, TaskRecord } from "@/types/recordsExecution";
 
 export const HARD_DEPENDENCY_TYPES = new Set<TaskDependencyRecord["dependencyType"]>(["hard"]);
 
 const READINESS_ORDER = { "not-ready": 0, blocked: 1, qa: 2, ready: 3 } as const;
-
-function uniqueIds(values: Array<string | null | undefined>) {
-  return Array.from(new Set(values.filter((value): value is string => Boolean(value))));
-}
 
 export function getTaskDependencyRecords(bootstrap: BootstrapPayload) {
   return bootstrap.taskDependencies ?? [];

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
-import { indexRecordsById } from "@/features/workspace/shared/model/indexRecordsById";
+import { indexRecordsById } from "@/lib/recordIds";
 import { isMeetingVisibleInProjectScope } from "@/features/workspace/shared/events";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import {

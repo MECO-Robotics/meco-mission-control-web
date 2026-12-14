@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { IconPerson } from "@/components/shared/Icons";
-import { getTaskSelectedAssigneeIds } from "./taskTargeting";
+import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
 import "./TaskAssigneeSummary.css";
 
 interface TaskAssigneeSummaryProps {
@@ -14,7 +14,7 @@ interface TaskAssigneeSummaryProps {
 
 export function TaskAssigneeSummary({ task, membersById, compact = false }: TaskAssigneeSummaryProps) {
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
-  const assigneeIds = [...new Set(getTaskSelectedAssigneeIds(task))];
+  const assigneeIds = [...new Set(taskAssigneeIds(task))];
   const person = membersById[assigneeIds[0]];
   const assigneeNames = assigneeIds.map((id) => membersById[id]?.name ?? "Unavailable assignee").join(", ");
 

@@ -65,12 +65,6 @@ export function getTaskPlanningState(
 
 export const getTaskOpenBlockersForTask = getOpenTaskBlockers;
 
-export function getTaskDependencyRecordsForTask(taskId: string, bootstrap: BootstrapPayload) {
-  return getTaskDependencyRecords(bootstrap).filter(
-    (dependency) => dependency.taskId === taskId || dependency.refId === taskId,
-  );
-}
-
 export const getTaskWaitingOnDependencies = getTaskWaitingOnDependencyRecords;
 
 export function groupTasksByPlanningState(tasks: TaskRecord[], bootstrap: BootstrapPayload) {

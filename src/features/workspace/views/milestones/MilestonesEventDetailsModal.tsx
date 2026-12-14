@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
-import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+import type { MilestoneDraft } from "@/features/workspace/shared/milestones/useMilestoneEditor";
 import { datePortion, timePortion } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { TaskDetailReveal } from "@/features/workspace/modals/task/details/TaskDetailReveal";
 import { getMilestoneTaskBoardStateForMilestone, getMilestoneTaskBoardStateLabel, getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
@@ -33,7 +33,7 @@ interface MilestonesEventDetailsModalProps {
   milestoneModalMode: "detail" | "edit";
   isDeletingMilestone?: boolean;
   isSavingMilestone?: boolean;
-  milestoneDraft?: TimelineMilestoneDraft;
+  milestoneDraft?: MilestoneDraft;
   milestoneEndDate?: string;
   milestoneEndTime?: string;
   milestoneError?: string | null;
@@ -47,7 +47,7 @@ interface MilestonesEventDetailsModalProps {
   onEditMilestone: (milestone: MilestoneRecord) => void;
   onSubmit?: (milestone: FormEvent<HTMLFormElement>) => void;
   projectsById: Record<string, BootstrapPayload["projects"][number]>;
-  setMilestoneDraft?: Dispatch<SetStateAction<TimelineMilestoneDraft>>;
+  setMilestoneDraft?: Dispatch<SetStateAction<MilestoneDraft>>;
   setMilestoneEndDate?: Dispatch<SetStateAction<string>>;
   setMilestoneEndTime?: Dispatch<SetStateAction<string>>;
   setMilestoneStartDate?: Dispatch<SetStateAction<string>>;

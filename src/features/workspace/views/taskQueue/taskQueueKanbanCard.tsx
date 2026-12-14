@@ -1,3 +1,4 @@
+import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
 
@@ -18,16 +19,6 @@ function formatNames(
   }
 
   return ids.map((id) => lookup[id]?.name ?? "Unknown").join(", ");
-}
-
-export function readTaskAssigneeIds(task: TaskRecord) {
-  const assigneeIds = Array.isArray(task.assigneeIds) ? task.assigneeIds : [];
-
-  return assigneeIds.length > 0
-    ? assigneeIds
-    : task.ownerId
-      ? [task.ownerId]
-      : [];
 }
 
 export function readTaskSubsystemIds(task: TaskRecord) {
@@ -59,14 +50,12 @@ export function formatSubsystemNames(
 
 export const formatWorkstreamNames = formatNames;
 
-function formatTaskAssignees(
+export function formatTaskQueueAssignees(
   task: TaskRecord,
   membersById: Record<string, BootstrapPayload["members"][number]>,
 ) {
-  return formatNames(readTaskAssigneeIds(task), membersById, "Unassigned");
+  return formatNames(taskAssigneeIds(task), membersById, "Unassigned");
 }
-
-export const formatTaskQueueAssignees = formatTaskAssignees;
 
 export function filterTaskQueueTasks(
   tasks: TaskRecord[],
@@ -135,7 +124,7 @@ export function filterTaskQueueTasks(
   }
   if (ownerFilter.length > 0) {
     result = result.filter((task) =>
-      readTaskAssigneeIds(task).some((assigneeId) => ownerFilter.includes(assigneeId)),
+      taskAssigneeIds(task).some((assigneeId) => ownerFilter.includes(assigneeId)),
     );
   }
   if (priorityFilter.length > 0) {

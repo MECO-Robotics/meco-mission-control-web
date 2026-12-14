@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
-import { indexRecordsById } from "@/features/workspace/shared/model/indexRecordsById";
+import { indexRecordsById } from "@/lib/recordIds";
 
 export function useWorkspaceDerivedData(bootstrap: BootstrapPayload) {
   const membersById = useMemo(() => indexRecordsById(bootstrap.members), [bootstrap.members]);

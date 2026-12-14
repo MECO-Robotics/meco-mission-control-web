@@ -1,8 +1,8 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { getTimelineTaskStatusSignal } from "../timelineGridBodyUtils";
-import { dateDiffInDays, formatIterationVersion } from "@/lib/appUtils/common";
-import { getTaskDependencyTargetName } from "@/features/workspace/shared/task/taskTargeting";
+import { dateDiffInDays } from "@/lib/appUtils/common";
+import { taskDependencyTargets } from "@/features/workspace/shared/task/taskTargeting";
 import { getTaskOpenBlockersForTask, getTaskWaitingOnDependencies } from "@/features/workspace/shared/task/taskPlanning";
 import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
 import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
@@ -104,21 +104,17 @@ export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: Boots
 }
 
 export function getProductTimelineInspection(task: TaskRecord, bootstrap: BootstrapPayload) {
-  const index = <T extends { id: string }>(records: T[]) => Object.fromEntries(records.map((record) => [record.id, record]));
-  const lookups = {
-    tasksById: index(bootstrap.tasks), milestonesById: index(bootstrap.milestones),
-    partInstancesById: index(bootstrap.partInstances), partDefinitionsById: index(bootstrap.partDefinitions), formatIterationVersion,
-  };
+  const targets = taskDependencyTargets(bootstrap);
   const incoming = bootstrap.taskDependencies.filter((dependency) => dependency.taskId === task.id).map((dependency) => ({
     id: dependency.id,
-    label: getTaskDependencyTargetName(dependency.kind, dependency.refId, lookups),
-    task: dependency.kind === "task" ? lookups.tasksById[dependency.refId] : undefined,
+    label: targets.name(dependency.kind, dependency.refId),
+    task: dependency.kind === "task" ? targets.task(dependency.refId) : undefined,
     state: dependency.dependencyType === "soft" ? "Advisory" : isTaskDependencySatisfied(dependency, bootstrap) ? "Satisfied" : "Waiting",
   }));
   const downstream = bootstrap.taskDependencies.filter((dependency) => dependency.kind === "task" && dependency.refId === task.id).map((dependency) => ({
     id: dependency.id,
-    label: lookups.tasksById[dependency.taskId]?.title ?? "Unavailable task",
-    task: lookups.tasksById[dependency.taskId],
+    label: targets.task(dependency.taskId)?.title ?? "Unavailable task",
+    task: targets.task(dependency.taskId),
     state: dependency.dependencyType === "soft" ? "Advisory" : "Hard prerequisite",
   }));
   return { incoming, downstream, blockers: getTaskOpenBlockersForTask(task.id, bootstrap) };

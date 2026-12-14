@@ -1,12 +1,12 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
-import { createLookupById, uniqueIds } from "../internal";
+import { indexRecordsById, uniqueIds } from "@/lib/recordIds";
 
 type Targets = Pick<TaskPayload, "subsystemIds" | "mechanismIds" | "partInstanceIds">;
 
 export function resolveTaskTargetIds(bootstrap: BootstrapPayload, targets: Targets): Targets {
-  const partsById = createLookupById(bootstrap.partInstances);
-  const mechanismsById = createLookupById(bootstrap.mechanisms);
+  const partsById = indexRecordsById(bootstrap.partInstances);
+  const mechanismsById = indexRecordsById(bootstrap.mechanisms);
   const partInstanceIds = uniqueIds(targets.partInstanceIds);
   const parts = partInstanceIds.flatMap(id => partsById[id] ?? []);
   const mechanismIds = uniqueIds([...targets.mechanismIds, ...parts.map(part =>

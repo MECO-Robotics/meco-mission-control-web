@@ -1,8 +1,13 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { uniqueIds } from "../internal";
+import { uniqueIds } from "@/lib/recordIds";
 import { getTaskDependencyDrafts } from "./dependencies";
+
+export function taskAssigneeIds(task: Pick<TaskPayload, "assigneeIds" | "ownerId">) {
+  if (Array.isArray(task.assigneeIds) && task.assigneeIds.length) return task.assigneeIds;
+  return task.ownerId ? [task.ownerId] : [];
+}
 
 export const taskToPayload = (task: TaskRecord, bootstrap?: BootstrapPayload): TaskPayload => ({
   checklistItems: task.checklistItems ?? [],
@@ -27,6 +32,6 @@ export const taskToPayload = (task: TaskRecord, bootstrap?: BootstrapPayload): T
   scheduleRefs: task.scheduleRefs,
   requestedById: task.requestedById,
   photoUrl: task.photoUrl ?? "",
-  assigneeIds: task.assigneeIds?.length ? uniqueIds(task.assigneeIds) : uniqueIds([task.ownerId]),
+  assigneeIds: uniqueIds(taskAssigneeIds(task)),
   taskDependencies: getTaskDependencyDrafts(task, bootstrap),
 });

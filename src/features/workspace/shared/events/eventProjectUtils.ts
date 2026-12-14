@@ -1,10 +1,5 @@
+import { uniqueIds } from "@/lib/recordIds";
 import type { MeetingRecord, MilestoneRecord } from "@/types/recordsExecution";
-
-function uniqueIds(values: Array<string | null | undefined>) {
-  return Array.from(
-    new Set(values.filter((value): value is string => Boolean(value))),
-  );
-}
 
 export function getMilestoneProjectIds(
   milestone: Pick<MilestoneRecord, "projectIds">,

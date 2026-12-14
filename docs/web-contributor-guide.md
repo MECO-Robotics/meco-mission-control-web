@@ -117,7 +117,14 @@ intent without owning global overlay state. Existing flows use typed draft state
 selected IDs, and action callbacks passed down from app hooks into section and
 view components.
 
-Task-target selection and normalization live in `src/lib/appUtils/taskTargets/`. Editors and detail views call that owner directly; UI option and chip rendering stays in `src/features/workspace/shared/task/taskTargeting.ts`. Keep implied parent selection, child deselection and single/plural target fields consistent there.
+Task-target selection and normalization live in `src/lib/appUtils/taskTargets/`.
+New drafts and project changes share project defaults in `payloadDefaults.ts`.
+Reselecting the current project keeps its targets. Switching projects clears
+workstreams, mechanisms and parts, chooses the project's default subsystem for
+robots, and retains only eligible work types and active responsible groups.
+The task editor, schedule and home view resolve dependency labels through
+`shared/task/taskTargeting.ts`. Project filters apply to new choices while
+saved links keep their labels when the records are available.
 
 For new edit flows:
 

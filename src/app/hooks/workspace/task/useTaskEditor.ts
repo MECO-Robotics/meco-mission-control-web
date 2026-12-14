@@ -17,7 +17,8 @@ import {
 import type { TaskDependencyRecord, TaskRecord } from "@/types/recordsExecution";
 import { buildTaskEditSuccessNotice } from "@/features/workspace/workspaceEditToastNotice";
 
-import { buildEmptyTaskPayload, taskToPayload } from "@/lib/appUtils/taskTargets";
+import { buildEmptyTaskPayload } from "@/lib/appUtils/taskTargets/payloadDefaults";
+import { taskToPayload } from "@/lib/appUtils/taskTargets/conversions";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { useCatalogEditorLifecycle } from "@/app/workspaceCatalog/useCatalogEditorLifecycle";
 import { applyTaskEditIntentToDraft } from "./taskEditIntentDraft";

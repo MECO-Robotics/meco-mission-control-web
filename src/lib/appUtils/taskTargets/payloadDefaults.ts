@@ -1,13 +1,46 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
-import { getDefaultWorkTypeIdForProject } from "@/lib/taskDisciplines";
+import { getWorkTypesForProject } from "@/lib/taskDisciplines";
 import { localTodayDate } from "@/lib/dateUtils";
-import { uniqueIds } from "../internal";
+import { getDefaultSubsystemId } from "@/lib/appUtils/common";
+
+type Project = BootstrapPayload["projects"][number];
+
+export function getTaskProjectOptions(bootstrap: BootstrapPayload, project?: Project) {
+  return {
+    workTypes: getWorkTypesForProject(bootstrap, project),
+    groups: project ? bootstrap.responsibleGroups.filter(group =>
+      !group.isArchived && group.seasonId === project.seasonId &&
+      (!group.projectIds.length || group.projectIds.includes(project.id)),
+    ) : [],
+  };
+}
+
+function projectFields(bootstrap: BootstrapPayload, project?: Project, current?: TaskPayload) {
+  const { workTypes, groups } = getTaskProjectOptions(bootstrap, project);
+  const subsystems = project?.projectType === "robot"
+    ? bootstrap.subsystems.filter(item => item.projectId === project.id)
+    : [];
+  const subsystemId = getDefaultSubsystemId({ subsystems });
+  return {
+    projectId: project?.id ?? "",
+    workTypeId: workTypes.find(item => item.id === current?.workTypeId)?.id ?? workTypes[0]?.id ?? "",
+    responsibleGroupId: groups.find(group => group.id === current?.responsibleGroupId)?.id ?? null,
+    subsystemIds: subsystemId ? [subsystemId] : [],
+    workstreamIds: [],
+    mechanismIds: [],
+    partInstanceIds: [],
+  };
+}
+
+export function changeTaskProject(current: TaskPayload, bootstrap: BootstrapPayload, projectId: string): TaskPayload {
+  if (current.projectId === projectId) return current;
+  const project = bootstrap.projects.find(item => item.id === projectId);
+  return project ? { ...current, ...projectFields(bootstrap, project, current) } : current;
+}
 
 export function buildEmptyTaskPayload(bootstrap: BootstrapPayload, preferredProjectId?: string | null): TaskPayload {
-  const firstProjectRecord = bootstrap.projects.find(({ id }) => id === preferredProjectId) ?? bootstrap.projects[0] ?? null;
-  const firstProject = firstProjectRecord?.id ?? "";
-  const firstWorkType = getDefaultWorkTypeIdForProject(bootstrap, firstProjectRecord);
+  const project = bootstrap.projects.find(({ id }) => id === preferredProjectId) ?? bootstrap.projects[0];
   const firstStudent =
     bootstrap.members.find((m) => m.role === "lead")?.id ??
     bootstrap.members.find((m) => m.role === "student")?.id ??
@@ -16,26 +49,14 @@ export function buildEmptyTaskPayload(bootstrap: BootstrapPayload, preferredProj
   const today = localTodayDate();
 
   return {
-    projectId: firstProject,
-    workstreamIds: [],
+    ...projectFields(bootstrap, project),
     title: "",
     summary: "",
     photoUrl: "",
-    subsystemIds: firstProjectRecord?.projectType === "robot" ? uniqueIds([
-      bootstrap.subsystems.find((item) => item.projectId === firstProject && item.isCore && !item.isArchived)?.id ??
-      bootstrap.subsystems.find((item) => item.projectId === firstProject && !item.isArchived)?.id ??
-      bootstrap.subsystems.find((item) => item.projectId === firstProject && item.isCore)?.id ??
-      bootstrap.subsystems.find((item) => item.projectId === firstProject)?.id ??
-      "",
-    ]) : [],
-    workTypeId: firstWorkType,
-    responsibleGroupId: null,
-    mechanismIds: [],
-    partInstanceIds: [],
     scheduleRefs: [],
     requestedById: null,
     ownerId: firstStudent,
-    assigneeIds: uniqueIds([firstStudent]),
+    assigneeIds: firstStudent ? [firstStudent] : [],
     mentorId: firstMentor,
     startDate: today,
     dueDate: today,

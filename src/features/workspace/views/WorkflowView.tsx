@@ -1,3 +1,4 @@
+import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
 import { WORKFLOW_GRID_TEMPLATE } from "./subsystems/subsystemsViewTypes";
 import { useMemo, useState } from "react";
 
@@ -45,14 +46,7 @@ export function WorkflowView({
         const contributorNames = Array.from(
           new Set(
             workstreamTasks
-              .flatMap((task) => {
-                const assigneeIds = Array.isArray(task.assigneeIds) ? task.assigneeIds : [];
-                return assigneeIds.length > 0
-                  ? assigneeIds
-                  : task.ownerId
-                    ? [task.ownerId]
-                    : [];
-              })
+              .flatMap(taskAssigneeIds)
               .map((ownerId) => membersById[ownerId]?.name ?? "Unknown"),
           ),
         );

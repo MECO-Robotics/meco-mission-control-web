@@ -1,15 +1,12 @@
 import { setTaskPrimaryTargetSelection } from "@/lib/appUtils/taskTargets/selection";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
-import { indexRecordsById } from "@/features/workspace/shared/model/indexRecordsById";
+import { indexRecordsById } from "@/lib/recordIds";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { formatIterationVersion } from "@/lib/appUtils/common";
 import { TASK_PRIORITY_OPTIONS } from "../../../../shared/model/workspaceOptions";
-import {
-  getTaskSelectedAssigneeIds,
-  getTaskSelectedPrimaryTargetId,
-} from "../../../../shared/task/taskTargeting";
+import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
 import type { TaskDetailsEditableField } from "../../taskModalTypes";
 import { getStableToneClassName } from "./taskDetailsOverviewTone";
 
@@ -32,10 +29,10 @@ export function useTaskDetailsOverviewModel({
   const isDraftEditing = Boolean(taskDraft);
   const membersById = indexRecordsById(bootstrap.members);
   const subsystemsById = indexRecordsById(bootstrap.subsystems);
-  const selectedAssigneeIds = getTaskSelectedAssigneeIds(editableTask);
+  const selectedAssigneeIds = taskAssigneeIds(editableTask);
   const priorityText = taskDraft?.priority ?? activeTask.priority;
   const priorityPillClassName = `pill priority-${priorityText}`;
-  const selectedPrimaryTargetId = getTaskSelectedPrimaryTargetId(editableTask);
+  const selectedPrimaryTargetId = editableTask.subsystemIds[0] ?? "";
   const projectSubsystems = bootstrap.subsystems
     .filter((subsystem) => subsystem.projectId === editableTask.projectId)
     .sort(

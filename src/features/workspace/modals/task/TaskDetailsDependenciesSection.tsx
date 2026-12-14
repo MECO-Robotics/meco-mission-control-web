@@ -1,17 +1,12 @@
+import { getTaskDependencyDrafts } from "@/lib/appUtils/taskTargets/dependencies";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskDependencyKind, TaskDependencyType } from "@/types/common";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { formatIterationVersion } from "@/lib/appUtils/common";
-import {
-  getTaskDependencyRecordsForTask,
-  getTaskDependencyTargetName,
-  getTaskDependencyTargetOptions,
-} from "../../shared/task/taskTargeting";
+import { taskDependencyTargets } from "../../shared/task/taskTargeting";
 import { TaskDetailsDependencyAddMenu } from "./details/sections/TaskDetailsDependencyAddMenu";
 import { TaskDetailsDependencyRowList } from "./TaskDetailsDependencyRowList";
-import { getScopedTaskDependencyTargets } from "./taskDependencyTargetScope";
 
 interface TaskDetailsDependenciesSectionProps {
   activeTask: TaskRecord;
@@ -65,53 +60,17 @@ export function TaskDetailsDependenciesSection({
     }
   }, [activeTask.id, placeholderDependencyKey]);
 
-  const tasksById = Object.fromEntries(bootstrap.tasks.map((task) => [task.id, task] as const));
-  const milestonesById = Object.fromEntries(
-    bootstrap.milestones.map((milestone) => [milestone.id, milestone] as const),
-  );
-  const partInstancesById = Object.fromEntries(
-    bootstrap.partInstances.map((partInstance) => [partInstance.id, partInstance] as const),
-  );
-  const partDefinitionsById = Object.fromEntries(
-    bootstrap.partDefinitions.map((partDefinition) => [partDefinition.id, partDefinition] as const),
-  );
-  const {
-    targetMilestonesById,
-    targetPartInstancesById,
-    targetTasksById,
-  } = getScopedTaskDependencyTargets({
-    bootstrap,
-    milestonesById,
-    partInstancesById,
-    targetProjectId,
-    tasksById,
-  });
+  const targets = useMemo(() => taskDependencyTargets(bootstrap), [bootstrap]);
   const dependencyRows = (
     taskDraft?.taskDependencies ??
-    getTaskDependencyRecordsForTask(activeTask.id, bootstrap).filter((dependency) => dependency.taskId === activeTask.id)
-  ).map((dependency, index) => {
-    const key = getDependencyKey(dependency, index);
+    getTaskDependencyDrafts(activeTask, bootstrap)
+  ).map((dependency, index) => ({
+    ...dependency,
+    key: getDependencyKey(dependency, index),
+    name: targets.name(dependency.kind, dependency.refId),
+  }));
+  const getDependencyTargetOptions = (kind: TaskDependencyKind) => targets.options(kind, targetProjectId);
 
-    return {
-        ...dependency,
-        key,
-        name: getTaskDependencyTargetName(dependency.kind, dependency.refId, {
-          tasksById,
-          milestonesById,
-          partInstancesById,
-          partDefinitionsById,
-          formatIterationVersion,
-        }),
-      };
-    });
-  const getDependencyTargetOptions = (kind: TaskDependencyKind) =>
-    getTaskDependencyTargetOptions(kind, {
-      tasksById: targetTasksById,
-      milestonesById: targetMilestonesById,
-      partInstancesById: targetPartInstancesById,
-      partDefinitionsById,
-      formatIterationVersion,
-    });
   const updateDependencyDraft = (
     dependencyKey: string,
     updates: Partial<NonNullable<TaskPayload["taskDependencies"]>[number]>,

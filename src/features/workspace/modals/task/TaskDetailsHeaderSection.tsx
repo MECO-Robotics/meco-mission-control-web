@@ -5,7 +5,7 @@ import type { TaskRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "../../shared/table/workspaceTableChrome";
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";
 import { formatTaskStatusLabel } from "../../shared/model/workspaceOptions";
-import { getTaskOpenBlockersForTask } from "../../shared/task/taskTargeting";
+import { getTaskOpenBlockersForTask } from "../../shared/task/taskPlanning";
 import type { TaskDetailsEditableField } from "./taskModalTypes";
 import { getTimelineTaskStatusSignal } from "../../views/timeline/timelineGridBodyUtils";
 import { TimelineTaskStatusLogo } from "../../views/timeline/TimelineTaskStatusLogo";
