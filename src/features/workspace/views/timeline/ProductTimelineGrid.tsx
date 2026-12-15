@@ -19,7 +19,6 @@ import { TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo"
 import { TASK_STATUS_ORDER } from "../../shared/task/taskStatusOrder";
 import type { TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { ProductTimelineDependencies } from "./ProductTimelineDependencies";
-import { getProductTimelineTaskLinks } from "./model/productTimelineDependencies";
 import { buildProductTimeline, getProductTimelineInspection, timelineHandoffIds } from "./model/productTimelineModel";
 import type { TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
@@ -50,9 +49,9 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const membersById = useMemo(() => indexRecordsById(bootstrap.members), [bootstrap.members]);
   const today = localTodayDate();
-  const weekEnds = new Set(days.filter((day) => endOfTimelineWeek(day) === day));
+  const weekEnds = useMemo(() => new Set(days.filter(day => endOfTimelineWeek(day) === day)), [days]);
   const handoffs = useMemo(() => timelineHandoffIds(handoffBootstrap), [handoffBootstrap]);
-  const { projects, contexts } = useMemo(
+  const { projects, contexts, dependencies } = useMemo(
     () => buildProductTimeline(bootstrap, tasks, days, groupBy, today, handoffs),
     [bootstrap, tasks, days, groupBy, today, handoffs],
   );
@@ -128,30 +127,6 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
   );
   };
 
-  const renderTask = (task: TaskRecord, groupKey: string) => {
-    const context = contexts[task.id];
-    const { span, signal } = context;
-    const rowKey = `${groupKey}:${task.id}`;
-    const warning = [context.overdueLabel, context.unavailableTargets.length ? `Unavailable target: ${context.unavailableTargets.join(", ")}` : ""].filter(Boolean).join(" · ");
-    return <div key={rowKey} className="product-timeline-row product-timeline-task" data-task-id={task.id} data-group-key={groupKey}>
-        <div className="product-timeline-work">
-          <span className="product-timeline-task-assignees">
-            <TaskAssigneeSummary compact task={task} membersById={membersById} />
-            {warning && <span className={`product-timeline-warning${context.overdue ? " is-overdue" : ""}`} role="img" aria-label={warning} title={warning}><TriangleAlert size={14} aria-hidden="true" /></span>}
-            {context.hasHandoffs && <button type="button" className="product-timeline-inspect" aria-haspopup="dialog" aria-label={`Inspect handoffs for ${task.title}`} title="Inspect handoffs" onClick={() => setInspectedId(task.id)}><Link2 size={14} aria-hidden="true" /></button>}
-            <span className="product-timeline-hours" role="img" aria-label={`${task.actualHours}h logged / ${task.estimatedHours}h allocated`} title={`${task.actualHours}h logged / ${task.estimatedHours}h allocated`}>{task.actualHours}h/{task.estimatedHours}h</span>
-          </span>
-        </div>
-        <div className="product-timeline-track">
-          <button type="button" data-tutorial-target="timeline-task-bar" className={`product-timeline-bar${task.status === "complete" ? " is-complete" : ""}${span.spillsLeft ? " spills-left" : ""}${span.spillsRight ? " spills-right" : ""}`} data-status-signal={signal} style={{ ...buildTimelineTaskToneStyle(signal), left: `${span.start / days.length * 100}%`, width: `${span.span / days.length * 100}%` }} onClick={() => onOpenTask(task)} aria-label={`Open ${context.description}`} title={context.description}>
-            <span className="product-timeline-status" role="img" aria-label={context.state} title={context.state}><TaskStatusLogo compact signal={signal} status={task.status} /></span>
-            {groupBy === "subsystem" && task.responsibleGroupId && <TeamIcon team={context.team} />}
-            <span className="product-timeline-bar-title">{task.title}</span>
-          </button>
-        </div>
-      </div>;
-  };
-
   return <>
     <TimelineHoverRegion shellRef={shellRef} datesRef={datesRef} days={days}>
     <div className="product-timeline-grid" style={style}>
@@ -161,14 +136,21 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
         <div ref={workHeaderRef} className="product-timeline-work">Work</div>
         <TimelineDateHeader datesRef={datesRef} days={days} today={today} selectedDate={selectedDate} weekEnds={weekEnds} onSelectDate={onSelectDate} />
       </div>
-      <ProductTimelineDependencies dependencies={getProductTimelineTaskLinks(bootstrap)}>
+      <ProductTimelineDependencies dependencies={dependencies}>
       {projects.length > 0 && <TimelineDayGrid days={days} today={today} weekEnds={weekEnds} />}
       {projects.length ? projects.map((project) => {
         const projectContentHeight = project.groups.reduce((height, group) => height + (collapsed.has(`${project.id}:${group.id}`) ? 24 : 40 + group.tasks.length * 44), 0);
         const useHorizontalProjectName = projectContentHeight < 72;
         const groups = project.groups.map((group) => {
             const groupKey = `${project.id}:${group.id}`;
-            return <React.Fragment key={groupKey}>{summary(group.label.name, group.tasks, groupKey)}{!collapsed.has(groupKey) && group.tasks.map((task) => renderTask(task, groupKey))}</React.Fragment>;
+            return <React.Fragment key={groupKey}>
+              {summary(group.label.name, group.tasks, groupKey)}
+              {!collapsed.has(groupKey) && (
+                <TimelineTaskRows tasks={group.tasks} contexts={contexts} groupKey={groupKey}
+                  groupBy={groupBy} dayCount={days.length} membersById={membersById}
+                  onInspect={setInspectedId} onOpenTask={onOpenTask} />
+              )}
+            </React.Fragment>;
         });
         if (!isAllProjectsView) return <React.Fragment key={project.id}>{groups}</React.Fragment>;
         return <div className="product-timeline-project-section" key={project.id}>
@@ -203,3 +185,37 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
     </ModalDialog>}
   </>;
 }
+
+const TimelineTaskRows = React.memo(function TimelineTaskRows({
+  tasks, contexts, groupKey, groupBy, dayCount, membersById, onInspect, onOpenTask,
+}: Pick<ProductTimelineGridProps, "tasks" | "groupBy" | "onOpenTask"> & {
+  contexts: ReturnType<typeof buildProductTimeline>["contexts"];
+  groupKey: string;
+  dayCount: number;
+  membersById: Record<string, BootstrapPayload["members"][number]>;
+  onInspect: (taskId: string) => void;
+}) {
+  return tasks.map(task => {
+    const context = contexts[task.id];
+    const { span, signal } = context;
+    const rowKey = `${groupKey}:${task.id}`;
+    const warning = [context.overdueLabel, context.unavailableTargets.length ? `Unavailable target: ${context.unavailableTargets.join(", ")}` : ""].filter(Boolean).join(" · ");
+    return <div key={rowKey} className="product-timeline-row product-timeline-task" data-task-id={task.id} data-group-key={groupKey}>
+        <div className="product-timeline-work">
+          <span className="product-timeline-task-assignees">
+            <TaskAssigneeSummary compact task={task} membersById={membersById} />
+            {warning && <span className={`product-timeline-warning${context.overdue ? " is-overdue" : ""}`} role="img" aria-label={warning} title={warning}><TriangleAlert size={14} aria-hidden="true" /></span>}
+            {context.hasHandoffs && <button type="button" className="product-timeline-inspect" aria-haspopup="dialog" aria-label={`Inspect handoffs for ${task.title}`} title="Inspect handoffs" onClick={() => onInspect(task.id)}><Link2 size={14} aria-hidden="true" /></button>}
+            <span className="product-timeline-hours" role="img" aria-label={`${task.actualHours}h logged / ${task.estimatedHours}h allocated`} title={`${task.actualHours}h logged / ${task.estimatedHours}h allocated`}>{task.actualHours}h/{task.estimatedHours}h</span>
+          </span>
+        </div>
+        <div className="product-timeline-track">
+          <button type="button" data-tutorial-target="timeline-task-bar" className={`product-timeline-bar${task.status === "complete" ? " is-complete" : ""}${span.spillsLeft ? " spills-left" : ""}${span.spillsRight ? " spills-right" : ""}`} data-status-signal={signal} style={{ ...buildTimelineTaskToneStyle(signal), left: `${span.start / dayCount * 100}%`, width: `${span.span / dayCount * 100}%` }} onClick={() => onOpenTask(task)} aria-label={`Open ${context.description}`} title={context.description}>
+            <span className="product-timeline-status" role="img" aria-label={context.state} title={context.state}><TaskStatusLogo compact signal={signal} status={task.status} /></span>
+            {groupBy === "subsystem" && task.responsibleGroupId && <TeamIcon team={context.team} />}
+            <span className="product-timeline-bar-title">{task.title}</span>
+          </button>
+        </div>
+      </div>;
+  });
+});

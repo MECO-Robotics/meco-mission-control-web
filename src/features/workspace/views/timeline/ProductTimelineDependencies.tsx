@@ -32,7 +32,7 @@ export function ProductTimelineDependencies({ dependencies, children }: ProductT
     if (!wrapper) return;
     // A collapse or regroup can remove a bar or move it away from the pointer.
     const point = pointerPosition.current;
-    const underPointer = point ? wrapper.ownerDocument.elementFromPoint(point.x, point.y)?.closest(".product-timeline-bar") : null;
+    const underPointer = hoveredBar && point ? wrapper.ownerDocument.elementFromPoint(point.x, point.y)?.closest(".product-timeline-bar") : null;
     if (hoveredBar && (!wrapper.contains(hoveredBar) || underPointer !== hoveredBar)) setHoveredBar(null);
     const active = wrapper.ownerDocument.activeElement;
     const nextFocusedBar = active instanceof HTMLElement && active.matches(".product-timeline-bar") && wrapper.contains(active) ? active : null;
@@ -71,10 +71,11 @@ export function ProductTimelineDependencies({ dependencies, children }: ProductT
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     };
-    schedule();
+    // The initial resize notification also measures new rows after a React commit.
     const observer = new ResizeObserver(schedule);
     observer.observe(wrapper);
-    wrapper.querySelectorAll(".product-timeline-row").forEach((row) => observer.observe(row));
+    // The track can change width without the wrapper resizing when the work column hides.
+    observer.observe(svg);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);

@@ -1,3 +1,4 @@
+import { getProductTimelineTaskLinks } from "./productTimelineDependencies";
 import { formatTaskDetailStatus } from "@/features/workspace/shared/model/workspaceOptions";
 import { blockedTaskIds } from "@/lib/taskWorkload";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -22,7 +23,11 @@ export function buildProductTimeline(
     contexts[task.id] = getProductTimelineTaskContext(task, bootstrap, today, handoffs, span);
   }
   const sortedTasks = Array.from(visible.values()).sort((left, right) => (left.startDate ?? "").localeCompare(right.startDate ?? "") || (left.dueDate ?? "").localeCompare(right.dueDate ?? "") || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
-  return { projects: groupTasksByProject(sortedTasks, bootstrap, groupBy), contexts };
+  return {
+    projects: groupTasksByProject(sortedTasks, bootstrap, groupBy),
+    contexts,
+    dependencies: getProductTimelineTaskLinks(bootstrap, visible),
+  };
 }
 
 function getProductTimelineTaskSpan(task: TaskRecord, days: string[]) {

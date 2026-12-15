@@ -58,7 +58,7 @@ Work logs match the displayed project and date, raw date, source reference, reco
 
 Kanban and Schedule share task search across title, summary, project, subsystem, workstream, priority and status. Clearing menu filters keeps the query. Clearing from an empty result also removes the query. Keep workspace scope, sorting and grouping unchanged.
 
-Task search reuses normalized text while the query is active. Replace changed task and label arrays so both views refresh their search text. Schedule computes bar positions and display details only for tasks in the current date range. Agenda and handoff inspection keep their own scope.
+Task search reuses normalized text while the query is active. Replace changed task and label arrays so both views refresh their search text. Schedule computes bar positions and display details only for tasks in the current date range. Agenda and handoff inspection keep their own scope. Draw dependency arrows only when both endpoints are in the grid. Recalculate their positions after layout changes and keep collapsed summary bars clickable through the transparent label layer.
 
 Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.
 
