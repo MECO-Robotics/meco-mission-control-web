@@ -1,3 +1,4 @@
+import { formatTaskDetailStatus } from "@/features/workspace/shared/model/workspaceOptions";
 import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
 import type { ReactNode } from "react";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -5,7 +6,7 @@ import { EditableHoverIndicator } from "../../shared/table/workspaceTableChrome"
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";
 import type { TaskDetailsSectionProps } from "./taskModalTypes";
 import { getTaskStatusSignal, type TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
-import { getTaskStatusLabel, TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
+import { TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
 import { IconTasks } from "@/components/shared/Icons";
 
 interface TaskDetailsHeaderSectionProps extends TaskDetailsSectionProps {
@@ -74,7 +75,7 @@ export function TaskDetailsHeaderSection({
   const statusText = editableTask.status;
   const statusPreviewTask = taskDraft ? { ...activeTask, status: statusText } : activeTask;
   const detailStatusSignal = getTaskStatusSignal(statusPreviewTask, bootstrap);
-  const detailStatusLabel = getTaskStatusLabel(detailStatusSignal);
+  const detailStatusLabel = formatTaskDetailStatus(detailStatusSignal);
   const estimatedHours = Number(activeTask.estimatedHours);
   const actualHours = Number(activeTask.actualHours);
   const dueDate = editableTask.dueDate ? getTaskDetailDatePresentation(editableTask.dueDate) : { text: "Due date unknown", isOverdue: false, isToday: false };

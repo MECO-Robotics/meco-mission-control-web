@@ -1,3 +1,4 @@
+import { formatTaskDetailStatus } from "@/features/workspace/shared/model/workspaceOptions";
 import React, { useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link2, TriangleAlert } from "lucide-react";
@@ -13,7 +14,7 @@ import { TaskAssigneeSummary } from "@/features/workspace/shared/task/TaskAssign
 import { TeamIcon } from "@/features/workspace/shared/team/TeamIcon";
 import { useTimelineShellSizing } from "./hooks/useTimelineShellSizing";
 import { buildTimelineTaskToneStyle } from "./model/timelineTaskColors";
-import { getTaskStatusLabel, TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
+import { TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
 import { TASK_STATUS_ORDER } from "../../shared/task/taskStatusOrder";
 import type { TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { ProductTimelineDependencies } from "./ProductTimelineDependencies";
@@ -78,7 +79,7 @@ export function ProductTimelineGrid({ bootstrap, handoffBootstrap, tasks, days, 
     const statuses = TASK_STATUS_ORDER.flatMap((signal) => {
       const count = stateCounts.get(signal);
       if (!count) return [];
-      const label = getTaskStatusLabel(signal);
+      const label = formatTaskDetailStatus(signal);
       return [{ signal, count, label, text: `${count} task${count === 1 ? "" : "s"} ${label.toLowerCase()}` }];
     });
     const total = `${records.length} task${records.length === 1 ? "" : "s"}`;

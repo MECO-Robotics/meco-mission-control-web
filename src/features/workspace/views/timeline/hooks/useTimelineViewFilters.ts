@@ -1,19 +1,14 @@
+import { usePrunedFilterSelection } from "@/features/workspace/shared/filters/workspaceFilterDropdownHooks";
 import { TASK_PRIORITY_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
 import { TASK_SIGNAL_OPTIONS } from "@/features/workspace/shared/task/taskSignalOptions";
 import { taskTargetOptions, type TaskFilters } from "@/features/workspace/shared/task/taskFilters";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
-import {
-  type FilterSelection,
-  pruneFilterSelection,
-} from "@/features/workspace/shared/filters/workspaceFilterUtils";
-
-import {
-  countActiveTimelineFilters,
-} from "../model/timelineViewFilters";
+import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
+import { countActiveTimelineFilters } from "../model/timelineViewFilters";
 
 interface UseTimelineViewFiltersArgs {
   activePersonFilter: FilterSelection;
@@ -34,56 +29,6 @@ export interface TimelineViewFilterControls {
   subsystemFilterOptions: DropdownOption[];
 }
 
-function pruneStableFilterSelection(selection: FilterSelection, options: DropdownOption[]) {
-  const pruned = pruneFilterSelection(selection, options);
-
-  if (
-    pruned.length === selection.length &&
-    pruned.every((selectedValue, index) => selectedValue === selection[index])
-  ) {
-    return selection;
-  }
-
-  return pruned;
-}
-
-export function pruneTimelineFilterSelections(
-  filters: TaskFilters,
-  {
-    workTypeFilterOptions,
-    isAllProjectsView,
-    projectFilterOptions,
-    subsystemFilterOptions,
-    responsibleGroupFilterOptions,
-  }: {
-    workTypeFilterOptions: DropdownOption[];
-    isAllProjectsView: boolean;
-    projectFilterOptions: DropdownOption[];
-    subsystemFilterOptions: DropdownOption[];
-    responsibleGroupFilterOptions?: DropdownOption[];
-  },
-): TaskFilters {
-  return {
-    workTypeFilter: pruneStableFilterSelection(
-      filters.workTypeFilter,
-      workTypeFilterOptions,
-    ),
-    priorityFilter: pruneStableFilterSelection(
-      filters.priorityFilter,
-      TASK_PRIORITY_OPTIONS,
-    ),
-    projectFilter: isAllProjectsView
-      ? pruneStableFilterSelection(filters.projectFilter, projectFilterOptions)
-      : [],
-    statusFilter: pruneStableFilterSelection(
-      filters.statusFilter,
-      TASK_SIGNAL_OPTIONS,
-    ),
-    subsystemFilter: pruneStableFilterSelection(filters.subsystemFilter, subsystemFilterOptions),
-    responsibleGroupFilter: pruneStableFilterSelection(filters.responsibleGroupFilter ?? [], responsibleGroupFilterOptions ?? []),
-  };
-}
-
 export function useTimelineViewFilters({
   activePersonFilter,
   bootstrap,
@@ -101,7 +46,12 @@ export function useTimelineViewFilters({
     () => taskTargetOptions(bootstrap),
     [bootstrap],
   );
-  const projectFilterOptions = bootstrap.projects;
+  usePrunedFilterSelection(projectFilter, isAllProjectsView ? bootstrap.projects : [], setProjectFilter);
+  usePrunedFilterSelection(workTypeFilter, workTypeFilterOptions, setWorkTypeFilter);
+  usePrunedFilterSelection(subsystemFilter, subsystemFilterOptions, setSubsystemFilter);
+  usePrunedFilterSelection(responsibleGroupFilter, bootstrap.responsibleGroups, setResponsibleGroupFilter);
+  usePrunedFilterSelection(priorityFilter, TASK_PRIORITY_OPTIONS, setPriorityFilter);
+  usePrunedFilterSelection(statusFilter, TASK_SIGNAL_OPTIONS, setStatusFilter);
 
   const filters = useMemo(
     () => ({
@@ -114,42 +64,6 @@ export function useTimelineViewFilters({
     }),
     [workTypeFilter, priorityFilter, projectFilter, statusFilter, subsystemFilter, responsibleGroupFilter],
   );
-
-  useEffect(() => {
-    const prunedFilters = pruneTimelineFilterSelections(filters, {
-      workTypeFilterOptions,
-      isAllProjectsView,
-      projectFilterOptions,
-      subsystemFilterOptions,
-      responsibleGroupFilterOptions: bootstrap.responsibleGroups,
-    });
-
-    if (prunedFilters.responsibleGroupFilter !== filters.responsibleGroupFilter) {
-      setResponsibleGroupFilter(prunedFilters.responsibleGroupFilter ?? []);
-    }
-    if (prunedFilters.projectFilter !== filters.projectFilter) {
-      setProjectFilter(prunedFilters.projectFilter);
-    }
-    if (prunedFilters.workTypeFilter !== filters.workTypeFilter) {
-      setWorkTypeFilter(prunedFilters.workTypeFilter);
-    }
-    if (prunedFilters.subsystemFilter !== filters.subsystemFilter) {
-      setSubsystemFilter(prunedFilters.subsystemFilter);
-    }
-    if (prunedFilters.statusFilter !== filters.statusFilter) {
-      setStatusFilter(prunedFilters.statusFilter);
-    }
-    if (prunedFilters.priorityFilter !== filters.priorityFilter) {
-      setPriorityFilter(prunedFilters.priorityFilter);
-    }
-  }, [
-    bootstrap.responsibleGroups,
-    workTypeFilterOptions,
-    filters,
-    isAllProjectsView,
-    projectFilterOptions,
-    subsystemFilterOptions,
-  ]);
 
   const activeFilterCount = countActiveTimelineFilters({
     activePersonFilter,

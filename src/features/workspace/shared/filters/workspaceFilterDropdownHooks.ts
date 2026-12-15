@@ -20,7 +20,7 @@ export function usePrunedFilterSelection(
 ) {
   useEffect(() => {
     const prunedValue = pruneFilterSelection(value, options);
-    if (prunedValue.length !== value.length || prunedValue.some((item, index) => item !== value[index])) {
+    if (prunedValue.length !== value.length) {
       onChange(prunedValue);
     }
   }, [onChange, options, value]);

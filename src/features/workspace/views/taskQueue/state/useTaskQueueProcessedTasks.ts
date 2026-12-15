@@ -11,7 +11,7 @@ import { indexRecordsById } from "@/lib/recordIds";
 import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
 import { TASK_PRIORITY_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
 import { getTaskQueueDisciplineIcon } from "../taskQueueDisciplineBadge";
-import { getTaskQueueBoardStateSortValue } from "../taskQueueKanbanBoardState";
+import { TASK_STATUS_ORDER } from "@/features/workspace/shared/task/taskStatusOrder";
 import type { TaskSortField } from "../taskQueueViewState";
 
 const PRIORITY_VALUES = new Map(TASK_PRIORITY_OPTIONS.map(({ id }, index) => [id, TASK_PRIORITY_OPTIONS.length - index]));
@@ -71,7 +71,7 @@ export function useTaskQueueProcessedTasks({
     });
     const sortValue = (task: TaskRecord): number | string => {
       if (sortField === "priority") return PRIORITY_VALUES.get(task.priority) ?? 0;
-      if (sortField === "status") return getTaskQueueBoardStateSortValue(getTaskStatusSignal(task, bootstrap));
+      if (sortField === "status") return TASK_STATUS_ORDER.indexOf(getTaskStatusSignal(task, bootstrap));
       if (sortField === "subsystemId") return getTaskQueueCardContextLabel(task, projectsById[task.projectId]?.projectType, subsystemsById, workstreamsById);
       if (sortField === "disciplineId") return task.workTypeId ? workTypesById[task.workTypeId]?.name ?? "" : "";
       if (sortField === "projectId") return projectsById[task.projectId]?.name ?? "";

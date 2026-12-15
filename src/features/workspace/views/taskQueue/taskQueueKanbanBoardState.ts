@@ -1,6 +1,5 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { TASK_STATUS_ORDER } from "../../shared/task/taskStatusOrder";
 
 import { getTaskStatusSignal, type TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 
@@ -26,8 +25,4 @@ export function groupTasksByBoardState(
   });
 
   return grouped;
-}
-
-export function getTaskQueueBoardStateSortValue(state: TaskQueueBoardState) {
-  return TASK_STATUS_ORDER.indexOf(state);
 }

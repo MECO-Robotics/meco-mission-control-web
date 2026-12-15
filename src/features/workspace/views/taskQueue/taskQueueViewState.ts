@@ -1,3 +1,4 @@
+import { usePrunedFilterSelection } from "@/features/workspace/shared/filters/workspaceFilterDropdownHooks";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -125,13 +126,17 @@ export function useTaskQueueViewState({
     projectFilter,
     searchFilter,
     setFocusedBoardState,
-    setProjectFilter,
     sortField,
     sortOrder,
     statusFilter,
     subsystemFilter,
     subsystemsById,
   } satisfies TaskQueueViewStateLogicArgs);
+
+  usePrunedFilterSelection(projectFilter, isAllProjectsView ? bootstrap.projects : [], setProjectFilter);
+  usePrunedFilterSelection(disciplineFilter, derived.disciplineOptions, setDisciplineFilter);
+  usePrunedFilterSelection(subsystemFilter, derived.subsystemFilterOptions, setSubsystemFilter);
+  usePrunedFilterSelection(ownerFilter, bootstrap.members, setOwnerFilter);
 
   return {
     ...derived,

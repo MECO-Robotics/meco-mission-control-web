@@ -16,6 +16,10 @@ export function formatTaskStatusLabel(status: TaskStatusSignal) {
   return TASK_STATUS_LABELS[status];
 }
 
+export function formatTaskDetailStatus(status: TaskStatusSignal) {
+  return status === "waiting-for-qa" ? "Waiting for QA" : formatTaskStatusLabel(status);
+}
+
 export const TASK_STATUS_OPTIONS: DropdownOption[] = [
   { id: "not-started", name: formatTaskStatusLabel("not-started") },
   { id: "in-progress", name: formatTaskStatusLabel("in-progress") },

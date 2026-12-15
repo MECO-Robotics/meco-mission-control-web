@@ -8,16 +8,6 @@ interface TaskStatusLogoProps {
   status?: TaskStatus;
 }
 
-const statusSignalLabels: Record<TaskStatusSignal, string> = {
-  unrecorded: "Unrecorded",
-  "not-started": "Not Started",
-  "in-progress": "In Progress",
-  "waiting-for-qa": "Waiting for QA",
-  complete: "Complete",
-  blocked: "Blocked",
-  "waiting-on-dependency": "Waiting on Dependency",
-};
-
 function renderStatusGlyph(signal: TaskStatusSignal) {
   switch (signal) {
     case "unrecorded":
@@ -95,9 +85,6 @@ function renderStatusGlyph(signal: TaskStatusSignal) {
       );
   }
 }
-
-export const getTaskStatusLabel = (signal: TaskStatusSignal) =>
-  statusSignalLabels[signal] ?? signal;
 
 export const TaskStatusLogo: React.FC<TaskStatusLogoProps> = ({
   compact = false,

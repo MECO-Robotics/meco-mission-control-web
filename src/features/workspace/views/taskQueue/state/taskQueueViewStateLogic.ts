@@ -23,7 +23,6 @@ export interface TaskQueueViewStateLogicArgs {
   projectFilter: FilterSelection;
   searchFilter: string;
   setFocusedBoardState: Dispatch<SetStateAction<TaskQueueBoardState | null>>;
-  setProjectFilter: Dispatch<SetStateAction<FilterSelection>>;
   sortField: TaskSortField;
   sortOrder: "asc" | "desc";
   statusFilter: FilterSelection;
@@ -44,7 +43,6 @@ export function useTaskQueueViewStateLogic({
   projectFilter,
   searchFilter,
   setFocusedBoardState,
-  setProjectFilter,
   sortField,
   sortOrder,
   statusFilter,
@@ -74,20 +72,6 @@ export function useTaskQueueViewStateLogic({
     subsystemFilter,
     subsystemsById,
   });
-
-  useEffect(() => {
-    if (!isAllProjectsView) {
-      if (projectFilter.length > 0) {
-        setProjectFilter([]);
-      }
-      return;
-    }
-
-    const projectIds = new Set(bootstrap.projects.map((project) => project.id));
-    if (projectFilter.some((projectId) => !projectIds.has(projectId))) {
-      setProjectFilter((current) => current.filter((projectId) => projectIds.has(projectId)));
-    }
-  }, [bootstrap.projects, isAllProjectsView, projectFilter, setProjectFilter]);
 
   useEffect(() => {
     if (focusedBoardState === null) {

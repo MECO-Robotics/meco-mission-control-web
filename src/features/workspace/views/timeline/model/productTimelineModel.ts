@@ -1,7 +1,7 @@
+import { formatTaskDetailStatus } from "@/features/workspace/shared/model/workspaceOptions";
 import { blockedTaskIds } from "@/lib/taskWorkload";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { getTaskStatusLabel } from "@/features/workspace/shared/task/TaskStatusLogo";
 import { dateDiffInDays } from "@/lib/appUtils/common";
 import { taskDependencyTargets } from "@/features/workspace/shared/task/taskTargeting";
 import { getOpenTaskBlockers, getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
@@ -39,7 +39,7 @@ export function timelineHandoffIds(bootstrap: BootstrapPayload) {
 
 export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: BootstrapPayload, today: string, handoffs: ReadonlySet<string>) {
   const signal = getTaskStatusSignal(task, bootstrap);
-  const state = getTaskStatusLabel(signal);
+  const state = formatTaskDetailStatus(signal);
   const overdueDays = task.status !== "complete" && task.dueDate && task.dueDate < today ? dateDiffInDays(task.dueDate, today) : 0;
   const overdueLabel = overdueDays ? `Overdue · ${overdueDays} ${overdueDays === 1 ? "day" : "days"}` : "";
   const isRobot = bootstrap.projects.find((project) => project.id === task.projectId)?.projectType === "robot";
