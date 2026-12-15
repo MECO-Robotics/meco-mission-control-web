@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { indexRecordsById } from "@/lib/recordIds";
 import { formatTaskDetailStatus } from "../model/workspaceOptions";
 import { TASK_STATUS_ORDER } from "./taskStatusOrder";
@@ -34,34 +35,45 @@ export function taskTargetOptions(bootstrap: BootstrapPayload): DropdownOption[]
   return scopedOptions(targets, ({ projectId }) => projects.get(projectId) ?? projectId);
 }
 
-export function filterWorkspaceTasks(bootstrap: BootstrapPayload, {
+export function useFilteredWorkspaceTasks(bootstrap: BootstrapPayload, {
   activePersonFilter, isAllProjectsView, searchFilter, projectFilter, workTypeFilter,
-  priorityFilter, statusFilter, subsystemFilter, responsibleGroupFilter = [],
+  priorityFilter, statusFilter, subsystemFilter, responsibleGroupFilter,
 }: TaskFilters & { activePersonFilter: FilterSelection; isAllProjectsView: boolean; searchFilter: string }) {
-  const targets = new Set(subsystemFilter);
-  const filtered = bootstrap.tasks.filter(task =>
-    (!isAllProjectsView || filterSelectionIncludes(projectFilter, task.projectId)) &&
-    filterSelectionIncludes(workTypeFilter, task.workTypeId) &&
-    filterSelectionIncludes(priorityFilter, task.priority) &&
-    filterSelectionIncludes(responsibleGroupFilter, task.responsibleGroupId) &&
-    (!targets.size || task.subsystemIds.some(id => targets.has(`subsystem:${id}`)) ||
-      task.workstreamIds.some(id => targets.has(`workstream:${id}`))) &&
-    (!activePersonFilter.length || filterSelectionMatchesTaskPeople(activePersonFilter, task)) &&
-    (!statusFilter.length || filterSelectionIncludes(statusFilter, getTaskStatusSignal(task, bootstrap)))
-  );
-
   const query = searchFilter.trim().toLowerCase();
-  if (!query) return filtered;
+  const searching = query !== "";
+  const { tasks, projects, subsystems, workstreams } = bootstrap;
+  const searchText = useMemo(() => {
+    if (!searching) return null;
+    const projectById = indexRecordsById(projects);
+    const subsystemById = indexRecordsById(subsystems);
+    const workstreamById = indexRecordsById(workstreams);
+    return tasks.map(task => [
+      task.title, task.summary, task.status, task.priority, projectById[task.projectId]?.name,
+      ...task.subsystemIds.map(id => subsystemById[id]?.name),
+      ...task.workstreamIds.map(id => workstreamById[id]?.name),
+    ].join(" ").toLowerCase());
+  }, [searching, tasks, projects, subsystems, workstreams]);
 
-  const projects = indexRecordsById(bootstrap.projects);
-  const subsystems = indexRecordsById(bootstrap.subsystems);
-  const workstreams = indexRecordsById(bootstrap.workstreams);
-  // Avoid evaluating every task's blockers for ordinary text searches.
-  const signals = TASK_STATUS_ORDER.filter(signal => formatTaskDetailStatus(signal).toLowerCase().includes(query));
-  return filtered.filter(task => [
-    task.title, task.summary, task.status, task.priority, projects[task.projectId]?.name,
-    ...task.subsystemIds.map(id => subsystems[id]?.name),
-    ...task.workstreamIds.map(id => workstreams[id]?.name),
-  ].join(" ").toLowerCase().includes(query) ||
-    (signals.length > 0 && signals.includes(getTaskStatusSignal(task, bootstrap))));
+  return useMemo(() => {
+    const targets = new Set(subsystemFilter);
+    const signals = query
+      ? TASK_STATUS_ORDER.filter(signal => formatTaskDetailStatus(signal).toLowerCase().includes(query))
+      : [];
+    return tasks.filter((task, index) => {
+      if (isAllProjectsView && !filterSelectionIncludes(projectFilter, task.projectId)) return false;
+      if (!filterSelectionIncludes(workTypeFilter, task.workTypeId) ||
+          !filterSelectionIncludes(priorityFilter, task.priority) ||
+          (responsibleGroupFilter && !filterSelectionIncludes(responsibleGroupFilter, task.responsibleGroupId))) return false;
+      if (targets.size && !task.subsystemIds.some(id => targets.has(`subsystem:${id}`)) &&
+          !task.workstreamIds.some(id => targets.has(`workstream:${id}`))) return false;
+      if (activePersonFilter.length && !filterSelectionMatchesTaskPeople(activePersonFilter, task)) return false;
+
+      const textMatches = !searchText || searchText[index].includes(query);
+      if (!textMatches && !signals.length) return false;
+      if (textMatches && !statusFilter.length) return true;
+      const signal = getTaskStatusSignal(task, bootstrap);
+      return filterSelectionIncludes(statusFilter, signal) && (textMatches || signals.includes(signal));
+    });
+  }, [activePersonFilter, bootstrap, isAllProjectsView, priorityFilter, projectFilter, query,
+    responsibleGroupFilter, searchText, statusFilter, subsystemFilter, tasks, workTypeFilter]);
 }
