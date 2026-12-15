@@ -34,7 +34,7 @@ export function useCompactSearchPopover(available = true) {
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.isComposing) {
         setIsCompactOpen(false);
         compactRef.current?.querySelector<HTMLButtonElement>(".topbar-responsive-search-toggle")?.focus();
       }

@@ -1,3 +1,4 @@
+import { ClearResultsButton } from "../../shared/filters/ClearResultsButton";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
 
@@ -133,7 +134,7 @@ export function TaskQueueBoardSection({
       ) : (
         <p className="empty-state">
           No tasks match the current filters.
-          {onClearResults && <button type="button" className="ghost-button" onClick={onClearResults}>Clear search and filters</button>}
+          <ClearResultsButton onClick={onClearResults} />
         </p>
       )}
 
