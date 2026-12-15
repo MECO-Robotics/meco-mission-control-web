@@ -9,7 +9,7 @@ import { applyLocalTaskEdit } from "./taskEdit";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
 import { refreshLocalTaskState } from "./taskState";
-import { assertLocalTaskCanBeDeleted, removeReferences, validateRosterReferences } from "./recordReferences";
+import { removeReferences, validateRosterReferences } from "./recordReferences";
 import { submitLocalQaReport, submitLocalQaRequest, updateLocalQaRequest, retestLocalFinding } from "./qualityAssurance";
 import { createLocalMaterialTransaction, receiveLocalPurchase } from "./inventory";
 
@@ -128,7 +128,6 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   if (resource === "materials" && Object.hasOwn(body, "onHandQuantity")) throw localCommandError("Stock quantities are managed by material transactions.", 400);
 
   if (method === "DELETE") {
-    if (resource === "tasks" && id) assertLocalTaskCanBeDeleted(snapshot, id);
     if (resource === "members" && snapshot.materialTransactions.some(entry => entry.actorMemberId === id)) throw localCommandError("Members referenced in material history cannot be deleted.", 409);
     if (resource === "purchases" && snapshot.purchaseItems.some(item => item.id === id && item.receipts?.length)) throw localCommandError("Purchases with receipts cannot be deleted.", 409);
     if (resource === "materials" && (

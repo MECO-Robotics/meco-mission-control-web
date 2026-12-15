@@ -1,3 +1,4 @@
+import { assertDependenciesRemovable } from "./recordReferences";
 import { localCommandError, newLocalId } from "./commandValues";
 import { buildTaskDependencyPayload } from "@/lib/appUtils/taskTargets/commands";
 import { resolveTaskTargetIds } from "@/lib/appUtils/taskTargets/normalization";
@@ -50,10 +51,19 @@ export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, t
     if ([...dependencyEdit.before, ...dependencyEdit.after].some(edge => edge.taskId !== taskId)) throw new Error("Dependencies must belong to the edited task.");
     if (current !== keys(dependencyEdit.after)) {
       if (current !== keys(dependencyEdit.before)) throw conflict("dependencies");
-      const desired = dependencyEdit.after.map(edge => {
+      // Reserve exact matches first so editing one of several links to a target
+      // cannot steal the identity of an unchanged link later in the draft.
+      const exact = dependencyEdit.after.map(edge => {
         const index = existing.findIndex(record => key(payload(record)) === key(edge));
-        return index < 0 ? { ...edge, id: newLocalId(), createdAt: new Date().toISOString() } : existing.splice(index, 1)[0];
+        return index < 0 ? undefined : existing.splice(index, 1)[0];
       });
+      const desired = dependencyEdit.after.map((edge, index) => {
+        if (exact[index]) return exact[index];
+        const match = existing.findIndex(record => record.kind === edge.kind && record.refId === edge.refId);
+        const prior = match < 0 ? undefined : existing.splice(match, 1)[0];
+        return { ...edge, id: prior?.id ?? newLocalId(), createdAt: prior?.createdAt ?? new Date().toISOString() };
+      });
+      assertDependenciesRemovable(snapshot, existing);
       const otherEdges = snapshot.taskDependencies.filter(edge => edge.taskId !== taskId);
       const pending: string[] = [];
       for (const edge of desired) {
