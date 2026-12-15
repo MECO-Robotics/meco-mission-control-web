@@ -42,7 +42,9 @@
 .product-timeline-summary:not(.is-project) .product-timeline-work { padding-block: 2px; }
 .product-timeline-summary.is-collapsed .product-timeline-summary-span.is-multiple { height: 20px; }
 .product-timeline-summary .product-timeline-work { grid-column: 2 / -1; grid-row: 1; display: flex; align-items: center; gap: 0.65rem; width: 100%; max-width: calc(100cqi - var(--schedule-project-width)); box-sizing: border-box; border-right: 0; background: var(--bg-row-alt); }
-.product-timeline-summary.is-collapsed .product-timeline-work { background: transparent; }
+/* Let the full-width label layer pass clicks through to the summary bar. */
+.product-timeline-summary.is-collapsed .product-timeline-work { background: transparent; pointer-events: none; }
+.product-timeline-summary.is-collapsed .product-timeline-collapse { pointer-events: auto; }
 .product-timeline-dependencies .product-timeline-summary.is-collapsed > .product-timeline-work { z-index: 6; }
 .product-timeline-summary.is-collapsed .product-timeline-collapse, .product-timeline-summary.is-collapsed .product-timeline-count { padding: 2px 4px; border-radius: 2px; }
 .product-timeline-summary.is-collapsed .product-timeline-collapse { background: color-mix(in srgb, var(--bg-row-alt) 75%, transparent); }

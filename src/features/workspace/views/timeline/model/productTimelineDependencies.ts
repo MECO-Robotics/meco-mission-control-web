@@ -26,10 +26,9 @@ export interface ProductTimelineDependencyPath extends ProductTimelineTaskLink {
   d: string;
 }
 
-export function getProductTimelineTaskLinks(bootstrap: BootstrapPayload): ProductTimelineTaskLink[] {
-  const taskIds = new Set(bootstrap.tasks.map((task) => task.id));
+export function getProductTimelineTaskLinks(bootstrap: BootstrapPayload, visible: ReadonlyMap<string, BootstrapPayload["tasks"][number]>): ProductTimelineTaskLink[] {
   return bootstrap.taskDependencies.flatMap((dependency): ProductTimelineTaskLink[] => {
-    if (dependency.kind !== "task" || dependency.refId === dependency.taskId || !taskIds.has(dependency.refId) || !taskIds.has(dependency.taskId)) return [];
+    if (dependency.kind !== "task" || dependency.refId === dependency.taskId || !visible.has(dependency.refId) || !visible.has(dependency.taskId)) return [];
     return [{
       id: dependency.id,
       sourceTaskId: dependency.refId,
