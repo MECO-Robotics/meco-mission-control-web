@@ -1,22 +1,8 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
 
-import { readTaskSubsystemIds, readTaskWorkstreamIds, formatSubsystemNames, formatWorkstreamNames } from "./taskQueueKanbanCard";
-
-export function getTaskPriorityLabel(priority: TaskRecord["priority"]) {
-  switch (priority) {
-    case "critical":
-      return "Critical";
-    case "high":
-      return "High";
-    case "medium":
-      return "Medium";
-    case "low":
-      return "Low";
-    default:
-      return "Priority";
-  }
-}
+import { TASK_PRIORITY_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
+import { taskSubsystemLabel } from "@/features/workspace/shared/task/taskFilters";
 
 function TaskPriorityIcon({ priority }: { priority: TaskRecord["priority"] }) {
   switch (priority) {
@@ -52,7 +38,7 @@ function TaskPriorityIcon({ priority }: { priority: TaskRecord["priority"] }) {
 }
 
 export function TaskPriorityBadge({ priority }: { priority: TaskRecord["priority"] }) {
-  const label = `${getTaskPriorityLabel(priority)} priority`;
+  const label = `${TASK_PRIORITY_OPTIONS.find(option => option.id === priority)?.name ?? priority} priority`;
 
   return (
     <svg
@@ -82,8 +68,7 @@ export function getTaskQueueCardContextLabel(
   workstreamsById: Record<string, BootstrapPayload["workstreams"][number]>,
 ) {
   if (projectType === "robot") {
-    return formatSubsystemNames(readTaskSubsystemIds(task), subsystemsById, "");
+    return task.subsystemIds.map(id => subsystemsById[id] ? taskSubsystemLabel(subsystemsById[id]) : "Unknown").join(", ");
   }
-
-  return formatWorkstreamNames(readTaskWorkstreamIds(task), workstreamsById, "");
+  return task.workstreamIds.map(id => workstreamsById[id]?.name ?? "Unknown").join(", ");
 }

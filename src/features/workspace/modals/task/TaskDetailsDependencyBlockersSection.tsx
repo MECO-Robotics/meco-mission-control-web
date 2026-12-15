@@ -8,7 +8,7 @@ interface TaskDetailsDependencyBlockersSectionProps {
   activeTask: TaskRecord;
   bootstrap: BootstrapPayload;
   canInlineEdit: boolean;
-  dependencyTargetProjectId?: string | null;
+  taskRisks: BootstrapPayload["risks"];
   setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
   taskDraft?: TaskPayload;
 }
@@ -17,23 +17,16 @@ export function TaskDetailsDependencyBlockersSection({
   activeTask,
   bootstrap,
   canInlineEdit,
-  dependencyTargetProjectId,
+  taskRisks,
   setTaskDraft,
   taskDraft,
 }: TaskDetailsDependencyBlockersSectionProps) {
-  const taskRisks = bootstrap.risks.filter((risk) => risk.relatedTargets.some(
-    (target) => target.kind === "task" && target.id === activeTask.id,
-  ));
-
   return (
     <div className="field modal-wide task-detail-list-shell">
       <TaskDetailsDependenciesSection
         activeTask={activeTask}
         bootstrap={bootstrap}
         canInlineEdit={canInlineEdit}
-        collapsibleOpen
-        targetProjectId={dependencyTargetProjectId}
-        onCollapsibleToggle={() => undefined}
         taskDraft={taskDraft}
         setTaskDraft={setTaskDraft}
       />

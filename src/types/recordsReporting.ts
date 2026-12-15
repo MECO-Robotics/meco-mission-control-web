@@ -2,7 +2,23 @@ import type { DomainReference, RiskSeverity } from "./common";
 
 export type ReportStatus = "draft" | "submitted" | "reviewed";
 
+export type PracticeTrial = { setup: "A" | "B" } & (
+  { status: "measured"; value: number } | { status: "excluded"; reason: string }
+);
+
+export interface PracticeComparison {
+  drill: string;
+  metric: string;
+  unit: string;
+  setupA: string;
+  setupB: string;
+  trials: PracticeTrial[];
+  decision: "A" | "B" | "retest";
+  rationale: string;
+}
+
 export interface ReportRecord {
+  practiceComparison?: PracticeComparison;
   id: string;
   projectId: string;
   reportType: "qa" | "practice" | "competition" | "review";

@@ -1,5 +1,4 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 export type ViewTab =
   | "home"
@@ -27,13 +26,6 @@ export type TaskViewTab = "timeline" | "robot-map" | "kanban";
 export type WorklogsViewTab = "logs" | "activity" | "reports";
 export type InventoryViewTab = "materials" | "tools" | "documents" | "parts" | "part-mappings" | "purchases";
 export type NavigationSubItemId = (typeof import("./constants").NAVIGATION_SUB_ITEMS)[number]["id"];
-
-export interface NavigationItem {
-  value: ViewTab;
-  label: string;
-  icon: ReactNode;
-  count: number;
-}
 
 export interface NavigationTarget {
   milestoneId?: string;

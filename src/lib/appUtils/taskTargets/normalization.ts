@@ -1,18 +1,23 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
-import { createLookupById, uniqueIds } from "../internal";
+import { indexRecordsById, uniqueIds } from "@/lib/recordIds";
 
 type Targets = Pick<TaskPayload, "subsystemIds" | "mechanismIds" | "partInstanceIds">;
 
+export function taskPartPlacement(part: BootstrapPayload["partInstances"][number]) {
+  return part.location.kind === "installed"
+    ? part.location
+    : { subsystemId: part.intendedSubsystemId, mechanismId: part.intendedMechanismId };
+}
+
 export function resolveTaskTargetIds(bootstrap: BootstrapPayload, targets: Targets): Targets {
-  const partsById = createLookupById(bootstrap.partInstances);
-  const mechanismsById = createLookupById(bootstrap.mechanisms);
+  const partsById = indexRecordsById(bootstrap.partInstances);
+  const mechanismsById = indexRecordsById(bootstrap.mechanisms);
   const partInstanceIds = uniqueIds(targets.partInstanceIds);
-  const parts = partInstanceIds.flatMap(id => partsById[id] ?? []);
-  const mechanismIds = uniqueIds([...targets.mechanismIds, ...parts.map(part =>
-    part.location.kind === "installed" ? part.location.mechanismId : part.intendedMechanismId)]);
+  const placements = partInstanceIds.flatMap(id => partsById[id] ?? []).map(taskPartPlacement);
+  const mechanismIds = uniqueIds([...targets.mechanismIds, ...placements.map(part => part.mechanismId)]);
   const subsystemIds = uniqueIds([...targets.subsystemIds, ...mechanismIds.map(id => mechanismsById[id]?.subsystemId),
-    ...parts.map(part => part.location.kind === "installed" ? part.location.subsystemId : part.intendedSubsystemId)]);
+    ...placements.map(part => part.subsystemId)]);
   return { partInstanceIds, mechanismIds, subsystemIds };
 }
 

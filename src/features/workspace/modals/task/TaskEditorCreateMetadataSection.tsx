@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 
-import { formatTaskStatusLabel } from "@/features/workspace/shared/model/workspaceOptions";
+import { TASK_STATUS_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
 import type { TaskPayload } from "@/types/payloads/task";
 
 interface TaskEditorCreateMetadataSectionProps {
@@ -34,16 +34,16 @@ export function TaskEditorCreateMetadataSection({
             }}
             value={taskDraft.status}
           >
-            <option value="not-started">Not started</option>
-            <option value="in-progress">In progress</option>
-            <option value="waiting-for-qa">{formatTaskStatusLabel("waiting-for-qa")}</option>
-            <option value="complete">Complete</option>
+            {TASK_STATUS_OPTIONS.filter(option => option.id !== "complete").map(option => (
+              <option key={option.id} value={option.id}>{option.name}</option>
+            ))}
           </select>
         </label>
         <label className="field">
           <span style={{ color: "var(--text-title)" }}>Estimated hours</span>
           <input
             min="0"
+            step="any"
             onChange={(milestone) =>
               setTaskDraft((current) => ({
                 ...current,

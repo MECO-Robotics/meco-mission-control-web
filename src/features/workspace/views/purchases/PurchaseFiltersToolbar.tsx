@@ -1,3 +1,4 @@
+import { projectOptions } from "@/lib/projectScope";
 import { IconTasks } from "@/components/shared/Icons";
 import { AppTopbarSlotPortal } from "@/components/layout/AppTopbarSlotPortal";
 import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/TopbarResponsiveSearch";
@@ -36,7 +37,7 @@ export function PurchaseFiltersToolbar({ approval, bootstrap, search, setApprova
         <TopbarResponsiveSearch {...buildTopbarSearchProps("purchases", {
           actions: <>
             <CompactFilterMenu activeCount={activeFilterCount} ariaLabel="Purchase filters" buttonLabel="Filters" className="materials-filter-menu" items={[
-              compactFilterDropdownMenuItem({ allLabel: "All projects", ariaLabel: "Filter purchases by project", label: "Project", icon: <IconTasks />, onChange: setProject, options: bootstrap.projects, value: project }),
+              compactFilterDropdownMenuItem({ allLabel: "All projects", ariaLabel: "Filter purchases by project", label: "Project", icon: <IconTasks />, onChange: setProject, options: projectOptions(bootstrap), value: project }),
               compactFilterDropdownMenuItem({ allLabel: "All order statuses", ariaLabel: "Filter purchases by order status", label: "Order", icon: <IconTasks />, onChange: setOrderStatus, options: PURCHASE_ORDER_STATUS_OPTIONS, value: orderStatus }),
               compactFilterDropdownMenuItem({ allLabel: "All vendors", ariaLabel: "Filter purchases by vendor", label: "Vendor", icon: <IconTasks />, onChange: setVendor, options: uniqueVendors, value: vendor }),
               compactFilterDropdownMenuItem({ allLabel: "All approvals", ariaLabel: "Filter purchases by approval status", label: "Approval", icon: <IconTasks />, onChange: setApproval, options: PURCHASE_APPROVAL_STATUS_OPTIONS, value: approval }),

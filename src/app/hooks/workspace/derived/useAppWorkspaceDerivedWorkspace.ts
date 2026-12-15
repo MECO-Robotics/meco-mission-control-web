@@ -23,11 +23,7 @@ export function useAppWorkspaceDerivedWorkspace(
     toggleSidebar,
   } = state;
 
-  const workspaceData = useWorkspaceDerivedData({
-    bootstrap: selection.scopedBootstrap,
-    isAllProjectsView: selection.isAllProjectsView,
-    selectedProjectType: selection.selectedProjectType,
-  });
+  const workspaceData = useWorkspaceDerivedData(selection.scopedBootstrap);
 
   const isWorkspaceModalOpen = Boolean(
     workLogModalMode ||
@@ -49,8 +45,16 @@ export function useAppWorkspaceDerivedWorkspace(
     options?: { keepSidebarOpen?: boolean },
   ) => {
     if (tab !== activeTab) {
-      const currentIndex = workspaceData.navigationItems.findIndex((item) => item.value === activeTab);
-      const nextIndex = workspaceData.navigationItems.findIndex((item) => item.value === tab);
+      // Only these panels participate in directional transitions.
+      const panels: ViewTab[] = ["home", "tasks", "worklogs"];
+      if (!selection.isAllProjectsView) {
+        panels.push("inventory");
+        if (selection.selectedProjectType === "robot") panels.push("cad");
+        panels.push("subsystems");
+      }
+      panels.push("roster", "help");
+      const currentIndex = panels.indexOf(activeTab);
+      const nextIndex = panels.indexOf(tab);
 
       if (currentIndex >= 0 && nextIndex >= 0) {
         setTabSwitchDirection(nextIndex > currentIndex ? "down" : "up");

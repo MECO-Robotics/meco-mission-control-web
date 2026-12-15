@@ -8,7 +8,7 @@ import type { FilterSelection } from "@/features/workspace/shared/filters/worksp
 import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
 import { SortDirectionToggle } from "@/features/workspace/shared/filters/SortDirectionToggle";
 
-import { TaskQueueCompactFilterMenu } from "./TaskQueueCompactFilterMenu";
+import { TaskFilterMenu } from "@/features/workspace/shared/task/TaskFilterMenu";
 import {
   clampTaskQueueZoom,
   formatTaskQueueZoomLabel,
@@ -19,11 +19,11 @@ import {
   type TaskSortField,
 } from "./taskQueueViewState";
 
-import { TASK_QUEUE_GROUP_OPTIONS, DEFAULT_TASK_QUEUE_GROUP_BY, type TaskQueueGroupBy } from "./taskQueueSwimlanes";
+import { TASK_GROUP_OPTIONS, DEFAULT_TASK_GROUP_BY, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface TaskQueueToolbarProps {
-  groupBy: TaskQueueGroupBy;
-  setGroupBy: Dispatch<SetStateAction<TaskQueueGroupBy>>;
+  groupBy: TaskGroupBy;
+  setGroupBy: Dispatch<SetStateAction<TaskGroupBy>>;
   activeFilterCount: number;
   bootstrap: BootstrapPayload;
   disciplineFilter: FilterSelection;
@@ -42,16 +42,12 @@ interface TaskQueueToolbarProps {
   setSortOrder: Dispatch<SetStateAction<"asc" | "desc">>;
   setStatusFilter: Dispatch<SetStateAction<FilterSelection>>;
   setSubsystemFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setSubsystemIterationFilter: Dispatch<SetStateAction<FilterSelection>>;
   setTaskQueueZoom: Dispatch<SetStateAction<number>>;
-  showSubsystemIterationFilter: boolean;
   sortField: TaskSortField;
   sortOrder: "asc" | "desc";
   statusFilter: FilterSelection;
   subsystemFilter: FilterSelection;
   subsystemFilterOptions: DropdownOption[];
-  subsystemIterationFilter: FilterSelection;
-  subsystemIterationOptions: DropdownOption[];
   taskSortIsDefault: boolean;
   taskQueueZoom: number;
 }
@@ -77,16 +73,12 @@ export function TaskQueueToolbar({
   setSortOrder,
   setStatusFilter,
   setSubsystemFilter,
-  setSubsystemIterationFilter,
   setTaskQueueZoom,
-  showSubsystemIterationFilter,
   sortField,
   sortOrder,
   statusFilter,
   subsystemFilter,
   subsystemFilterOptions,
-  subsystemIterationFilter,
-  subsystemIterationOptions,
   taskSortIsDefault,
   taskQueueZoom,
 }: TaskQueueToolbarProps) {
@@ -96,31 +88,27 @@ export function TaskQueueToolbar({
         actionCount={2}
         actions={
           <>
-            <TaskQueueCompactFilterMenu
+            <TaskFilterMenu view="kanban"
               activeFilterCount={activeFilterCount}
               bootstrap={bootstrap}
-              disciplineFilter={disciplineFilter}
-              disciplineOptions={disciplineOptions}
+              workTypeFilter={disciplineFilter}
+              workTypeFilterOptions={disciplineOptions}
               isAllProjectsView={isAllProjectsView}
               ownerFilter={ownerFilter}
               priorityFilter={priorityFilter}
               projectFilter={projectFilter}
-              setDisciplineFilter={setDisciplineFilter}
+              setWorkTypeFilter={setDisciplineFilter}
               setOwnerFilter={setOwnerFilter}
               setPriorityFilter={setPriorityFilter}
               setProjectFilter={setProjectFilter}
               setStatusFilter={setStatusFilter}
               setSubsystemFilter={setSubsystemFilter}
-              setSubsystemIterationFilter={setSubsystemIterationFilter}
-              showSubsystemIterationFilter={showSubsystemIterationFilter}
               statusFilter={statusFilter}
               subsystemFilter={subsystemFilter}
               subsystemFilterOptions={subsystemFilterOptions}
-              subsystemIterationFilter={subsystemIterationFilter}
-              subsystemIterationOptions={subsystemIterationOptions}
             />
             <CompactFilterMenu
-              activeCount={(taskSortIsDefault ? 0 : 1) + (groupBy === DEFAULT_TASK_QUEUE_GROUP_BY ? 0 : 1)}
+              activeCount={(taskSortIsDefault ? 0 : 1) + (groupBy === DEFAULT_TASK_GROUP_BY ? 0 : 1)}
               ariaLabel="Sort tasks"
               buttonLabel="Sort"
               className="task-queue-sort-menu task-queue-group-sort-menu"
@@ -132,10 +120,10 @@ export function TaskQueueToolbar({
                     <select
                       aria-label="Group tasks by"
                       className="task-queue-sort-menu-select"
-                      onChange={(event) => setGroupBy(event.target.value as TaskQueueGroupBy)}
+                      onChange={(event) => setGroupBy(event.target.value as TaskGroupBy)}
                       value={groupBy}
                     >
-                      {TASK_QUEUE_GROUP_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                      {TASK_GROUP_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
                     </select>
                   ),
                 },

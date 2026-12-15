@@ -12,13 +12,6 @@ export type WorkLogsSummaryState = {
   totalLogs: number;
 };
 
-export function buildTaskById(tasks: BootstrapPayload["tasks"]) {
-  return Object.fromEntries(tasks.map((task) => [task.id, task] as const)) as Record<
-    string,
-    BootstrapPayload["tasks"][number]
-  >;
-}
-
 export function filterTestFindingsForHistory(
   testFindings: BootstrapPayload["testFindings"],
   testResults: BootstrapPayload["testResults"],

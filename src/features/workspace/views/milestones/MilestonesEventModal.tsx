@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
-import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+import type { MilestoneDraft } from "@/features/workspace/shared/milestones/useMilestoneEditor";
 
 import { MilestonesEventDetailsModal } from "./MilestonesEventDetailsModal";
 import { MilestonesMilestoneModalActions } from "./sections/MilestonesEventModalActions";
@@ -12,6 +12,7 @@ import { MilestonesMilestoneModalFields } from "./sections/MilestonesEventModalF
 import { MilestonesMilestoneModalReadinessSection } from "./sections/MilestonesEventModalReadinessSection";
 
 interface MilestonesMilestoneModalProps {
+  onUnauthorized: () => void;
   activeMilestone: MilestoneRecord | null;
   bootstrap: BootstrapPayload;
   milestoneError: string | null;
@@ -22,7 +23,7 @@ interface MilestonesMilestoneModalProps {
   milestoneEndTime: string;
   isDeletingMilestone: boolean;
   isSavingMilestone: boolean;
-  milestoneDraft: TimelineMilestoneDraft;
+  milestoneDraft: MilestoneDraft;
   modalPortalTarget: HTMLElement | null;
   onClose: () => void;
   onRecordResult?: (milestone: MilestoneRecord) => void;
@@ -36,10 +37,11 @@ interface MilestonesMilestoneModalProps {
   setMilestoneEndTime: Dispatch<SetStateAction<string>>;
   setMilestoneStartDate: Dispatch<SetStateAction<string>>;
   setMilestoneStartTime: Dispatch<SetStateAction<string>>;
-  setMilestoneDraft: Dispatch<SetStateAction<TimelineMilestoneDraft>>;
+  setMilestoneDraft: Dispatch<SetStateAction<MilestoneDraft>>;
 }
 
 export function MilestonesMilestoneModal({
+  onUnauthorized,
   activeMilestone,
   bootstrap,
   milestoneError,
@@ -88,6 +90,7 @@ export function MilestonesMilestoneModal({
   if (milestoneModalMode === "detail" || milestoneModalMode === "edit") {
     return activeMilestone ? (
       <MilestonesEventDetailsModal
+        onUnauthorized={onUnauthorized}
         activeMilestone={activeMilestone}
         bootstrap={bootstrap}
         isDeletingMilestone={isDeletingMilestone}

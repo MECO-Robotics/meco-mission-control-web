@@ -2,6 +2,18 @@
 
 This document captures the current web-app product and implementation shape on the `development` branch. It is intended to sit beside the older Word requirements documents and give future PRs a stable, repo-local reference for the app as it exists now.
 
+## Alliance selection
+
+Competition match scouting includes a role-specific pick list. Leads record reasons for the team's placement and switch the target role after a partner joins. An invitation recorded once follows the team across roles. Corrections preserve the original entry and signer in decision history.
+
+## Match queue briefs
+
+Competition event scouting includes alliance match briefs. A drive coach records three plans and their named partner agreements, resolves overlapping start positions and downloads the signed queue card. Changes reopen the plan and require fresh agreement. Historic cards record the original lineup and are marked when superseded.
+
+## Season scouting forms
+
+Leads can publish an event scouting form using previously published metrics from their team. An offline worksheet shows its issued revision, including numeric measurements or counts. Revision comparisons use matching definitions and units and display the underlying signed observations.
+
 ## Product Role
 
 `meco-mission-control-web` is the broad-screen Mission Control client. It should prioritize high-context planning, review, configuration, and coordination workflows that are too dense for the mobile app.
@@ -20,6 +32,8 @@ The app uses the original sidebar implementation: Home shortcut, expandable Work
 | Team | People, Teams | People combines directory, presence, availability and individual workload; Teams manages ResponsibleGroups, adds or reuses matching WorkType disciplines, and derives team workload/capacity |
 
 Use the sidebar scope selector to switch seasons and projects. Kanban is the task queue in Work. Robot-only Parts and Manufacturing require a robot project. Structure uses the robot map in a selected robot project or all-project scope, where it shows only robot projects from the active season; non-robot projects use the workflow view. All-project Resources exposes Materials and Purchases. Non-robot projects use Documents and Purchases. Home remains available without a season; other collections require season data. Help and account controls remain utilities.
+
+Retrying a task save in the same open editor reuses the original creation request after a lost response. Once the task exists, its dependency list is saved in a conditional edit. If someone changes that list concurrently, refresh and reopen the task before replacing their changes.
 
 Task details use a drawer on desktop and fill the narrow viewport. Logging work and submitting QA open from the task; milestone results open from the milestone. The originating detail returns after save or cancel, and editors protect unsaved changes. Collection filters survive destination changes within the current season/project; changing scope resets these local filters. URLs retain canonical destination, presentation and scope. Task details support Back, Forward and refresh; browser Back restores page scroll.
 
@@ -91,6 +105,8 @@ Milestones occupy a compact lane above work, opening the same milestone detail/e
 
 ## Implementation Guardrails
 
+When creating a team from All seasons, choose a season if more than one is available. Projects and members follow that season. Team capacity counts students and leads on their primary team and other members on each team. The task chart counts each open task once, including undated work. Blocked tasks take precedence over overdue tasks in the chart and can appear in both detail lists.
+
 Teams store an explicit icon and six-character hex color, editable in the existing team editor with a live preview. The Teams list and Gantt task metadata use the same stored identity, including archived teams. Names and task disciplines do not select a team's icon. Missing teams retain a neutral fallback and an unavailable-team label; unassigned work has no team icon.
 
 Local demo snapshots use schema 4. The demo archives incompatible or incomplete snapshots under `meco.local-demo.v1.incompatible.<version>` and starts from the current examples. If quota prevents archival, it discards the incompatible snapshot. Reset demo reloads the current examples. When the browser denies access to saved data, the demo opens read-only.
@@ -115,11 +131,17 @@ The following recent PR themes are now part of the current spec:
 - WorkLogs Activity now shows platform audit actions, not only work-log records, and follows the
   platform retention/privacy policy for archive, delete, and admin-access behavior.
 - The standalone Part Mapping page was removed from general navigation pressure.
+- People includes leadership handoffs for the receiving season. Outgoing and receiving crew can keep the procedure, live or linked work evidence, independent assessment and carried exception with the signed duty transfer.
+- Expand a submitted robot competition or practice result to align film with a Driver Station log. The drive team can cite paired moments, sign a change and verify it using a later measured practice run.
 - Robot Configuration is map-first with draggable subsystem cards and subsystem detail editing.
 - Robot Configuration follow-up work hardened rollback behavior, reset-layout scope, storage-failure handling, and robot-only topbar gating.
 - Timeline subsystem rows require correct row-index propagation to keep merged-cell highlights aligned.
 - Topbar portal/search behavior should avoid flicker and target churn.
 - Organization audit rules are part of the expected validation and maintainability flow.
+
+## Event retrospective actions
+
+The Work logs plus menu starts a corrective action. Its shared topbar also opens existing event retrospectives for review. Each corrective action preserves the source event and work log, change owner, target event, and verification criterion. The crew can sign implementation, link a named packing line and record what actually happened at the next event. Rescheduling or reassigning retains the original commitment and evidence.
 
 ## Validation Expectations
 
@@ -149,7 +171,7 @@ npm run test:ci -- PurchaseReceiving
 
 Purchases show received and remaining quantities with receipt locations and history. Mentor/admin users can record partial receipts for ordered, shipped or delivered purchases. Receiving records quantity and stock destination; it does not mark work or parts ready. An acknowledged receipt stays pending reconciliation if the following refresh fails, so the same action cannot be accidentally retried.
 
-New task drafts use the selected project and a subsystem from that project. Owner defaults and choices use leads/students; mentor defaults use mentors. Missing eligible people remain unassigned. Existing advanced and manufacturing details remain available and retain saved values when collapsed.
+New tasks require a title and summary of at least three characters each. They can be unassigned. Completion is available only after creation. Robot tasks use a subsystem from the selected project. Other projects allow optional workstreams. The milestone picker supports multiple links and preserves meeting and event links. Owners must be students or leads active in the project's season. Mentors active in that season may be assigned work or selected as mentors. Changing projects retains eligible assignments. Missing eligible people remain unassigned. Existing advanced and manufacturing details remain available and retain saved values when collapsed.
 
 Part readiness uses reviewed, revision-matched evidence. Historical results remain stored; stale results do not verify a changed part revision. Required milestone criteria must exist before readiness can be established.
 
@@ -165,3 +187,119 @@ fill. The tooltip and accessible description include completion, blocked and
 overdue counts plus the full date range. Clicking expands the lane. Status colors pair with the task’s status glyph. Current agenda, milestone lane, team/subsystem grouping,
 assignee summaries, dependency arrows and handoff modal remain authoritative.
 No API/schema migration or reseed is required.
+
+## Fitted robot hardware
+
+The selected robot subsystem opens **Compare fitted hardware**. A season crew member captures the installed references or extends a past build with replacements, records the observed revisions and attaches scoped test results. Selecting practice and competition captures identifies differing fit, unknown revisions and evidence to review while preserving earlier builds.
+
+## Practice configuration comparisons
+
+A practice milestone report can compare two named robot configurations on one
+repeatable drill using the same measure and unit. Each measured run contributes
+to its configuration's count, median and range. A disrupted run retains its
+exclusion reason. The report records the drive team's choice or decision to
+retest, with its rationale. Expanding the saved report in Results shows the
+comparison and the individual runs supporting it.
+
+## Linear stock and cut lists
+
+Open a material inventoried by length and expand **Cut lists and offcuts**. Identify each measured length with its physical mark. Marking a piece identifies existing stock on the shelf. Enter part dimensions and saw kerf in the catalog unit. The layout assigns each finished part to an individual piece. An exact whole remnant can be used intact. A completed job records measured returns under their original marks and subtracts the finished parts and waste from the stock ledger once.
+
+## Physical stock counts
+
+The inventory item editor contains a physical count sheet for its bin. A signed-in roster member records the quantity on the shelf. The sheet retains the unit, location, expected balance, observed quantity, variance, counter and note. A later stock movement or count requires a recount. A mentor or admin reconciles the latest valid count and the inventory history shows the resulting absolute balance, including a verified zero.
+
+## Material build planning
+
+In Materials, **Plan build** compares per-build quantities for selected materials
+with shared stock and an optional reorder reserve. Choosing a need-by date shows
+the unreceived quantities on visible raw-material orders due by that day. A downloadable pick and buy list records inputs, stock locations, dated
+orders and shortages for a second team member to act on. The planner identifies contributing orders and flags missing dates or quantities.
+Unknown stock or a missing requested reserve leaves the shortfall unknown.
+The scenario closes without changing stock, placing orders or reserving parts.
+
+## Inter-team pit loans
+
+Tools opens the pit loan desk. Issuing whole inventory units records the receiving
+team and decreases shared stock. A loan stays outstanding until its full quantity
+has been returned. Partial returns restore only the quantity received. Consumable
+donations appear in history without a return obligation. Both issue and return
+confirm a browser operation ID so retrying an interrupted request cannot move
+stock twice.
+
+## Event pit assistance
+
+Robot competition details contain a collapsed request log. The crew records a requesting team, need, meeting point and time constraint, then compares competing offers. One offer is accepted at a time. Replacing it calls out both teams. Withdrawals reopen a request for the remaining volunteers. Confirming handoff or cancellation closes the record and retains its signed history.
+
+## Event packing
+
+Competition, practice and demo milestone details in Schedule offer **Packing
+manifest**. Plan records items, planned counts and their physical containers.
+**Copy planned quantities** starts an empty manifest from an earlier event and
+resets all movement counts. **Load out** compares packed counts with the plan.
+**Return** reconciles returned and consumed items with what left the shop.
+
+Save each crew handoff. A concurrent update asks the second editor to reload
+the saved manifest. Names and containers are locked for lines that have packed
+items. A saved correction to zero releases that line for changes.
+
+## Machine demonstrations and operator pairing
+
+People records in a shared workspace retain machine-specific signed introduction, supervised use, independent use and revocation history. A signed-in, roster-linked mentor or admin records an observed demonstration for another member or records why a qualification was revoked. The machine's identity comes from the Tools catalog. Give each separately tracked machine its own tool record.
+
+In a saved in-house manufacturing task, Machine operator pairing uses the existing owner and assignees. A supervised operator needs a distinct, independently qualified task participant on the same machine. The signing mentor or admin chooses the supervisor. An independently qualified student assigned to the task can supervise a pairing when the reviewer authorizes it. The task mentor can also supervise when independently qualified. Pairings retain their sign-offs and flag a subsequent change in qualification or task participation when reopened or refreshed.
+
+## Manufacturing batch travelers
+
+In a shared workspace, open an in-house manufacturing task’s advanced details to see its batch traveler. A lead, mentor or admin starts the batch with its saved piece count and ordered operations. Assigned operators and those supervisors can move part of a batch forward, hold pieces at the current station for rework, or record scrap. A reason accompanies each hold or scrap. Advancing at the last operation records finished pieces. Movement history records the time, operator, quantities and reason. A stale movement requires refreshing and selecting a source again. Task completion and QA remain separate decisions.
+
+## Robot fault investigations
+
+A subsystem's editor opens its fault history. Pit crew can record a symptom against a named match or bench test with a source reference and time. Interventions retain the work and changed hardware. Follow-up checks distinguish recurrence, inconclusive evidence and a symptom that could not be reproduced. A signed closure retains the reasoning and a later recurrence reopens the same history.
+
+## Match inspections
+
+Robot competition milestones offer **Match turnaround** in the milestone detail.
+Start a match from a short list of robot-specific checks or reuse the selected
+match’s check names. Every new match requires fresh signatures. A failed check
+names a repair owner and records an observation. The owner signs the completed
+repair, then another crew member verifies it or returns it for further work.
+
+Open defects remain visible across matches for the whole event. The crew can
+hand repairs to another active member, inspect the signature history and see
+how many checks have passed for the selected match. Recording an inspection
+requires a signed-in crew member linked to the season roster.
+
+## Event spare reservations
+
+In a saved material’s editor, open Event spare reservations to see which events hold stock, when each hold expires and who requested it. Leads, mentors and administrators can reserve, record use or release part of a reservation. Unused holds expire after the inclusive UTC date. If a shelf count falls below the reserved quantity, the sheet shows the shortage and affected events. The material build planner uses the current unreserved balance and includes event holds on its downloadable pick list.
+
+## Battery fleet
+
+Robot view opens the team's shared physical battery fleet from the robot toolbar. Signed-in season crew members register pack labels, record charge state, check packs out to a named robot and return them. A hold includes the crew member’s observation and remains visible after charging until a roster-linked mentor or administrator records clearance. Optional voltage observations and every rotation retain their signer and timestamp in pack history.
+
+## Machine and mentor appointments
+
+Under a saved in-house task’s Machine operator pairing, open Machine and mentor appointments. A current pairing with an independently qualified roster mentor enables booking. Times appear in the browser’s local time zone. Booked slots show the machine, operator, mentor and originating task, including other tasks using the same people or machine. A participant or mentor may withdraw an active slot with a reason. The original appointment remains in its task history.
+
+## Match scouting
+
+Competition milestone details open Match scouting. Signed-in scouts download a small self-contained worksheet prepared for the event and their roster identity. The worksheet works offline, stores saved rows in the browser and exports selected rows to a portable JSON file. A scout can correct or omit an entry before export. A signed-in event crew member may import the file on another device. Received observations retain the original scout and uploader and differentiate an observed zero from missed observation or a no-show.
+
+## Scout coverage and breaks
+
+The Match scouting dialog shows six driver stations by qualification match. Leads set a range for one scout, assign relief or release the remaining matches. Received station reports retain the original observer. A downloaded scouting worksheet suggests the station assigned when it was prepared and lets the scout correct a station after an offline handoff.
+
+## Reviewing scouting observations
+
+In Match scouting, the review queue highlights conflicting statuses or measured counts. Leads assign a question, the assigned scout records a timestamped video finding, and a lead accepts it with rationale or requests another review. Received observations retain the originals and display the accepted decision for strategy students. Later observations flag the earlier decision for review.
+
+In competition-event scouting, Pit interviews records assigned visits, team-reported answers and unavailable contacts. A strategy lead can compare an answer against a specific match observation, assign a follow-up and close the visit with a signed outcome.
+
+## External drawing releases
+
+On a saved outsourced Manufacturing task, open External drawing releases to issue a drawing packet to a named supplier. Review the part, revision and quantity, record file checksums, then download the packet for the supplier. A team member records the supplier’s acknowledgement and the inspection of returned pieces. When issuing a new revision, explicitly retain any pieces the supplier should finish under the preceding revision. Downloading a superseded packet includes the replacement release ID and current outstanding balance.
+
+## Part revision dispositions
+
+Edit a saved Parts definition and open Revision change dispositions to review affected jobs and physical parts after changing its catalog revision. Each item retains the location, earlier evidence and decisions for that change. Leads can accept by exception, assign rework or replacement, or change an outstanding assignment. The assigned member signs completion. A different lead or mentor verifies the work or sends it back. Prior inspection evidence keeps its original revision.

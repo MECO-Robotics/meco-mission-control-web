@@ -1,28 +1,18 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
-import type { BootstrapPayload } from "@/types/bootstrap";
-import type { TaskPayload } from "@/types/payloads/task";
+import { formatTaskDetailStatus } from "@/features/workspace/shared/model/workspaceOptions";
+import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
+import type { ReactNode } from "react";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "../../shared/table/workspaceTableChrome";
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";
-import { formatTaskStatusLabel } from "../../shared/model/workspaceOptions";
-import { getTaskOpenBlockersForTask } from "../../shared/task/taskTargeting";
-import type { TaskDetailsEditableField } from "./taskModalTypes";
-import { getTimelineTaskStatusSignal } from "../../views/timeline/timelineGridBodyUtils";
-import { TimelineTaskStatusLogo } from "../../views/timeline/TimelineTaskStatusLogo";
+import type { TaskDetailsSectionProps } from "./taskModalTypes";
+import { getTaskStatusSignal, type TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
+import { TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
 import { IconTasks } from "@/components/shared/Icons";
 
-interface TaskDetailsHeaderSectionProps {
-  activeTask: TaskRecord;
-  bootstrap: BootstrapPayload;
+interface TaskDetailsHeaderSectionProps extends TaskDetailsSectionProps {
   closeTaskDetailsModal: () => void;
-  editingField: TaskDetailsEditableField | null;
   eyebrowLabel?: string;
   headerTitle?: ReactNode;
-  openTaskEditModal: () => void;
-  setEditingField: Dispatch<SetStateAction<TaskDetailsEditableField | null>>;
-  setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
-  taskDraft?: TaskPayload;
-  canInlineEdit: boolean;
 }
 
 function getTaskDetailDatePresentation(dateValue: string) {
@@ -50,7 +40,7 @@ function TaskDetailsStatusIcon({
   status,
 }: {
   label: string;
-  signal: ReturnType<typeof getTimelineTaskStatusSignal>;
+  signal: TaskStatusSignal;
   status: TaskRecord["status"];
 }) {
   return (
@@ -60,7 +50,7 @@ function TaskDetailsStatusIcon({
       title={label}
     >
       <span className="task-detail-header-status-icon">
-        <TimelineTaskStatusLogo signal={signal} status={status} />
+        <TaskStatusLogo signal={signal} status={status} />
       </span>
       <span className="task-detail-header-status-caption">{label}</span>
     </span>
@@ -81,14 +71,11 @@ export function TaskDetailsHeaderSection({
   canInlineEdit,
 }: TaskDetailsHeaderSectionProps) {
   const editableTask = taskDraft ?? activeTask;
-  const targetMilestoneRef = editableTask.scheduleRefs.find((ref) => ref.kind === "milestone");
-  const linkedMilestone = bootstrap.milestones.find(({ id }) => id === targetMilestoneRef?.id);
-  const openBlockers = getTaskOpenBlockersForTask(activeTask.id, bootstrap);
-  const isBlockedByDependency = openBlockers.length > 0;
-  const statusText = taskDraft?.status ?? activeTask.status;
+  const milestoneIds = editableTask.scheduleRefs.filter(ref => ref.kind === "milestone").map(ref => ref.id);
+  const statusText = editableTask.status;
   const statusPreviewTask = taskDraft ? { ...activeTask, status: statusText } : activeTask;
-  const detailStatusSignal = getTimelineTaskStatusSignal(statusPreviewTask, bootstrap);
-  const detailStatusLabel = isBlockedByDependency ? "Blocked" : formatTaskStatusLabel(statusText);
+  const detailStatusSignal = getTaskStatusSignal(statusPreviewTask, bootstrap);
+  const detailStatusLabel = formatTaskDetailStatus(detailStatusSignal);
   const estimatedHours = Number(activeTask.estimatedHours);
   const actualHours = Number(activeTask.actualHours);
   const dueDate = editableTask.dueDate ? getTaskDetailDatePresentation(editableTask.dueDate) : { text: "Due date unknown", isOverdue: false, isToday: false };
@@ -112,11 +99,13 @@ export function TaskDetailsHeaderSection({
             ? "pill task-detail-hours-pill task-detail-hours-pill-warning"
             : "pill task-detail-hours-pill task-detail-hours-pill-danger"
       : "pill task-detail-hours-pill task-detail-hours-pill-neutral";
-  const targetMilestoneText = linkedMilestone ? linkedMilestone.title : "No target milestone";
-  const targetMilestoneOptions = bootstrap.milestones.map((milestone) => ({
-    id: milestone.id,
-    name: milestone.title,
-  }));
+  const unavailable = (id: string) => `Unavailable milestone · ${id}`;
+  const targetMilestoneOptions = includeSelectedOptions(
+    bootstrap.milestones.map(({ id, title }) => ({ id, name: title })), milestoneIds, unavailable,
+  );
+  const targetMilestoneText = milestoneIds.map(id =>
+    targetMilestoneOptions.find(option => option.id === id)?.name,
+  ).join(", ") || "No target milestone";
   const taskTitleText = (taskDraft?.title ?? activeTask.title).trim();
   const taskTitleDisplay = taskTitleText || "Add task title";
   const taskTitleClassName = taskTitleText ? undefined : "task-detail-title-empty";
@@ -205,23 +194,21 @@ export function TaskDetailsHeaderSection({
                 editingField === "targetMilestone" ? (
                   <FilterDropdown
                     allLabel="No target milestone"
-                    ariaLabel="Set target milestone"
+                    ariaLabel="Set target milestones"
                     buttonInlineEditField="targetMilestone"
                     className="task-queue-filter-menu-submenu"
                     icon={<IconTasks />}
-                    singleSelect
                     onChange={(selection) => {
-                      setTaskDraft?.((current) => ({
+                      setTaskDraft?.(current => ({
                         ...current,
                         scheduleRefs: [
-                          ...current.scheduleRefs.filter((ref) => ref.kind !== "milestone"),
-                          ...(selection[0] ? [{ kind: "milestone" as const, id: selection[0] }] : []),
+                          ...current.scheduleRefs.filter(ref => ref.kind !== "milestone" || selection.includes(ref.id)),
+                          ...selection.filter(id => !milestoneIds.includes(id)).map(id => ({ kind: "milestone" as const, id })),
                         ],
                       }));
-                      setEditingField(null);
                     }}
                     options={targetMilestoneOptions}
-                    value={targetMilestoneRef ? [targetMilestoneRef.id] : []}
+                    value={milestoneIds}
                   />
                 ) : (
                   <span className="task-detail-inline-edit-shell task-detail-inline-edit-shell-inline">

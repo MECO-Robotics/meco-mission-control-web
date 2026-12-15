@@ -1,44 +1,34 @@
+import { dependencyRequirement } from "@/lib/appUtils/taskTargets/dependencies";
+import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
+import type { DropdownOption } from "../../shared/model/workspaceTypes";
 import type { Dispatch, SetStateAction } from "react";
 import type { TaskDependencyKind, TaskDependencyType } from "@/types/common";
-import type { PartInstanceDependencyCondition } from "@/types/common";
-import type { TaskPayload } from "@/types/payloads/task";
+import type { TaskDependencyDraft } from "@/types/payloads/task";
 import { IconTasks, IconTrash } from "@/components/shared/Icons";
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";
 import {
   TASK_DEPENDENCY_KIND_LABELS,
   TASK_DEPENDENCY_KIND_OPTIONS,
   TASK_DEPENDENCY_TYPE_LABELS,
-  type getTaskDependencyTargetOptions,
 } from "../../shared/task/taskTargeting";
 import { TaskDetailReveal } from "./details/TaskDetailReveal";
 import { TaskDetailsDependencyEditActions } from "./TaskDetailsDependencyEditActions";
 
-type TaskDependencyDraft = NonNullable<TaskPayload["taskDependencies"]>[number];
-type DependencyTargetOptions = ReturnType<typeof getTaskDependencyTargetOptions>;
-
-interface TaskDetailsDependencyRow {
-  dependencyType?: TaskDependencyType | null;
+interface TaskDetailsDependencyRow extends TaskDependencyDraft {
   key: string;
-  kind: TaskDependencyKind;
   name: string;
-  refId: string;
-  requiredState?: string | null;
-  requiredCondition?: PartInstanceDependencyCondition;
 }
 
 interface TaskDetailsDependencyRowListProps {
   canInlineEdit: boolean;
   dependencyRows: readonly TaskDetailsDependencyRow[];
   editingDependencyKey: string | null;
-  getDependencyDefaultState: (kind: TaskDependencyKind) => string;
-  getDependencyTargetOptions: (kind: TaskDependencyKind) => DependencyTargetOptions;
+  getDependencyTargetOptions: (kind: TaskDependencyKind) => DropdownOption[];
   removeDependencyDraft: (dependencyKey: string) => void;
   setEditingDependencyKey: Dispatch<SetStateAction<string | null>>;
-  setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
   updateDependencyDraft: (dependencyKey: string, updates: Partial<TaskDependencyDraft>) => void;
 }
 
-const dependencyKindOptions = TASK_DEPENDENCY_KIND_OPTIONS;
 const dependencyTypeOptions = Object.entries(TASK_DEPENDENCY_TYPE_LABELS).map(([type, label]) => ({
   id: type,
   name: label,
@@ -49,40 +39,37 @@ export function TaskDetailsDependencyRowList({
   canInlineEdit,
   dependencyRows,
   editingDependencyKey,
-  getDependencyDefaultState,
   getDependencyTargetOptions,
   removeDependencyDraft,
   setEditingDependencyKey,
-  setTaskDraft,
   updateDependencyDraft,
 }: TaskDetailsDependencyRowListProps) {
   return (
     <div className="task-details-dependency-editor">
       {dependencyRows.map((dependency, index) => {
         const isEditing = canInlineEdit && editingDependencyKey === dependency.key;
-        const targetOptions = getDependencyTargetOptions(dependency.kind);
 
-        if (isEditing && setTaskDraft) {
+        if (isEditing) {
           return (
             <div className="task-details-dependency-row task-details-dependency-row-edit" key={dependency.key}>
               <label className="field task-details-dependency-editor-field">
                 <span style={{ color: "var(--text-title)" }}>Type</span>
                 <FilterDropdown
-                  allLabel="Select dependency type"
-                  ariaLabel="Set dependency type"
+                  allLabel="Select dependency kind"
+                  ariaLabel="Set dependency kind"
                   buttonInlineEditField={`dependency-kind-${index}`}
                   className="task-queue-filter-menu-submenu task-details-dependency-kind-menu"
                   icon={<IconTasks />}
                   menuClassName="task-details-dependency-menu-popup"
-                  onChange={(selection) =>
-                    updateDependencyDraft(dependency.key, {
-                      kind: selection[0] as TaskDependencyKind,
-                      refId: "",
-                    })
-                  }
-                  options={dependencyKindOptions}
+                  onChange={([kind]) => {
+                    if (kind && kind !== dependency.kind) {
+                      updateDependencyDraft(dependency.key, { kind: kind as TaskDependencyKind, refId: "" });
+                    }
+                  }}
+                  options={TASK_DEPENDENCY_KIND_OPTIONS}
                   portalMenu
                   portalMenuPlacement="below"
+                  showAllOption={false}
                   singleSelect
                   value={[dependency.kind]}
                 />
@@ -101,9 +88,14 @@ export function TaskDetailsDependencyRowList({
                       refId: selection[0] ?? "",
                     })
                   }
-                  options={targetOptions}
+                  options={includeSelectedOptions(
+                    getDependencyTargetOptions(dependency.kind),
+                    [dependency.refId],
+                    id => `${dependency.name} · ${id}`,
+                  )}
                   portalMenu
                   portalMenuPlacement="below"
+                  showAllOption={false}
                   singleSelect
                   value={dependency.refId ? [dependency.refId] : []}
                 />
@@ -153,7 +145,7 @@ export function TaskDetailsDependencyRowList({
                   <span style={{ color: "var(--text-title)" }}>Required state</span>
                   <input
                     onChange={(event) => updateDependencyDraft(dependency.key, { requiredState: event.target.value })}
-                    placeholder={getDependencyDefaultState(dependency.kind)}
+                    placeholder={dependencyRequirement(dependency.kind).requiredState}
                     style={{ background: "var(--bg-panel)", border: "1px solid var(--border-base)", color: "var(--text-title)" }}
                     value={dependency.requiredState ?? ""}
                   />
@@ -176,12 +168,14 @@ export function TaskDetailsDependencyRowList({
                   options={dependencyTypeOptions}
                   portalMenu
                   portalMenuPlacement="below"
+                  showAllOption={false}
                   singleSelect
                   value={[dependency.dependencyType ?? "hard"]}
                 />
               </label>
               <TaskDetailsDependencyEditActions
                 index={index}
+                complete={Boolean(dependency.refId.trim())}
                 onDone={() => setEditingDependencyKey(null)}
                 onRemove={() => removeDependencyDraft(dependency.key)}
               />

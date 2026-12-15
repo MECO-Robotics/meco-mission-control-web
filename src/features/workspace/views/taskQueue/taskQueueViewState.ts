@@ -1,13 +1,10 @@
+import { usePrunedFilterSelection } from "@/features/workspace/shared/filters/workspaceFilterDropdownHooks";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-import {
-  getWorkspaceFilterToneClassName,
-  getWorkspaceStatusToneClassName,
-} from "@/features/workspace/shared/filters/workspaceFilterTone";
 
 import {
   useTaskQueueViewStateLogic,
@@ -15,7 +12,7 @@ import {
 } from "./state/taskQueueViewStateLogic";
 import type { TaskQueueBoardState } from "./taskQueueKanbanBoardState";
 
-import { DEFAULT_TASK_QUEUE_GROUP_BY, type TaskQueueGroupBy } from "./taskQueueSwimlanes";
+import { DEFAULT_TASK_GROUP_BY, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 export type TaskSortField =
   | "disciplineId"
@@ -31,7 +28,7 @@ export const TASK_SORT_OPTIONS: DropdownOption[] = [
   { id: "projectId", name: "Project" },
   { id: "title", name: "Task" },
   { id: "disciplineId", name: "Discipline" },
-  { id: "subsystemId", name: "Subsystem" },
+  { id: "subsystemId", name: "Subsystem or workstream" },
   { id: "ownerId", name: "Assigned" },
   { id: "status", name: "Status" },
   { id: "dueDate", name: "Due" },
@@ -51,9 +48,6 @@ export function formatTaskQueueZoomLabel(zoom: number) {
   return `${Math.round(zoom * 100)}%`;
 }
 
-export const getTaskQueueStatusToneClassName = getWorkspaceStatusToneClassName;
-export const getTaskQueueFilterToneClassName = getWorkspaceFilterToneClassName;
-
 export interface TaskQueueViewStateArgs {
   activePersonFilter: FilterSelection;
   bootstrap: BootstrapPayload;
@@ -64,8 +58,8 @@ export interface TaskQueueViewStateArgs {
 }
 
 export interface TaskQueueViewState {
-  groupBy: TaskQueueGroupBy;
-  setGroupBy: Dispatch<SetStateAction<TaskQueueGroupBy>>;
+  groupBy: TaskGroupBy;
+  setGroupBy: Dispatch<SetStateAction<TaskGroupBy>>;
   activeFilterCount: number;
   disciplineFilter: FilterSelection;
   disciplineOptions: DropdownOption[];
@@ -86,20 +80,16 @@ export interface TaskQueueViewState {
   setSortOrder: Dispatch<SetStateAction<"asc" | "desc">>;
   setStatusFilter: Dispatch<SetStateAction<FilterSelection>>;
   setSubsystemFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setSubsystemIterationFilter: Dispatch<SetStateAction<FilterSelection>>;
   setTaskQueueZoom: Dispatch<SetStateAction<number>>;
   sortField: TaskSortField;
   sortOrder: "asc" | "desc";
   statusFilter: FilterSelection;
   subsystemFilter: FilterSelection;
   subsystemFilterOptions: DropdownOption[];
-  subsystemIterationFilter: FilterSelection;
-  subsystemIterationOptions: DropdownOption[];
   taskFilterMotionClass: string;
   taskSortIsDefault: boolean;
   taskQueueZoom: number;
   workstreamsById: Record<string, BootstrapPayload["workstreams"][number]>;
-  showSubsystemIterationFilter: boolean;
 }
 
 export function useTaskQueueViewState({
@@ -110,14 +100,13 @@ export function useTaskQueueViewState({
   membersById,
   subsystemsById,
 }: TaskQueueViewStateArgs): TaskQueueViewState {
-  const [groupBy, setGroupBy] = useRememberedViewState<TaskQueueGroupBy>("tasks.groupBy", DEFAULT_TASK_QUEUE_GROUP_BY);
+  const [groupBy, setGroupBy] = useRememberedViewState<TaskGroupBy>("tasks.groupBy", DEFAULT_TASK_GROUP_BY);
   const [sortField, setSortField] = useRememberedViewState<TaskSortField>("tasks.sortField", "dueDate");
   const [sortOrder, setSortOrder] = useRememberedViewState<"asc" | "desc">("tasks.sortOrder", "asc");
   const [projectFilter, setProjectFilter] = useRememberedViewState<FilterSelection>("tasks.projectFilter", []);
   const [statusFilter, setStatusFilter] = useRememberedViewState<FilterSelection>("tasks.statusFilter", []);
   const [disciplineFilter, setDisciplineFilter] = useRememberedViewState<FilterSelection>("tasks.disciplineFilter", []);
-  const [subsystemFilter, setSubsystemFilter] = useRememberedViewState<FilterSelection>("tasks.subsystemFilter", []);
-  const [subsystemIterationFilter, setSubsystemIterationFilter] = useRememberedViewState<FilterSelection>("tasks.subsystemIterationFilter", []);
+  const [subsystemFilter, setSubsystemFilter] = useRememberedViewState<FilterSelection>("tasks.targetFilter", []);
   const [ownerFilter, setOwnerFilter] = useRememberedViewState<FilterSelection>("tasks.ownerFilter", []);
   const [priorityFilter, setPriorityFilter] = useRememberedViewState<FilterSelection>("tasks.priorityFilter", []);
   const [searchFilter, setSearchFilter] = useRememberedViewState("tasks.searchFilter", "");
@@ -137,15 +126,17 @@ export function useTaskQueueViewState({
     projectFilter,
     searchFilter,
     setFocusedBoardState,
-    setProjectFilter,
-    setSubsystemIterationFilter,
     sortField,
     sortOrder,
     statusFilter,
     subsystemFilter,
-    subsystemIterationFilter,
     subsystemsById,
   } satisfies TaskQueueViewStateLogicArgs);
+
+  usePrunedFilterSelection(projectFilter, isAllProjectsView ? bootstrap.projects : [], setProjectFilter);
+  usePrunedFilterSelection(disciplineFilter, derived.disciplineOptions, setDisciplineFilter);
+  usePrunedFilterSelection(subsystemFilter, derived.subsystemFilterOptions, setSubsystemFilter);
+  usePrunedFilterSelection(ownerFilter, bootstrap.members, setOwnerFilter);
 
   return {
     ...derived,
@@ -167,13 +158,11 @@ export function useTaskQueueViewState({
     setSortOrder,
     setStatusFilter,
     setSubsystemFilter,
-    setSubsystemIterationFilter,
     setTaskQueueZoom,
     sortField,
     sortOrder,
     statusFilter,
     subsystemFilter,
-    subsystemIterationFilter,
     taskQueueZoom,
   };
 }

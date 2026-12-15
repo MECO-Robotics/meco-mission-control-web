@@ -1,3 +1,4 @@
+import { indexRecordsById } from "@/lib/recordIds";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -9,7 +10,6 @@ import type { FilterSelection } from "@/features/workspace/shared/filters/worksp
 import { filterSelectionIncludes, useFilterChangeMotionClass } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { useWorkspacePagination } from "@/features/workspace/shared/table/workspaceTableChrome";
 import {
-  buildTaskById,
   buildWorkLogsSummaryState,
   filterAndSortWorkLogs,
   filterSummaryWorkLogs,
@@ -138,7 +138,7 @@ export function useWorkLogsViewState({
   const [subsystemFilter, setSubsystemFilter] = useRememberedViewState<FilterSelection>("activity.subsystemFilter", []);
   const [sortMode, setSortMode] = useRememberedViewState<WorkLogSortMode>("activity.sortMode", "recent");
 
-  const taskById = useMemo(() => buildTaskById(bootstrap.tasks), [bootstrap.tasks]);
+  const taskById = useMemo(() => indexRecordsById(bootstrap.tasks), [bootstrap.tasks]);
   const summaryWorkLogs = useMemo(
     () =>
       filterSummaryWorkLogs(

@@ -2,14 +2,10 @@ import type { TaskEditCommand, TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { requestItem } from "./common";
 
-function taskCommand<T extends { taskDependencies?: TaskPayload["taskDependencies"] }>(payload: T): Omit<T, "taskDependencies"> {
-  const command = { ...payload };
+export function createTask(payload: TaskPayload, operationId: string, onUnauthorized?: () => void) {
+  const command = { ...payload, operationId };
   delete command.taskDependencies;
-  return command;
-}
-
-export function createTask(payload: TaskPayload, onUnauthorized?: () => void) {
-  return requestItem<TaskRecord, Partial<TaskPayload>>("/tasks", "POST", taskCommand(payload), onUnauthorized);
+  return requestItem<TaskRecord, typeof command>("/tasks", "POST", command, onUnauthorized);
 }
 
 export function updateTaskRecord(
@@ -20,7 +16,7 @@ export function updateTaskRecord(
   return requestItem<TaskRecord, TaskEditCommand>(
     `/tasks/${taskId}`,
     "PATCH",
-    taskCommand(payload),
+    payload,
     onUnauthorized,
   );
 }

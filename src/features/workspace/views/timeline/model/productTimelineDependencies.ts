@@ -1,5 +1,5 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
-import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
+import { isTaskDependencySatisfied } from "@/lib/taskDependencies";
 
 export interface ProductTimelineTaskLink {
   id: string;

@@ -1,6 +1,10 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MemberRecord } from "@/types/recordsOrganization";
-import { normalizeEmail, uniqueIds } from "./internal";
+import { uniqueIds } from "@/lib/recordIds";
+
+function normalizeEmail(value: string | null | undefined) {
+  return value?.trim().toLowerCase() ?? "";
+}
 
 const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
   month: "short",
@@ -18,12 +22,12 @@ export function toErrorMessage(error: unknown) {
   return "Something went wrong while checking your session.";
 }
 
-export function getDefaultSubsystemId(bootstrap: BootstrapPayload) {
+export function getDefaultSubsystemId({ subsystems }: Pick<BootstrapPayload, "subsystems">) {
   return (
-    bootstrap.subsystems.find((subsystem) => subsystem.isCore && !subsystem.isArchived)?.id ??
-    bootstrap.subsystems.find((subsystem) => !subsystem.isArchived)?.id ??
-    bootstrap.subsystems.find((subsystem) => subsystem.isCore)?.id ??
-    bootstrap.subsystems[0]?.id ??
+    subsystems.find((subsystem) => subsystem.isCore && !subsystem.isArchived)?.id ??
+    subsystems.find((subsystem) => !subsystem.isArchived)?.id ??
+    subsystems.find((subsystem) => subsystem.isCore)?.id ??
+    subsystems[0]?.id ??
     ""
   );
 }
@@ -124,6 +128,10 @@ export function getMemberActiveSeasonIds(
 ) {
   const seasonIds = uniqueIds([...(member.activeSeasonIds ?? []), member.seasonId]);
   return seasonIds.length > 0 ? seasonIds : [member.seasonId];
+}
+
+export function isStudentRole(role: unknown): role is "student" | "lead" {
+  return role === "student" || role === "lead";
 }
 
 export function isMemberActiveInSeason(

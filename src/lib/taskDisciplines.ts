@@ -6,10 +6,13 @@ export function getWorkTypesForProject(bootstrap: BootstrapPayload, project: Pic
   return bootstrap.workTypes.filter((workType) => workType.projectType === project.projectType && workType.isActive);
 }
 
-export function isWorkTypeAllowedForProject(bootstrap: BootstrapPayload, project: Pick<ProjectRecord, "id" | "projectType"> | null | undefined, workTypeId: string) {
-  return getWorkTypesForProject(bootstrap, project).some((workType) => workType.id === workTypeId);
-}
-
-export function getDefaultWorkTypeIdForProject(bootstrap: BootstrapPayload, project: Pick<ProjectRecord, "id" | "projectType"> | null | undefined) {
-  return getWorkTypesForProject(bootstrap, project)[0]?.id ?? "";
+export function robotManufacturingProject(
+  bootstrap: BootstrapPayload,
+  task: { projectId: string; workTypeId: string },
+) {
+  const project = bootstrap.projects.find(item => item.id === task.projectId);
+  if (project?.projectType !== "robot") return undefined;
+  return bootstrap.workTypes.some(item =>
+    item.id === task.workTypeId && item.projectType === "robot" && item.code === "manufacturing",
+  ) ? project : undefined;
 }

@@ -1,35 +1,19 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { dependencyRequirement, getTaskDependencyDrafts, newTaskDependency } from "@/lib/appUtils/taskTargets/dependencies";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
-import type { TaskDependencyKind, TaskDependencyType } from "@/types/common";
-import type { TaskPayload } from "@/types/payloads/task";
+import type { TaskDependencyKind } from "@/types/common";
+import type { TaskDependencyDraft, TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { formatIterationVersion } from "@/lib/appUtils/common";
-import {
-  getTaskDependencyRecordsForTask,
-  getTaskDependencyTargetName,
-  getTaskDependencyTargetOptions,
-} from "../../shared/task/taskTargeting";
+import { taskDependencyTargets } from "../../shared/task/taskTargeting";
 import { TaskDetailsDependencyAddMenu } from "./details/sections/TaskDetailsDependencyAddMenu";
 import { TaskDetailsDependencyRowList } from "./TaskDetailsDependencyRowList";
-import { getScopedTaskDependencyTargets } from "./taskDependencyTargetScope";
 
 interface TaskDetailsDependenciesSectionProps {
   activeTask: TaskRecord;
   bootstrap: BootstrapPayload;
   canInlineEdit: boolean;
-  collapsibleOpen: boolean;
-  onCollapsibleToggle: (open: boolean) => void;
   setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
-  targetProjectId?: string | null;
   taskDraft?: TaskPayload;
-}
-
-function getDependencyDefaultState(kind: TaskDependencyKind) {
-  return kind === "milestone" ? "ready" : "complete";
-}
-
-function getDefaultPartInstanceCondition(): NonNullable<TaskPayload["taskDependencies"]>[number]["requiredCondition"] {
-  return { kind: "physical-location", value: "stock" };
 }
 
 function getDependencyKey(dependency: { id?: string } | undefined, index: number) {
@@ -40,81 +24,24 @@ export function TaskDetailsDependenciesSection({
   activeTask,
   bootstrap,
   canInlineEdit,
-  collapsibleOpen,
-  onCollapsibleToggle,
   setTaskDraft,
-  targetProjectId,
   taskDraft,
 }: TaskDetailsDependenciesSectionProps) {
-  const [editingDependencyKey, setEditingDependencyKey] = useState<string | null>(null);
-  const placeholderDependencyKey = useMemo(() => {
-    if (!canInlineEdit) {
-      return null;
-    }
-
-    const dependencyDrafts = taskDraft?.taskDependencies ?? [];
-    const placeholderIndex = dependencyDrafts.findIndex((dependency) => !dependency.refId.trim());
-    return placeholderIndex >= 0
-      ? getDependencyKey(dependencyDrafts[placeholderIndex], placeholderIndex)
-      : null;
-  }, [canInlineEdit, taskDraft?.taskDependencies]);
-
-  useEffect(() => {
-    if (placeholderDependencyKey !== null) {
-      setEditingDependencyKey(placeholderDependencyKey);
-    }
-  }, [activeTask.id, placeholderDependencyKey]);
-
-  const tasksById = Object.fromEntries(bootstrap.tasks.map((task) => [task.id, task] as const));
-  const milestonesById = Object.fromEntries(
-    bootstrap.milestones.map((milestone) => [milestone.id, milestone] as const),
-  );
-  const partInstancesById = Object.fromEntries(
-    bootstrap.partInstances.map((partInstance) => [partInstance.id, partInstance] as const),
-  );
-  const partDefinitionsById = Object.fromEntries(
-    bootstrap.partDefinitions.map((partDefinition) => [partDefinition.id, partDefinition] as const),
-  );
-  const {
-    targetMilestonesById,
-    targetPartInstancesById,
-    targetTasksById,
-  } = getScopedTaskDependencyTargets({
-    bootstrap,
-    milestonesById,
-    partInstancesById,
-    targetProjectId,
-    tasksById,
-  });
+  const [selectedKey, setEditingDependencyKey] = useState<string | null>(null);
+  const targets = useMemo(() => taskDependencyTargets(bootstrap, activeTask.id), [activeTask.id, bootstrap]);
   const dependencyRows = (
     taskDraft?.taskDependencies ??
-    getTaskDependencyRecordsForTask(activeTask.id, bootstrap).filter((dependency) => dependency.taskId === activeTask.id)
-  ).map((dependency, index) => {
-    const key = getDependencyKey(dependency, index);
-
-    return {
-        ...dependency,
-        key,
-        name: getTaskDependencyTargetName(dependency.kind, dependency.refId, {
-          tasksById,
-          milestonesById,
-          partInstancesById,
-          partDefinitionsById,
-          formatIterationVersion,
-        }),
-      };
-    });
-  const getDependencyTargetOptions = (kind: TaskDependencyKind) =>
-    getTaskDependencyTargetOptions(kind, {
-      tasksById: targetTasksById,
-      milestonesById: targetMilestonesById,
-      partInstancesById: targetPartInstancesById,
-      partDefinitionsById,
-      formatIterationVersion,
-    });
+    getTaskDependencyDrafts(activeTask, bootstrap)
+  ).map((dependency, index) => ({
+    ...dependency,
+    key: getDependencyKey(dependency, index),
+    name: targets.name(dependency.kind, dependency.refId),
+  }));
+  const incomplete = dependencyRows.find(row => !row.refId.trim());
+  const editingDependencyKey = canInlineEdit ? selectedKey ?? incomplete?.key ?? null : null;
   const updateDependencyDraft = (
     dependencyKey: string,
-    updates: Partial<NonNullable<TaskPayload["taskDependencies"]>[number]>,
+    updates: Partial<TaskDependencyDraft>,
   ) => {
     setTaskDraft?.((current) => {
       const nextDependencyDrafts = [...(current.taskDependencies ?? [])];
@@ -128,14 +55,7 @@ export function TaskDetailsDependenciesSection({
       const existingDraft = nextDependencyDrafts[index];
       nextDependencyDrafts[index] = {
         ...existingDraft,
-        requiredState:
-          updates.kind !== undefined && updates.kind !== existingDraft.kind
-            ? updates.kind === "part-instance" ? undefined : getDependencyDefaultState(updates.kind)
-            : updates.requiredState ?? existingDraft.requiredState,
-        requiredCondition:
-          updates.kind !== undefined && updates.kind !== existingDraft.kind
-            ? updates.kind === "part-instance" ? getDefaultPartInstanceCondition() : undefined
-            : updates.requiredCondition ?? existingDraft.requiredCondition,
+        ...(updates.kind && updates.kind !== existingDraft.kind ? dependencyRequirement(updates.kind) : {}),
         ...updates,
       };
 
@@ -147,27 +67,12 @@ export function TaskDetailsDependenciesSection({
   };
 
   const addDependencyDraft = (kind: TaskDependencyKind, refId = "") => {
-    const dependencyId =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `dependency-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-
-    setTaskDraft?.((current) => ({
+    const draft = newTaskDependency(kind, refId);
+    setTaskDraft?.(current => ({
       ...current,
-      taskDependencies: [
-        ...(current.taskDependencies ?? []),
-        {
-          id: dependencyId,
-          kind,
-          refId,
-          ...(kind === "part-instance"
-            ? { requiredCondition: getDefaultPartInstanceCondition() }
-            : { requiredState: getDependencyDefaultState(kind) }),
-          dependencyType: "hard" as TaskDependencyType,
-        },
-      ],
+      taskDependencies: [...(current.taskDependencies ?? []), draft],
     }));
-    setEditingDependencyKey(dependencyId);
+    setEditingDependencyKey(draft.id);
   };
 
   const removeDependencyDraft = (dependencyKey: string) => {
@@ -182,14 +87,7 @@ export function TaskDetailsDependenciesSection({
 
   return (
     <div className="task-detail-blocker-split-column task-detail-collapsible-field">
-      <details
-        className="task-detail-collapsible"
-        open={collapsibleOpen}
-        onToggle={(milestone) => {
-          const nextOpen = milestone.currentTarget.open;
-          onCollapsibleToggle(nextOpen);
-        }}
-      >
+      <details className="task-detail-collapsible" open>
         <summary className="task-detail-collapsible-summary task-detail-collapsible-summary-inline">
           <span className="task-detail-collapsible-summary-main">
             <span className="task-detail-collapsible-icon" aria-hidden="true"></span>
@@ -198,7 +96,7 @@ export function TaskDetailsDependenciesSection({
           {canInlineEdit ? (
             <TaskDetailsDependencyAddMenu
               className="task-details-section-add-menu task-details-dependency-kind-menu"
-              getTargetOptions={getDependencyTargetOptions}
+              getTargetOptions={targets.options}
               menuClassName="task-details-dependency-menu-popup"
               onAddDependency={addDependencyDraft}
             />
@@ -210,11 +108,9 @@ export function TaskDetailsDependenciesSection({
               canInlineEdit={canInlineEdit}
               dependencyRows={dependencyRows}
               editingDependencyKey={editingDependencyKey}
-              getDependencyDefaultState={getDependencyDefaultState}
-              getDependencyTargetOptions={getDependencyTargetOptions}
+              getDependencyTargetOptions={targets.options}
               removeDependencyDraft={removeDependencyDraft}
               setEditingDependencyKey={setEditingDependencyKey}
-              setTaskDraft={setTaskDraft}
               updateDependencyDraft={updateDependencyDraft}
             />
           ) : (

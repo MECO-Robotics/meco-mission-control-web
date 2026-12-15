@@ -8,7 +8,6 @@ import { useWorkspacePagination } from "@/features/workspace/shared/table/worksp
 import { filterPartDefinitions } from "./parts/partsViewData";
 import { PartsDefinitionSection } from "./parts/PartsDefinitionSection";
 import { PartsToolbar } from "./parts/PartsToolbar";
-import type { PartsViewProps } from "./parts/partsViewTypes";
 import { buildSingleAddMenuAction } from "@/features/workspace/shared/topbar";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 import { filterSelectionIncludes, type FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
@@ -16,8 +15,7 @@ import { ResourceSortMenu } from "@/features/workspace/shared/resourceList/Resou
 import { getResourceFilterOptions } from "@/features/workspace/shared/resourceList/resourceListModel";
 import type { ResourceSortDirection } from "@/features/workspace/shared/resourceList/ResourceColumnHeader";
 import { formatIterationVersion } from "@/lib/appUtils/common";
-import { PART_DEFINITION_COLUMNS, type PartDefinitionColumnFilters, type PartDefinitionSortField } from "./parts/partsViewTypes";
-export { filterPartDefinitions } from "./parts/partsViewData";
+import { PART_DEFINITION_COLUMNS, type PartsViewProps, type PartDefinitionColumnFilters, type PartDefinitionSortField } from "./parts/partsViewTypes";
 
 export function PartsView({ bootstrap, openCreatePartDefinitionModal, openEditPartDefinitionModal, openEditPartInstanceModal, openCreatePartInstanceModal, mechanismsById, subsystemsById }: PartsViewProps) {
   const [partSearch, setPartSearch] = useRememberedViewState("parts.partSearch", "");

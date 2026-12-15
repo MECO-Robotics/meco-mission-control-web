@@ -2,11 +2,9 @@ import { useCallback, useState, useRef } from "react";
 import { useTaskEditor } from "../useTaskEditor";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import { createTask, updateTaskRecord } from "@/lib/auth/records/task";
-import * as relations from "@/lib/auth/records/taskRelations";
 
 jest.mock("react", () => ({ ...jest.requireActual("react"), useState: jest.fn(), useRef: jest.fn(), useEffect: jest.fn(), useCallback: jest.fn() }));
 jest.mock("@/lib/auth/records/task");
-jest.mock("@/lib/auth/records/taskRelations");
 jest.mock("@/lib/auth/records/reporting");
 
 // Command tests retain state between calls; real React lifecycle behavior is
@@ -34,7 +32,6 @@ function setup(selectedProjectId: string | null = null) {
   const saved = { ...bootstrap.tasks[0], id: "new-task" };
   jest.mocked(createTask).mockResolvedValue(saved);
   jest.mocked(updateTaskRecord).mockResolvedValue(saved);
-  jest.mocked(relations.createTaskDependencyRecord).mockImplementation(async (payload) => ({ ...payload, id: "saved-edge", createdAt: "2026-09-08" }));
   Render().openCreateTaskModal();
   Render().setTaskDraft((draft) => ({
   ...draft, title: "Retry task", summary: "Retain writes", taskDependencies: [{ id: "draft-edge", kind: "task", refId: bootstrap.tasks[0].id, requiredState: "complete", dependencyType: "hard" }] }));
@@ -45,31 +42,55 @@ beforeEach(() => jest.resetAllMocks());
 
 it("retries dependency creation after the Task write has succeeded", async () => {
   const { render } = setup();
-  jest.mocked(relations.createTaskDependencyRecord).mockRejectedValueOnce(new Error("dependency unavailable"));
+  jest.mocked(createTask).mockRejectedValueOnce(new Error("Lost create response"));
+  await render().handleTaskSubmit(event);
+  expect(render().taskSaveError).toBe("Lost create response");
+  expect(render().taskModalMode).toBe("create");
+  jest.mocked(updateTaskRecord).mockRejectedValueOnce(new Error("dependency unavailable"));
   let finishCreate!: () => void;
   const saved = { ...createBootstrap().tasks[0], id: "new-task" };
   jest.mocked(createTask).mockImplementationOnce(() => new Promise((resolve) => { finishCreate = () => resolve(saved); }));
   const pending = render().handleTaskSubmit(event);
   await render().handleTaskSubmit(event);
-  expect(createTask).toHaveBeenCalledTimes(1);
+  expect(createTask).toHaveBeenCalledTimes(2);
   finishCreate();
   await pending;
   expect(render().activeTaskId).toBe("new-task");
   expect(render().taskModalMode).toBe("edit");
   expect(render().taskSaveError).toBe("dependency unavailable");
   expect(render().taskDraft.title).toBe("Retry task");
+  render().setTaskDraft(draft => ({ ...draft, taskDependencies: [] }));
   await render().handleTaskSubmit(event);
-  expect(createTask).toHaveBeenCalledTimes(1);
-  expect(updateTaskRecord).toHaveBeenCalledTimes(1);
-  expect(relations.createTaskDependencyRecord).toHaveBeenCalledTimes(2);
+  expect(createTask).toHaveBeenCalledTimes(2);
+  const [first, retry] = jest.mocked(createTask).mock.calls;
+  expect(first[1]).toEqual(expect.stringMatching(/^operation-/));
+  expect(retry.slice(0, 2)).toEqual(first.slice(0, 2));
+  const command = { expected: {}, dependencyEdit: {
+    before: [], after: [{ taskId: saved.id, refId: createBootstrap().tasks[0].id, kind: "task", requiredState: "complete", dependencyType: "hard" }],
+  } };
+  expect(jest.mocked(updateTaskRecord).mock.calls.map(call => call[1])).toEqual([
+    command, command, { expected: {}, dependencyEdit: { before: command.dependencyEdit.after, after: [] } },
+  ]);
   expect(render().taskModalMode).toBeNull();
 });
 
 it("keeps the opening values across workspace refresh, a lost reply and a conflicting retry", async () => {
   const { render, dependencies } = setup();
   const task = dependencies.bootstrap.tasks[0];
+  // The project view omits a completed prerequisite in another project.
+  const prerequisite = { ...task, id: "other", projectId: "other-project", status: "complete" as const };
+  dependencies.bootstrap = { ...dependencies.bootstrap, tasks: [task, prerequisite],
+    taskDependencies: [{ id: "hidden-edge", taskId: task.id, refId: prerequisite.id, kind: "task", dependencyType: "hard", requiredState: "complete", createdAt: "today" }] };
   render().openEditTaskModal(task);
-  render().setTaskDraft(current => ({ ...current, title: "Edited from web" }));
+  expect(render().taskDraft.taskDependencies).toMatchObject([{ id: "hidden-edge" }]);
+  const original = render().taskDraft;
+  render().setTaskDraft(current => ({ ...current, taskDependencies: current.taskDependencies?.map(edge => ({
+    ...edge, kind: "milestone", refId: "",
+  })) }));
+  await render().handleTaskSubmit(event);
+  expect(updateTaskRecord).not.toHaveBeenCalled();
+  expect(render().taskSaveError).toMatch(/Choose a target/);
+  render().setTaskDraft({ ...original, title: "Edited from web" });
   dependencies.bootstrap = { ...dependencies.bootstrap, tasks: [{ ...task, title: "Another editor's title" }],
     taskDependencies: [{ id: "new-edge", taskId: task.id, refId: "other", kind: "task", dependencyType: "soft", requiredState: "complete", createdAt: "today" }] };
   dependencies.scopedBootstrap = dependencies.bootstrap;
@@ -79,7 +100,6 @@ it("keeps the opening values across workspace refresh, a lost reply and a confli
   await render().handleTaskSubmit(event);
   const command = { title: "Edited from web", expected: { title: task.title } };
   expect(jest.mocked(updateTaskRecord).mock.calls.map(call => call[1])).toEqual([command, command]);
-  expect(relations.deleteTaskDependencyRecord).not.toHaveBeenCalled();
   expect(render().taskSaveError).toBe("Refresh and reopen");
   expect(render().taskDraft.title).toBe("Edited from web");
   expect(dependencies.loadWorkspace).toHaveBeenCalledTimes(1);

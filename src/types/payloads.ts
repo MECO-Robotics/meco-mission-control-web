@@ -62,6 +62,7 @@ export type QaReportPayload = ReportPayloadBase & {
 };
 
 export interface TestResultPayload extends ReportPayloadBase {
+  practiceComparison?: import("./recordsReporting").PracticeComparison;
   reportType: "practice" | "competition" | "review";
   result: string | null;
 }

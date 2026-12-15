@@ -31,6 +31,31 @@ contract.
 
 Tutorial chapters target actionable destinations and controls. Sidebar section headings are labels, not tutorial steps. Pending interaction checks retain the latest context and callbacks across ordinary rerenders; changing steps or closing the tutorial cancels them.
 
+Robot tasks use subsystem targets. For other project types the editor offers optional workstreams. Task creation and the browser workspace share title, summary and initial status checks in `taskTargets/commands.ts`.
+
+Changing away from Robot Manufacturing prompts before discarding draft manufacturing details. The editor and outsourced purchase checks use `robotManufacturingProject` in `src/lib/taskDisciplines.ts`.
+
+Task owners are students or leads active in the project season. Mentors can be assigned work and appear in the mentor picker. Assigning work from People chooses a project in the member's season when no project is selected. Changing projects retains eligible assignments.
+
+The People directory groups and sorts the scoped roster in
+`views/roster/rosterDirectoryViewModel.ts`. Availability uses team-wide records.
+A student or lead with positive attendance today is available only if they have
+no open assignment as owner or assignee and no work log today. The add and edit
+dialogs share `RosterPersonFields`. The add dialog owns reactivation and looks
+up inactive members in the full roster.
+
+Teams keeps filter and save state in `TeamsView`. The editor owns its season-scoped draft. Cards and sorting share the workload and capacity calculations in `views/teams/teamWorkload.ts`. Use `includeSelectedOptions` for saved references that a scoped dropdown would otherwise prune.
+
+Project scope, planning and local edits share dependency checks in `src/lib/taskDependencies.ts`. A missing hard prerequisite still blocks work. Editing starts with the full dependency list, including targets outside the current project.
+
+Task target selection and normalization share `taskPartPlacement` in `src/lib/appUtils/taskTargets`. Installed placement takes precedence over intended placement. Deselecting a mechanism in a task also deselects its linked parts so saving cannot silently restore the selection.
+
+Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.
+
+A task creation retry in the same editor reuses the original POST and operation ID. Once the server acknowledges creation, the editor sends changes and dependencies through the same conditional PATCH used for an existing task. The initial dependency list is empty. After a lost PATCH response, retry the submitted edit before applying further changes, including reverts. Every dependency needs a target until explicitly removed. Conflicting additions require a refresh and review.
+
+Milestone task matching evaluates requirement targets once and includes explicit schedule links. Custom requirements associate work without certifying readiness. Published task artifacts satisfy complete and QA-passed requirements. Part iterations come from the part definition.
+
 ## View And Tab Routing
 
 User-facing navigation is defined around workspace sections instead of raw data
@@ -110,7 +135,15 @@ intent without owning global overlay state. Existing flows use typed draft state
 selected IDs, and action callbacks passed down from app hooks into section and
 view components.
 
-Task-target selection and normalization live in `src/lib/appUtils/taskTargets/`. Editors and detail views call that owner directly; UI option and chip rendering stays in `src/features/workspace/shared/task/taskTargeting.ts`. Keep implied parent selection, child deselection and single/plural target fields consistent there.
+Task-target selection and normalization live in `src/lib/appUtils/taskTargets/`.
+New drafts and project changes share project defaults in `payloadDefaults.ts`.
+Reselecting the current project keeps its targets. Switching projects clears
+workstreams, mechanisms and parts, chooses the project's default subsystem for
+robots, and retains only eligible work types and active responsible groups.
+The task editor, schedule and home view resolve dependency labels through
+`shared/task/taskTargeting.ts`. The dependency picker uses the
+workspace snapshot when editing an existing task. New task drafts do not show
+the picker.
 
 For new edit flows:
 
@@ -177,7 +210,7 @@ Favor minimal UI: reuse existing elements and layouts, and minimize added surfac
 
 Before implementing an additional feature, inspect and reuse the existing modules, components, and layouts that already own the relevant behavior. Extend a shared owner when the behavior is genuinely shared; keep domain-specific data and presentation at the view boundary. Do not rebuild an existing layout or interaction in parallel. For Kanban views, reuse `KanbanColumns`, `KanbanScrollFrame`, and their drag behavior, supplying view-specific columns and cards.
 
-KanbanScrollFrame owns board overflow observation and scroll hints. Task-specific zoom and focus selection stay in TaskQueueBoardSection; its shell ref connects those behaviors to the same scrolling element. Kanban groups the complete filtered task set by project, then the selected Team (default) or Subsystem mode. Group by lives in the shared sort menu and is remembered during navigation. Subsystem mode uses workstreams for non-robot projects, shows multi-target tasks in each linked lane, and preserves unique status-column totals. Missing targets stay visible in unassigned/unavailable lanes. The grouping model owns lane membership, order, labels and accents; the board only renders those results. Every project and status count remains visible; do not truncate tasks before grouping. Card context uses each task’s project type, showing robot subsystems or non-robot workstreams on mixed boards. Cards show a full-width title, optional neutral context, structured blocker/help exceptions and a priority/date/assignee footer. Keep descriptions, logged hours and repeated project/discipline labels in task details or board grouping. Help indicators come from unresolved linked help risks, never work-log keywords.
+KanbanScrollFrame owns board overflow observation and scroll hints. Task-specific zoom and focus selection stay in TaskQueueBoardSection; its shell ref connects those behaviors to the same scrolling element. Kanban and the timeline share task filters and group by project, then by Team (the assigned responsible group, by default) or Subsystem. Work type has its own filter. The shared task filter menu distinguishes subsystem and workstream IDs. Select the versioned subsystem directly to filter by iteration. Repeated project names include the season. Tasks without a team stay in Unassigned team. Group by lives in the shared sort menu and is remembered during navigation. Subsystem mode uses workstreams for non-robot projects, shows multi-target tasks in each linked lane, and preserves unique status-column totals. Missing targets stay visible in unassigned/unavailable lanes. The grouping model owns lane membership, order, labels and accents; the board only renders those results. Every project and status count remains visible; do not truncate tasks before grouping. Card context uses each task’s project type, showing robot subsystems or non-robot workstreams on mixed boards. Cards show a full-width title, optional neutral context, structured blocker/help exceptions and a priority/date/assignee footer. Keep descriptions, logged hours and repeated project/discipline labels in task details or board grouping. Help indicators come from unresolved linked help risks, never work-log keywords.
 
 For UI work, match existing dense Mission Control patterns. Use restrained
 controls, stable dimensions, and predictable responsive behavior. Avoid adding
@@ -246,10 +279,10 @@ accepted decisions are immutable. An accepted create immediately becomes an edit
 so a later workflow or refresh failure cannot repeat creation. Pending purchases
 can record cost or PO metadata without advancing their order status.
 
-Local robot editing uses the same project boundaries: subsystem parents cannot
-cycle, and subsystems/mechanisms cannot move between projects. Hierarchy deletion
-removes descendants and their placed parts and linked work; definition deletion
-clears removed placement targets. Missing hard prerequisites stay blocking.
+Local robot editing keeps subsystems and mechanisms in their projects and rejects cyclic parents.
+Deleting a mechanism detaches it from tasks and placements. Deleting a subsystem removes its descendants,
+placed parts and linked tasks. A surviving dependency prevents deletion of its target.
+Missing hard prerequisites stay blocking.
 Manufacturing work must be retargeted or removed before its part definition is
 deleted. Help requests are canonical Risks with category `help` and server-owned
 creator attribution.

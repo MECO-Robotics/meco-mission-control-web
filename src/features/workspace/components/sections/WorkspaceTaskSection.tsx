@@ -54,9 +54,11 @@ export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
         <div className="workspace-schedule-scroll" data-tutorial-target="schedule-view">
           <WorkspaceSubPanel disableAnimations={disablePanelAnimations} isActive swipeDirection={taskSwipeDirection}>
             <MemoizedTimelineView
+              onUnauthorized={props.handleUnauthorized}
               onSaveMeeting={props.handleMeetingSave}
               activePersonFilter={activePersonFilter}
               bootstrap={bootstrap}
+              handoffBootstrap={props.availabilityBootstrap}
               isAllProjectsView={isAllProjectsView}
               onTaskEditCanceled={props.onTaskEditCanceled}
               onTaskEditSaved={props.onTaskEditSaved}
@@ -79,6 +81,7 @@ export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
         swipeDirection={taskSwipeDirection}
       >
         <RobotMapView
+          onUnauthorized={props.handleUnauthorized}
           bootstrap={bootstrap}
           availableRobotProjects={props.availableRobotProjects}
           onCreateRobot={props.handleCreateRobot}

@@ -1,3 +1,5 @@
+import { comparisonProblem } from "@/lib/practiceComparison";
+import { emptyComparison, PracticeComparisonFields } from "./PracticeComparisonFields";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -138,6 +140,11 @@ export function MilestoneReportEditorModal({
               value={milestoneReportFindings}
             />
           </label>
+          {selectedMilestone?.type === "practice" && <>
+            <label className="checkbox-field modal-wide"><input type="checkbox" checked={Boolean(milestoneReportDraft.practiceComparison)}
+              onChange={e => { const comparison = e.target.checked ? emptyComparison() : undefined; setMilestoneReportDraft(current => ({ ...current, practiceComparison: comparison })); }} />Compare robot configurations</label>
+            {milestoneReportDraft.practiceComparison && <PracticeComparisonFields value={milestoneReportDraft.practiceComparison} change={comparison => setMilestoneReportDraft(current => ({ ...current, practiceComparison: comparison }))} />}
+          </>}
           <PhotoUploadField
             accept="image/*,video/*"
             currentUrl={milestoneReportDraft.photoUrl ?? ""}
@@ -154,7 +161,7 @@ export function MilestoneReportEditorModal({
             }}
           />
           <WorkReportEditorActions
-            disabled={isSavingMilestoneReport || bootstrap.milestones.length === 0}
+            disabled={isSavingMilestoneReport || bootstrap.milestones.length === 0 || Boolean(selectedMilestone?.type === "practice" && milestoneReportDraft.practiceComparison && comparisonProblem(milestoneReportDraft.practiceComparison))}
             isSaving={isSavingMilestoneReport}
             onCancel={closeMilestoneReportModal}
             submitLabel="Add milestone report"

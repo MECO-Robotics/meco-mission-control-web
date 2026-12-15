@@ -1,3 +1,8 @@
+import { PitAssistancePanel } from "./PitAssistancePanel";
+import { ScoutingDialog } from "./scouting/ScoutingDialog";
+import { MatchTurnaroundDialog } from "./MatchTurnaroundDialog";
+import { isPackingMilestone } from "@/lib/packingManifest";
+import { EventPackingDialog } from "./EventPackingDialog";
 import { ReportHistoryList } from "../workLogs/ReportHistoryList";
 import { ModalDialog } from "@/components/ModalDialog";
 import type { CSSProperties, Dispatch, FormEvent, SetStateAction } from "react";
@@ -6,10 +11,10 @@ import { useEffect, useState } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
-import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+import type { MilestoneDraft } from "@/features/workspace/shared/milestones/useMilestoneEditor";
 import { datePortion, timePortion } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { TaskDetailReveal } from "@/features/workspace/modals/task/details/TaskDetailReveal";
-import { getMilestoneTaskBoardStateForMilestone, getMilestoneTaskBoardStateLabel, getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
+import { getMilestoneTaskBoardState, getMilestoneTaskBoardStateLabel, getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
 import { EVENT_TYPE_STYLES as MILESTONE_TYPE_STYLES } from "@/features/workspace/shared/events/eventStyles";
 import { MilestonesMilestoneModalReadinessSection } from "./sections/MilestonesEventModalReadinessSection";
 import { MilestonesEventDetailEditor, type MilestoneDetailEditableField } from "./sections/MilestonesEventDetailEditor";
@@ -22,12 +27,13 @@ import {
 import { formatMilestoneRecordDate, formatMilestoneEndDateTime } from "./milestonesViewUtils";
 
 interface MilestonesEventDetailsModalProps {
+  onUnauthorized: () => void;
   activeMilestone: MilestoneRecord;
   bootstrap: BootstrapPayload;
   milestoneModalMode: "detail" | "edit";
   isDeletingMilestone?: boolean;
   isSavingMilestone?: boolean;
-  milestoneDraft?: TimelineMilestoneDraft;
+  milestoneDraft?: MilestoneDraft;
   milestoneEndDate?: string;
   milestoneEndTime?: string;
   milestoneError?: string | null;
@@ -41,7 +47,7 @@ interface MilestonesEventDetailsModalProps {
   onEditMilestone: (milestone: MilestoneRecord) => void;
   onSubmit?: (milestone: FormEvent<HTMLFormElement>) => void;
   projectsById: Record<string, BootstrapPayload["projects"][number]>;
-  setMilestoneDraft?: Dispatch<SetStateAction<TimelineMilestoneDraft>>;
+  setMilestoneDraft?: Dispatch<SetStateAction<MilestoneDraft>>;
   setMilestoneEndDate?: Dispatch<SetStateAction<string>>;
   setMilestoneEndTime?: Dispatch<SetStateAction<string>>;
   setMilestoneStartDate?: Dispatch<SetStateAction<string>>;
@@ -49,6 +55,7 @@ interface MilestonesEventDetailsModalProps {
 }
 
 export function MilestonesEventDetailsModal({
+  onUnauthorized,
   activeMilestone,
   bootstrap,
   isDeletingMilestone,
@@ -74,16 +81,22 @@ export function MilestonesEventDetailsModal({
   setMilestoneStartDate,
   setMilestoneStartTime,
 }: MilestonesEventDetailsModalProps) {
+  const [scouting, setScouting] = useState(false);
+  const [inspection, setInspection] = useState(false);
+  const [packing, setPacking] = useState(false);
   const [editingField, setEditingField] = useState<MilestoneDetailEditableField | null>(null);
 
   useEffect(() => {
     setEditingField(null);
+    setPacking(false);
+    setInspection(false);
   }, [activeMilestone.id, milestoneModalMode]);
 
   if (!modalPortalTarget) {
     return null;
   }
 
+  const robotCompetition = activeMilestone.type === "competition" && bootstrap.projects.some(project => project.projectType === "robot" && (activeMilestone.projectIds.length ? activeMilestone.projectIds.includes(project.id) : project.seasonId === activeMilestone.seasonId));
   const isEditMode = milestoneModalMode === "edit";
   const handleClose = isEditMode && onCancelEdit ? onCancelEdit : onClose;
   const milestoneTypeStyle = MILESTONE_TYPE_STYLES[activeMilestone.type] ?? MILESTONE_TYPE_STYLES["internal-review"];
@@ -96,9 +109,9 @@ export function MilestonesEventDetailsModal({
     "--milestone-type-chip-text-dark": milestoneTypeStyle.darkChipText,
   } as CSSProperties;
   const milestoneTypeLabel = MILESTONE_TYPE_STYLES[activeMilestone.type]?.label ?? activeMilestone.type;
-  const milestoneTaskState = getMilestoneTaskBoardStateForMilestone(activeMilestone, bootstrap);
-  const statusText = getMilestoneTaskBoardStateLabel(milestoneTaskState);
   const milestoneRequirementTasks = getMilestoneTasksForState(activeMilestone, bootstrap);
+  const milestoneTaskState = getMilestoneTaskBoardState(milestoneRequirementTasks, bootstrap);
+  const statusText = getMilestoneTaskBoardStateLabel(milestoneTaskState);
   const milestoneEstimatedHours = milestoneRequirementTasks.reduce(
     (total, task) => total + Math.max(0, Number(task.estimatedHours) || 0),
     0,
@@ -275,6 +288,7 @@ export function MilestonesEventDetailsModal({
               </div>
             </div>
 
+            {robotCompetition && <PitAssistancePanel key={activeMilestone.id} eventId={activeMilestone.id} onUnauthorized={onUnauthorized} />}
             <MilestonesMilestoneModalReadinessSection
               activeMilestone={activeMilestone}
               bootstrap={bootstrap}
@@ -283,6 +297,9 @@ export function MilestonesEventDetailsModal({
 
             <section className="modal-wide"><h3>Results</h3><ReportHistoryList reports={bootstrap.reports.filter((report) => report.targetRefs.some((target) => target.kind === "milestone" && target.id === activeMilestone.id))} bootstrap={bootstrap} /></section>
             <div className="modal-actions modal-wide">
+              {robotCompetition && <button type="button" className="secondary-action" onClick={() => setScouting(true)}>Match scouting</button>}
+              {robotCompetition && <button type="button" className="secondary-action" onClick={() => setInspection(true)}>Match turnaround</button>}
+              {isPackingMilestone(activeMilestone.type) && <button type="button" className="secondary-action" onClick={() => setPacking(true)}>Packing manifest</button>}
               {onRecordResult ? <button className="secondary-action" type="button" onClick={() => onRecordResult(activeMilestone)}>Record result</button> : null}
               <button className="primary-action" onClick={() => onEditMilestone(activeMilestone)} type="button">
                 Edit milestone
@@ -291,6 +308,9 @@ export function MilestonesEventDetailsModal({
           </div>
         )}
       </section>
+      {scouting && !isEditMode && <ScoutingDialog key={activeMilestone.id} eventId={activeMilestone.id} eventTitle={activeMilestone.title} onUnauthorized={onUnauthorized} onClose={() => setScouting(false)} />}
+      {inspection && !isEditMode && <MatchTurnaroundDialog key={activeMilestone.id} id={activeMilestone.id} title={activeMilestone.title} onUnauthorized={onUnauthorized} onClose={() => setInspection(false)} />}
+      {packing && !isEditMode && <EventPackingDialog onUnauthorized={onUnauthorized} key={activeMilestone.id} milestone={activeMilestone} milestones={bootstrap.milestones} onClose={() => setPacking(false)} />}
     </ModalDialog>,
     modalPortalTarget,
   );

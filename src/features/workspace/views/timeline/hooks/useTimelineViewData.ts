@@ -1,3 +1,4 @@
+import { type TaskFilters } from "@/features/workspace/shared/task/taskFilters";
 import { useMemo } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
@@ -5,7 +6,6 @@ import { formatTimelinePeriodLabel, getSchedulePeriodBounds } from "@/features/w
 import type { TimelineViewInterval } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { buildTaskCalendarEvents } from "../../taskCalendar/taskCalendarEvents";
 import { buildTimelineDays } from "../model/timelineViewDataCore";
-import type { TimelineTaskFilters } from "../model/timelineViewFilters";
 import { useTimelineViewScope } from "./useTimelineViewScope";
 
 export function useTimelineViewData({
@@ -15,7 +15,7 @@ export function useTimelineViewData({
   bootstrap: BootstrapPayload;
   isAllProjectsView: boolean;
   searchFilter: string;
-  timelineFilters: TimelineTaskFilters;
+  timelineFilters: TaskFilters;
   viewAnchorDate: string;
   viewInterval: TimelineViewInterval;
 }) {

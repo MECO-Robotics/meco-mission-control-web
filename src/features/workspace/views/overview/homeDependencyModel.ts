@@ -1,8 +1,7 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskDependencyRecord, TaskRecord } from "@/types/recordsExecution";
-import { getTaskWaitingOnDependencyRecords } from "@/features/workspace/shared/task/taskPlanning";
-import { getTaskPartInstanceLabel } from "@/features/workspace/shared/task/taskTargeting";
-import { formatIterationVersion } from "@/lib/appUtils/common";
+import { getTaskWaitingOnDependencies } from "@/lib/taskDependencies";
+import { taskDependencyTargets } from "@/features/workspace/shared/task/taskTargeting";
 
 export interface HomeDependencySelection { kind: TaskDependencyRecord["kind"]; id: string }
 export interface HomeDependencyBranch {
@@ -18,14 +17,13 @@ export interface HomeDependencyBranch {
 export interface HomeDependencyModel { branches: HomeDependencyBranch[]; waitingTaskCount: number; hasCycle: boolean }
 
 export function buildHomeDependencyModel(tasks: TaskRecord[], bootstrap: BootstrapPayload): HomeDependencyModel {
-  const taskById = new Map(bootstrap.tasks.map(task => [task.id, task]));
+  const targets = taskDependencyTargets(bootstrap);
   const taskScope = new Set(tasks.map(task => task.id));
-  const definitions = Object.fromEntries(bootstrap.partDefinitions.map(part => [part.id, part]));
   const waitingByTask = new Map<string, TaskDependencyRecord[]>();
   const waitingFor = (id: string) => {
     let dependencies = waitingByTask.get(id);
     if (!dependencies) {
-      dependencies = getTaskWaitingOnDependencyRecords(id, bootstrap);
+      dependencies = getTaskWaitingOnDependencies(id, bootstrap);
       waitingByTask.set(id, dependencies);
     }
     return dependencies;
@@ -33,7 +31,8 @@ export function buildHomeDependencyModel(tasks: TaskRecord[], bootstrap: Bootstr
   // Only task links can recurse. Retain the links themselves when a cycle is found.
   const reachesCycle = (id: string, path: Set<string>, visited: Set<string>): boolean => {
     if (path.has(id)) return true;
-    if (visited.has(id) || !taskById.has(id) || taskById.get(id)?.status === "complete") return false;
+    const task = targets.task(id);
+    if (visited.has(id) || !task || task.status === "complete") return false;
     visited.add(id);
     path.add(id);
     const cyclic = waitingFor(id).some(dependency => dependency.kind === "task" && reachesCycle(dependency.refId, path, visited));
@@ -49,13 +48,9 @@ export function buildHomeDependencyModel(tasks: TaskRecord[], bootstrap: Bootstr
       const key = `${dependency.kind}:${dependency.refId}`;
       let branch = branches.get(key);
       if (!branch) {
-        const record = dependency.kind === "task" ? taskById.get(dependency.refId)
-          : dependency.kind === "milestone" ? bootstrap.milestones.find(item => item.id === dependency.refId)
-          : bootstrap.partInstances.find(item => item.id === dependency.refId);
-        const label = !record ? `Unavailable ${dependency.kind} · ${dependency.refId}` : dependency.kind === "part-instance"
-          ? getTaskPartInstanceLabel(bootstrap.partInstances.find(item => item.id === dependency.refId)!, definitions, formatIterationVersion)
-          : "title" in record ? record.title : dependency.refId;
-        branch = { key, selection: { kind: dependency.kind, id: dependency.refId }, label, available: Boolean(record),
+        const name = targets.label(dependency.kind, dependency.refId);
+        const label = name ?? `Unavailable ${dependency.kind} · ${dependency.refId}`;
+        branch = { key, selection: { kind: dependency.kind, id: dependency.refId }, label, available: name !== undefined,
           outsideScope: dependency.kind === "task" && !taskScope.has(dependency.refId),
           hasCycle: dependency.kind === "task" && reachesCycle(dependency.refId, new Set(), new Set()),
           waitingTaskIds: [], dependencies: [] };

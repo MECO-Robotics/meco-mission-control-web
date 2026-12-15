@@ -1,4 +1,5 @@
-import type { PurchaseItemRecord } from "@/types/recordsInventory";
+import { materialSupplyPlan } from "../../materials/materialSupplyPlan";
+import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { submitPersistedPurchaseReceipt, submitPurchaseReceipt } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
 import { requestItem } from "@/lib/auth/records/common";
 
@@ -36,7 +37,7 @@ describe("purchase receiving UI", () => {
     expect(reportError).toHaveBeenCalledWith(expect.stringContaining("save this receipt safely"));
   });
 
-  it("confirms a receipt after an ambiguous response without issuing a second write", async () => {
+  it("counts an acknowledged receipt once and preserves event holds when planning the balance", async () => {
     const write = jest.fn().mockRejectedValue(new Error("connection lost"));
     const refresh = jest.fn().mockResolvedValue(true);
     const acknowledge = jest.fn();
@@ -46,6 +47,16 @@ describe("purchase receiving UI", () => {
     expect(write).toHaveBeenCalledTimes(1);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(acknowledge).toHaveBeenCalledTimes(1);
+    const material: MaterialRecord = {
+      id: "belts", name: "Drive belt", category: "other", unit: "belts", onHandQuantity: 3,
+      reorderPoint: 0, location: "pit", preferredVendorId: null, notes: "",
+    };
+    const order = {
+      ...item, materialId: material.id, quantity: 6, expectedDeliveryDate: "2026-12-04",
+    };
+    expect(materialSupplyPlan(material, [order], 1, 4, "2026-12-04", false, 8)).toMatchObject({
+      available: 0, uncoveredHolds: 5, shortNow: 9, incoming: 4, afterOrders: 5,
+    });
     expect(reportError).not.toHaveBeenCalled();
   });
 });

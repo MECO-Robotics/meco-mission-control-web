@@ -1,3 +1,9 @@
+import { robotManufacturingProject } from "@/lib/taskDisciplines";
+import { isMemberActiveInSeason } from "@/lib/appUtils/common";
+import { FabricationReleases } from "./FabricationReleases";
+import { MachinePairing } from "@/features/workspace/shared/machineTraining/MachinePairing";
+import { BatchTraveler } from "./BatchTraveler";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
@@ -35,10 +41,8 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
   const [isSavingProcess, setIsSavingProcess] = useState(false);
   useEffect(() => setProcesses(bootstrap.manufacturingProcesses), [bootstrap.manufacturingProcesses]);
   const task = taskDraft ?? activeTask;
-  const project = bootstrap.projects.find((item) => item.id === task.projectId);
-  const workType = bootstrap.workTypes.find((item) => item.id === task.workTypeId);
-  const isManufacturing = project?.projectType === "robot" && workType?.code === "manufacturing";
-  if (!isManufacturing) return null;
+  const project = robotManufacturingProject(bootstrap, task);
+  if (!project) return null;
 
   const details = task.manufacturingDetails;
   const update = (patch: Partial<ManufacturingDetailsRecord>) => setTaskDraft?.((current) => ({
@@ -96,6 +100,15 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
           <label className="field"><span>Batch label</span><input disabled={!canEdit} value={details.batchLabel ?? ""} onChange={(event) => update({ batchLabel: event.target.value || undefined })} /></label>
         </div>
       ) : <p className="muted-copy">Manufacturing details have not been added.</p>}
+      {activeTask.manufacturingDetails?.fulfillmentSource === "in-house" && bootstrap.tasks.some(task => task.id === activeTask.id) && !getLocalWorkspaceMode() && (
+        <>
+        <MachinePairing key={activeTask.id} task={activeTask} members={bootstrap.members.filter(member => !["external", "unknown"].includes(member.role) && isMemberActiveInSeason(member, project.seasonId))} machines={bootstrap.materials.filter(item => item.category === "tool")} />
+        <BatchTraveler key={activeTask.id} taskId={activeTask.id} members={bootstrap.members} quantity={activeTask.manufacturingDetails.quantity}
+          process={processes.find(item => item.id === activeTask.manufacturingDetails?.processId)?.name ?? ""} />
+        </>
+      )}
+      {activeTask.manufacturingDetails?.fulfillmentSource === "outsourced" && bootstrap.tasks.some(task => task.id === activeTask.id) && !getLocalWorkspaceMode() &&
+        <FabricationReleases key={activeTask.id} taskId={activeTask.id} />}
       {canEdit ? <details className="task-details-section-collapse modal-wide">
         <summary className="task-details-section-title task-details-section-summary">Manage Robot manufacturing processes</summary>
         <div className="task-details-section-grid">

@@ -313,11 +313,13 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
       const reportDate = model.milestoneReportDraft.createdAt;
       const payload: TestResultPayload = {
         reportType: "practice",
-        projectId: milestone?.projectIds[0] ?? model.bootstrap.projects[0]?.id ?? "",
+        projectId: milestone?.projectIds[0] ?? model.bootstrap.projects.find(project => project.id === selectedProjectId && project.seasonId === milestone?.seasonId)?.id ??
+          model.bootstrap.projects.find(project => project.seasonId === milestone?.seasonId)?.id ?? model.milestoneReportDraft.projectId,
         targetRefs: milestone ? [{ kind: "milestone", id: milestone.id }] : [],
         createdByMemberId: model.milestoneReportDraft.createdByMemberId ?? null,
         requestedById: model.milestoneReportDraft.requestedById ?? null,
         mentorId: model.milestoneReportDraft.mentorId ?? null,
+        practiceComparison: milestone?.type === "practice" ? model.milestoneReportDraft.practiceComparison : undefined,
         result: model.milestoneReportDraft.result,
         summary: normalizedSummary,
         notes: findings.join("\n"),
@@ -337,7 +339,7 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     } finally {
       operation.finish();
     }
-  }, [model, lifecycle, closeMilestoneReportModal]);
+  }, [model, lifecycle, closeMilestoneReportModal, selectedProjectId]);
 
   return { handleWorkLogSubmit, handleQaReportSubmit, handleMilestoneReportSubmit,
     isSavingWorkLog: lifecycle.isSaving && Boolean(model.workLogModalMode),

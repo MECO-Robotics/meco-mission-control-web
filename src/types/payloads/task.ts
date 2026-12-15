@@ -47,16 +47,9 @@ export interface TaskPayload {
 
 export type TaskPatchPayload = Omit<TaskPayload, "status"> & { status: TaskWorkflowStatus };
 
-export interface TaskDependencyPayload {
-  taskId: string;
-  kind: TaskDependencyKind;
-  refId: string;
-  requiredState?: string;
-  requiredCondition?: PartInstanceDependencyCondition;
-  dependencyType: TaskDependencyType;
-}
+export type TaskDependencyPayload = Omit<TaskDependencyDraft, "id"> & { taskId: string };
 
-export type TaskEditCommand = Partial<TaskPatchPayload> & {
+export type TaskEditCommand = Partial<Omit<TaskPatchPayload, "taskDependencies">> & {
   expected?: Record<string, unknown>;
   dependencyEdit?: { before: TaskDependencyPayload[]; after: TaskDependencyPayload[] };
 };

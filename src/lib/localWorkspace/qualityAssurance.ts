@@ -1,6 +1,6 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
-import { isMemberActiveInSeason } from "@/lib/appUtils/common";
+import { isMemberActiveInSeason, isStudentRole } from "@/lib/appUtils/common";
 import { validateRosterReferences } from "./recordReferences";
 import { isLocalTaskBlockedForQa, refreshLocalTaskState } from "./taskState";
 
@@ -131,7 +131,7 @@ export function submitLocalQaRequest(snapshot: BootstrapPayload, body: Record<st
   const isActiveForTask = (member: typeof snapshot.members[number]) =>
     isMemberActiveInSeason(member, project.seasonId);
   const assignedRequester = task.ownerId === requestedBy.id || task.assigneeIds.includes(requestedBy.id);
-  if (!isActiveForTask(requestedBy) || !assignedRequester || !(requestedBy.role === "student" || requestedBy.role === "lead")) {
+  if (!isActiveForTask(requestedBy) || !assignedRequester || !isStudentRole(requestedBy.role)) {
     throw localCommandError("Only assigned students and leads in the task season can request QA.", 403);
   }
 

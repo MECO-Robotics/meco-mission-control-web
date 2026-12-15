@@ -1,3 +1,4 @@
+import { createConcernScenarios, createConcernScenarioTasks } from "./concernScenarios";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { AppTopbarSlotPortal } from "@/components/layout/AppTopbarSlotPortal";
@@ -15,7 +16,7 @@ import { buildAttentionQueue } from "../../attention/attentionQueue";
 import { getRiskRecordReference } from "../../riskViewData/riskRecordLinks";
 import { RiskImpactGraph } from "../RiskImpactGraph";
 import { RiskDetailsView } from "../RiskDetailsView";
-import { buildPrototypeConcerns, buildConcernAreas, buildConcernContextTasks, createConcernScenarios, createConcernScenarioTasks, filterPrototypeConcerns, type PrototypeConcern, type ConcernContextTask } from "./riskConcernPrototypeModel";
+import { buildPrototypeConcerns, buildConcernAreas, buildConcernContextTasks, filterPrototypeConcerns, type PrototypeConcern, type ConcernContextTask } from "./riskConcernPrototypeModel";
 import "../riskTriage.css";
 import "./engineeringRisksPrototype.css";
 
