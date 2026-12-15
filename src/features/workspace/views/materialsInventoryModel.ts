@@ -46,6 +46,10 @@ export function matchesMaterialStockFilter(material: MaterialStockValues, filter
   });
 }
 
+function preferredVendor(material: MaterialRecord, vendorNames: Record<string, string>) {
+  return material.preferredVendorId ? vendorNames[material.preferredVendorId] ?? "Unknown vendor" : "No preferred vendor";
+}
+
 export function filterMaterialInventory(
   materials: MaterialRecord[],
   filters: MaterialInventoryFilters,
@@ -56,7 +60,7 @@ export function filterMaterialInventory(
   return materials.filter((material) => {
     const quantity = `${material.onHandQuantity ?? "Unknown"} / ${material.reorderPoint ?? "Not set"}`;
     const location = material.location || "Unassigned";
-    const vendor = material.preferredVendorId ? vendorNames[material.preferredVendorId] ?? "Unknown vendor" : "No preferred vendor";
+    const vendor = preferredVendor(material, vendorNames);
     const matchesSearch =
       !search ||
       material.name.toLowerCase().includes(search) ||
@@ -75,6 +79,8 @@ export function filterMaterialInventory(
   });
 }
 
+const compareText = new Intl.Collator(undefined, { numeric: true }).compare;
+
 export function sortMaterialInventory(
   materials: MaterialRecord[],
   field: MaterialSortField,
@@ -87,10 +93,10 @@ export function sortMaterialInventory(
 
     switch (field) {
       case "name":
-        result = left.name.localeCompare(right.name, undefined, { numeric: true });
+        result = compareText(left.name, right.name);
         break;
       case "category":
-        result = left.category.localeCompare(right.category, undefined, { numeric: true });
+        result = compareText(left.category, right.category);
         break;
       case "quantity":
         if (left.onHandQuantity === null || right.onHandQuantity === null) {
@@ -102,17 +108,17 @@ export function sortMaterialInventory(
         }
         break;
       case "location":
-        result = (left.location || "Unassigned").localeCompare(right.location || "Unassigned", undefined, { numeric: true });
+        result = compareText(left.location || "Unassigned", right.location || "Unassigned");
         break;
       case "vendor":
-        result = (left.preferredVendorId ? vendorNames[left.preferredVendorId] ?? "Unknown vendor" : "No preferred vendor").localeCompare(right.preferredVendorId ? vendorNames[right.preferredVendorId] ?? "Unknown vendor" : "No preferred vendor", undefined, { numeric: true });
+        result = compareText(preferredVendor(left, vendorNames), preferredVendor(right, vendorNames));
         break;
       case "status":
         result = Number(matchesMaterialStockFilter(left, ["low"])) - Number(matchesMaterialStockFilter(right, ["low"]));
         break;
     }
 
-    return multiplier * (result || left.name.localeCompare(right.name, undefined, { numeric: true }));
+    return multiplier * (result || compareText(left.name, right.name));
   };
 
   return [...materials].sort(compare);

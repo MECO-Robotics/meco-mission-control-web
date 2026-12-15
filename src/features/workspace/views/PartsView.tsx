@@ -5,21 +5,21 @@ import { ModalDialog } from "@/components/ModalDialog";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/shared/model/workspaceTypes";
 import { useWorkspacePagination } from "@/features/workspace/shared/table/workspaceTableChrome";
-import { filterPartDefinitions } from "./parts/partsViewData";
+import { filterPartDefinitions, groupPartInstances, partMaterialLabel } from "./parts/partsViewData";
 import { PartsDefinitionSection } from "./parts/PartsDefinitionSection";
 import { PartsToolbar } from "./parts/PartsToolbar";
 import { buildSingleAddMenuAction } from "@/features/workspace/shared/topbar";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 import { filterSelectionIncludes, type FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { ResourceSortMenu } from "@/features/workspace/shared/resourceList/ResourceSortMenu";
-import { getResourceFilterOptions } from "@/features/workspace/shared/resourceList/resourceListModel";
+import { compareResourceValues, getResourceFilterOptions } from "@/features/workspace/shared/resourceList/resourceListModel";
 import type { ResourceSortDirection } from "@/features/workspace/shared/resourceList/ResourceColumnHeader";
 import { formatIterationVersion } from "@/lib/appUtils/common";
 import { PART_DEFINITION_COLUMNS, type PartsViewProps, type PartDefinitionColumnFilters, type PartDefinitionSortField } from "./parts/partsViewTypes";
 
 const emptyColumnFilters: PartDefinitionColumnFilters = { name: [], number: [], revision: [], iteration: [], type: [], material: [] };
 
-export function PartsView({ bootstrap, openCreatePartDefinitionModal, openEditPartDefinitionModal, openEditPartInstanceModal, openCreatePartInstanceModal, mechanismsById, subsystemsById }: PartsViewProps) {
+export function PartsView({ bootstrap, openCreatePartDefinitionModal, openEditPartDefinitionModal, openEditPartInstanceModal, openCreatePartInstanceModal, mechanismsById, partDefinitionsById, subsystemsById }: PartsViewProps) {
   const [partSearch, setPartSearch] = useRememberedViewState("parts.partSearch", "");
   const [showArchivedPartDefinitions, setShowArchivedPartDefinitions] = useRememberedViewState("parts.showArchivedPartDefinitions", false);
   const [partSubsystem, setPartSubsystem] = useRememberedViewState<string[]>("parts.partSubsystem", []);
@@ -30,44 +30,50 @@ export function PartsView({ bootstrap, openCreatePartDefinitionModal, openEditPa
   const [sortDirection, setSortDirection] = useState<ResourceSortDirection>("ascending");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mechanismId, setMechanismId] = useState("");
+  const instancesByDefinition = useMemo(() => groupPartInstances(bootstrap.partInstances), [bootstrap.partInstances]);
+  const materialNames = useMemo(
+    () => new Map(bootstrap.materials.map(material => [material.id, material.name])),
+    [bootstrap.materials],
+  );
   const columnOptions = useMemo(() => {
     const parts = bootstrap.partDefinitions;
-    const materialName = (part: BootstrapPayload["partDefinitions"][number]) => bootstrap.materials.find((material) => material.id === part.materialId)?.name ?? "Unassigned";
     return {
       name: getResourceFilterOptions(parts.map((part) => part.name)),
       number: getResourceFilterOptions(parts.map((part) => part.partNumber)),
       revision: getResourceFilterOptions(parts.map((part) => part.revision)),
       iteration: getResourceFilterOptions(parts.map((part) => formatIterationVersion(part.iteration))),
       type: getResourceFilterOptions(parts.map((part) => part.type)),
-      material: getResourceFilterOptions(parts.map(materialName)),
+      material: getResourceFilterOptions(parts.map(part => partMaterialLabel(materialNames, part.materialId))),
     };
-  }, [bootstrap.materials, bootstrap.partDefinitions]);
-  const filtered = useMemo(() => filterPartDefinitions({ bootstrap, partSearch, partStatus, partSubsystem, showArchivedPartDefinitions })
-    .filter((part) => mapping === "all" || bootstrap.partInstances.some((instance) => instance.partDefinitionId === part.id) === (mapping === "mapped"))
+  }, [materialNames, bootstrap.partDefinitions]);
+  const filtered = useMemo(() => filterPartDefinitions({
+    definitions: bootstrap.partDefinitions, instancesByDefinition, mechanismsById, materialNames,
+    mapping, partSearch, partStatus, partSubsystem, showArchivedPartDefinitions,
+  })
     .filter((part) => {
-      const material = bootstrap.materials.find((item) => item.id === part.materialId)?.name ?? "Unassigned";
+      const material = partMaterialLabel(materialNames, part.materialId);
       return filterSelectionIncludes(columnFilters.name, part.name) &&
         filterSelectionIncludes(columnFilters.number, part.partNumber) &&
         filterSelectionIncludes(columnFilters.revision, part.revision) &&
         filterSelectionIncludes(columnFilters.iteration, formatIterationVersion(part.iteration)) &&
         filterSelectionIncludes(columnFilters.type, part.type) &&
         filterSelectionIncludes(columnFilters.material, material);
-    }), [bootstrap, columnFilters, mapping, partSearch, partStatus, partSubsystem, showArchivedPartDefinitions]);
+    }), [bootstrap.partDefinitions, instancesByDefinition, mechanismsById, materialNames, columnFilters, mapping, partSearch, partStatus, partSubsystem, showArchivedPartDefinitions]);
   const sorted = useMemo(() => {
     const value = (part: BootstrapPayload["partDefinitions"][number]) => {
       if (sortField === "iteration") return part.iteration;
-      if (sortField === "material") return bootstrap.materials.find((material) => material.id === part.materialId)?.name ?? "Unassigned";
+      if (sortField === "material") return partMaterialLabel(materialNames, part.materialId);
       return sortField === "name" ? part.name : sortField === "number" ? part.partNumber : sortField === "revision" ? part.revision : part.type;
     };
     const multiplier = sortDirection === "ascending" ? 1 : -1;
     return [...filtered].sort((left, right) => {
       const a = value(left); const b = value(right);
-      return multiplier * (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }));
+      return multiplier * compareResourceValues(a, b);
     });
-  }, [bootstrap.materials, filtered, sortDirection, sortField]);
+  }, [materialNames, filtered, sortDirection, sortField]);
   const pagination = useWorkspacePagination(sorted);
-  const selected = bootstrap.partDefinitions.find(part => part.id === selectedId);
-  const instances = bootstrap.partInstances.filter(instance => instance.partDefinitionId === selectedId);
+  const selected = selectedId ? partDefinitionsById[selectedId] : undefined;
+  const instances = selectedId ? instancesByDefinition.get(selectedId) ?? [] : [];
   const activeFilterCount = [partStatus, partSubsystem, ...Object.values(columnFilters)]
     .filter(value => value.length > 0).length + Number(mapping !== "all");
   function clearFilters() {
@@ -96,7 +102,7 @@ export function PartsView({ bootstrap, openCreatePartDefinitionModal, openEditPa
         tutorialTarget="create-part-button"
       />
     </div></AppTopbarSlotPortal>
-    <PartsDefinitionSection bootstrap={bootstrap} filteredPartDefinitions={pagination.pageItems} onClearResults={activeFilterCount || partSearch.trim() ? clearResults : undefined} onShowArchived={() => setShowArchivedPartDefinitions(true)} onEditPartDefinition={part => setSelectedId(part.id)} partDefinitionFilterMotionClass="" pageChangeHandlers={{ onPageChange: pagination.setPage, onPageSizeChange: pagination.setPageSize, page: pagination.page, pageSize: pagination.pageSize, pageSizeOptions: pagination.pageSizeOptions, rangeEnd: pagination.rangeEnd, rangeStart: pagination.rangeStart, totalItems: pagination.totalItems, totalPages: pagination.totalPages }} columnFilters={columnFilters} columnOptions={columnOptions} setColumnFilter={setColumnFilter} sortField={sortField} sortDirection={sortDirection} onSort={(field) => handleSort(field as PartDefinitionSortField)} />
+    <PartsDefinitionSection materialNames={materialNames} hasDefinitions={bootstrap.partDefinitions.length > 0} filteredPartDefinitions={pagination.pageItems} onClearResults={activeFilterCount || partSearch.trim() ? clearResults : undefined} onShowArchived={() => setShowArchivedPartDefinitions(true)} onEditPartDefinition={part => setSelectedId(part.id)} partDefinitionFilterMotionClass="" pageChangeHandlers={{ onPageChange: pagination.setPage, onPageSizeChange: pagination.setPageSize, page: pagination.page, pageSize: pagination.pageSize, pageSizeOptions: pagination.pageSizeOptions, rangeEnd: pagination.rangeEnd, rangeStart: pagination.rangeStart, totalItems: pagination.totalItems, totalPages: pagination.totalPages }} columnFilters={columnFilters} columnOptions={columnOptions} setColumnFilter={setColumnFilter} sortField={sortField} sortDirection={sortDirection} onSort={(field) => handleSort(field as PartDefinitionSortField)} />
     {selected ? <ModalDialog label={selected.name} onClose={() => setSelectedId(null)} className="modal-scrim workspace-detail-dialog"><section className="modal-card workspace-detail-card">
       <div className="workspace-section-heading"><h2>{selected.name}</h2><button className="ghost-button" onClick={() => setSelectedId(null)} type="button">Close</button></div>
       <p>{selected.partNumber} · Revision {selected.revision} · {selected.type}</p><p>{selected.description}</p>
