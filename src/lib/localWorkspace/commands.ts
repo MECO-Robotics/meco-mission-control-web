@@ -9,7 +9,8 @@ import { applyLocalTaskEdit } from "./taskEdit";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
 import { refreshLocalTaskState } from "./taskState";
-import { removeReferences, validateRosterReferences } from "./recordReferences";
+import { taskPartPlacement } from "@/lib/appUtils/taskTargets/normalization";
+import { removeReferences, updateMechanismPlacements, validatePartReferences, validateRosterReferences } from "./recordReferences";
 import { submitLocalQaReport, submitLocalQaRequest, updateLocalQaRequest, retestLocalFinding } from "./qualityAssurance";
 import { createLocalMaterialTransaction, receiveLocalPurchase } from "./inventory";
 
@@ -175,16 +176,23 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       parentId = parent.parentSubsystemId;
     }
   }
+  if (resource === "part-instances") validatePartReferences(snapshot, item);
   if (resource === "mechanisms") {
     const subsystem = snapshot.subsystems.find((record) => record.id === item.subsystemId);
     if (!subsystem) throw new Error("Mechanism Subsystem does not exist.");
     const previous = snapshot.subsystems.find((record) => record.id === rows[index]?.subsystemId);
-    if (previous && previous.projectId !== subsystem.projectId) throw new Error("Mechanisms cannot move between projects.");
+    if (previous && previous.projectId !== subsystem.projectId) throw localCommandError("Mechanisms cannot move between projects.", 409);
     if (previous && previous.id !== subsystem.id) {
-      for (const task of snapshot.tasks.filter((task) => task.mechanismIds.includes(item.id))) {
-        const stillTargetsPrevious = task.mechanismIds.some((mechanismId) => mechanismId !== item.id && snapshot.mechanisms.some((record) => record.id === mechanismId && record.subsystemId === previous.id)) ||
-          task.partInstanceIds.some((partId) => snapshot.partInstances.some((part) => part.id === partId && (part.intendedSubsystemId === previous.id || (part.location.kind === "installed" && part.location.subsystemId === previous.id))));
-        task.subsystemIds = [...new Set([...task.subsystemIds.filter((targetId) => targetId !== previous.id || stillTargetsPrevious), subsystem.id])];
+      updateMechanismPlacements(snapshot, item.id, subsystem.id);
+      const previousMechanisms = new Set(snapshot.mechanisms
+        .filter(record => record.id !== item.id && record.subsystemId === previous.id).map(record => record.id));
+      const previousParts = new Set(snapshot.partInstances
+        .filter(part => taskPartPlacement(part).subsystemId === previous.id).map(part => part.id));
+      for (const task of snapshot.tasks) {
+        if (!task.mechanismIds.includes(item.id)) continue;
+        const keepPrevious = task.mechanismIds.some(id => previousMechanisms.has(id)) ||
+          task.partInstanceIds.some(id => previousParts.has(id));
+        task.subsystemIds = [...new Set([subsystem.id, ...task.subsystemIds.filter(id => id !== previous.id || keepPrevious)])];
       }
     }
   }

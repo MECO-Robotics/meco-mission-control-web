@@ -1,3 +1,4 @@
+import { taskPartPlacement } from "@/lib/appUtils/taskTargets/normalization";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskDependencyKind } from "@/types/common";
 import { localCommandError } from "./commandValues";
@@ -41,6 +42,40 @@ function assertLocalTaskCanBeDeleted(snapshot: BootstrapPayload, id: string) {
   if (snapshot.purchaseItems.some(item => item.taskId === id)) throw localCommandError("A linked purchase must be retargeted before deleting its task.", 409);
 }
 
+export function validatePartReferences(snapshot: BootstrapPayload, part: Record<string, unknown>) {
+  if (!snapshot.partDefinitions.some(definition => definition.id === part.partDefinitionId)) {
+    throw localCommandError("Choose an existing part definition.", 400);
+  }
+  function validatePlacement(subsystemId: unknown, mechanismId: unknown) {
+    if (subsystemId != null && !snapshot.subsystems.some(row => row.id === subsystemId)) {
+      throw localCommandError("Choose an existing subsystem.", 400);
+    }
+    if (mechanismId != null && !snapshot.mechanisms.some(row => row.id === mechanismId && row.subsystemId === subsystemId)) {
+      throw localCommandError("Choose a mechanism in the selected subsystem.", 400);
+    }
+  }
+  validatePlacement(part.intendedSubsystemId, part.intendedMechanismId);
+  const location = part.location as BootstrapPayload["partInstances"][number]["location"];
+  if (!location?.kind) throw localCommandError("Choose a part location.", 400);
+  if (location.kind === "installed") {
+    if (!location.subsystemId) throw localCommandError("Choose a subsystem for the installed part.", 400);
+    validatePlacement(location.subsystemId, location.mechanismId);
+  }
+}
+
+export function updateMechanismPlacements(snapshot: BootstrapPayload, mechanismId: string, subsystemId: string | null) {
+  for (const part of snapshot.partInstances) {
+    if (part.intendedMechanismId === mechanismId) {
+      if (subsystemId === null) part.intendedMechanismId = null;
+      else part.intendedSubsystemId = subsystemId;
+    }
+    if (part.location.kind === "installed" && part.location.mechanismId === mechanismId) {
+      if (subsystemId === null) part.location.mechanismId = null;
+      else part.location.subsystemId = subsystemId;
+    }
+  }
+}
+
 type RemovedTargets = Record<TaskDependencyKind, Set<string>>;
 
 export function removeReferences(snapshot: BootstrapPayload, resource: string, id: string) {
@@ -64,30 +99,31 @@ function clearReferences(snapshot: BootstrapPayload, resource: string, id: strin
       snapshot.subsystems = snapshot.subsystems.filter((subsystem) => subsystem.id !== child.id);
       clearReferences(snapshot, "subsystems", child.id, removed);
     }
-    for (const mechanism of snapshot.mechanisms.filter((record) => record.subsystemId === id)) {
-      snapshot.mechanisms = snapshot.mechanisms.filter((record) => record.id !== mechanism.id);
-      clearReferences(snapshot, "mechanisms", mechanism.id, removed);
-    }
   }
-  if (resource === "part-definitions" || resource === "subsystems" || resource === "mechanisms") {
-    const removedParts = snapshot.partInstances.filter((part) => resource === "part-definitions"
-      ? part.partDefinitionId === id
-      : resource === "subsystems"
-        ? part.intendedSubsystemId === id || (part.location.kind === "installed" && part.location.subsystemId === id)
-        : part.intendedMechanismId === id || (part.location.kind === "installed" && part.location.mechanismId === id));
-    const removedIds = new Set(removedParts.map((part) => part.id));
-    if (resource !== "part-definitions") {
+  if (resource === "subsystems" || resource === "part-definitions") {
+    const mechanisms = new Set(snapshot.mechanisms.filter(m => resource === "subsystems" && m.subsystemId === id).map(m => m.id));
+    const removedParts = snapshot.partInstances.filter(part => {
+      if (resource === "part-definitions") return part.partDefinitionId === id;
+      const placement = taskPartPlacement(part);
+      return placement.subsystemId === id || (placement.mechanismId && mechanisms.has(placement.mechanismId));
+    });
+    const removedIds = new Set(removedParts.map(part => part.id));
+    if (resource === "subsystems") {
       const removedTasks = snapshot.tasks.filter(task =>
-        (resource === "subsystems" ? task.subsystemIds : task.mechanismIds).includes(id) ||
+        task.subsystemIds.includes(id) || task.mechanismIds.some(target => mechanisms.has(target)) ||
         task.partInstanceIds.some(partId => removedIds.has(partId)),
       );
-      const removedTaskIds = new Set(removedTasks.map((task) => task.id));
-      snapshot.tasks = snapshot.tasks.filter((task) => !removedTaskIds.has(task.id));
+      const removedTaskIds = new Set(removedTasks.map(task => task.id));
+      snapshot.tasks = snapshot.tasks.filter(task => !removedTaskIds.has(task.id));
       for (const task of removedTasks) clearReferences(snapshot, "tasks", task.id, removed);
+      snapshot.mechanisms = snapshot.mechanisms.filter(m => !mechanisms.has(m.id));
+      for (const mechanismId of mechanisms) clearReferences(snapshot, "mechanisms", mechanismId, removed);
+      for (const part of snapshot.partInstances) if (part.intendedSubsystemId === id) part.intendedSubsystemId = null;
     }
-    snapshot.partInstances = snapshot.partInstances.filter((part) => !removedIds.has(part.id));
+    snapshot.partInstances = snapshot.partInstances.filter(part => !removedIds.has(part.id));
     for (const part of removedParts) clearReferences(snapshot, "part-instances", part.id, removed);
   }
+  if (resource === "mechanisms") updateMechanismPlacements(snapshot, id, null);
   if (resource === "responsible-groups") {
     for (const task of snapshot.tasks) if (task.responsibleGroupId === id) task.responsibleGroupId = null;
     for (const risk of snapshot.risks) if (risk.ownerGroupId === id) risk.ownerGroupId = null;
