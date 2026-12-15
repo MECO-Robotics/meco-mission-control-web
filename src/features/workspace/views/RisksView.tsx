@@ -73,21 +73,19 @@ export function RisksView({
         }}
       />
 
-      <RiskEditorModal
+      {viewModel.editorOptions && <RiskEditorModal
         draft={viewModel.draft}
         editorError={viewModel.editorError}
         editorMode={viewModel.editorMode === "detail" ? null : viewModel.editorMode}
         isDeleting={viewModel.isDeleting}
         isSaving={viewModel.isSaving}
-        mitigationTaskOptions={viewModel.mitigationTaskOptions}
-        targetOptions={viewModel.targetOptions}
-        responsibleGroupOptions={viewModel.responsibleGroupOptions}
+        {...viewModel.editorOptions}
         ownerOptions={bootstrap.members.map((member) => ({ id: member.id, name: member.name }))}
         onClose={viewModel.closeEditor}
         onDelete={() => void viewModel.handleDeleteRisk()}
         onSave={() => void viewModel.handleSaveRisk()}
         setDraft={viewModel.setDraft}
-      />
+      />}
     </section>
   );
 }

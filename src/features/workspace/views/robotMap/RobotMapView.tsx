@@ -11,7 +11,7 @@ import { BatteryFleetDialog } from "./BatteryFleetDialog";
 import { RobotConfigurationToolbar } from "./RobotConfigurationToolbar";
 import { RobotMapCanvas } from "./RobotMapCanvas";
 import { buildAutoArrangedLayouts, buildUnplacedLayout } from "./robotMapLayout";
-import { buildRobotConfigurationViewModel } from "./robotMapViewModel";
+import { buildRobotSubsystems, filterRobotSubsystems } from "./robotMapViewModel";
 import { SubsystemDetailPanel } from "./SubsystemDetailPanel";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 
@@ -96,14 +96,14 @@ export function RobotMapView({
     [bootstrap.subsystems, robotProjectIds],
   );
   const cadWorkspaceKey = selectedProjectId ?? `all:${(availableRobotProjects ?? bootstrap.projects).map(({ id }) => id).join(":")}`;
-  const viewModel = useMemo(
-    () => buildRobotConfigurationViewModel(bootstrap, search, robotProjectIds),
-    [bootstrap, robotProjectIds, search],
+  const subsystemModels = useMemo(
+    () => buildRobotSubsystems(bootstrap, robotProjectIds),
+    [bootstrap, robotProjectIds],
   );
 
   const subsystems = useMemo(
     () =>
-      [...viewModel.subsystems].sort((a, b) => {
+      filterRobotSubsystems(subsystemModels, search).sort((a, b) => {
         const direction = sortDirection === "asc" ? 1 : -1;
         const value = sortField === "name" ? a.name.localeCompare(b.name) : sortField === "mechanisms" ? a.mechanismCount - b.mechanismCount : sortField === "parts" ? a.partCount - b.partCount : (a.layout.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.layout.sortOrder ?? Number.MAX_SAFE_INTEGER);
         return value * direction;
@@ -111,7 +111,7 @@ export function RobotMapView({
         ...subsystem,
         layout: layoutDraftBySubsystemId[subsystem.id] ?? subsystem.layout,
       })),
-    [layoutDraftBySubsystemId, sortDirection, sortField, viewModel.subsystems],
+    [layoutDraftBySubsystemId, search, sortDirection, sortField, subsystemModels],
   );
   useEffect(() => {
     if (subsystems.length === 0) {

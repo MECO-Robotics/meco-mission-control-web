@@ -36,7 +36,7 @@ export function buildHomeViewModel({
   search?: string;
 }): HomeViewModel {
   const query = search.trim().toLocaleLowerCase();
-  const matches = (value: string) => value.toLocaleLowerCase().includes(query);
+  const matches = (value: string) => !query || value.toLocaleLowerCase().includes(query);
   const scopedTasks = bootstrap.tasks.filter((task) =>
     (!projectId || task.projectId === projectId) && filterSelectionMatchesTaskPeople(activePersonFilter, task) && matches(`${task.title} ${task.summary}`),
   );
