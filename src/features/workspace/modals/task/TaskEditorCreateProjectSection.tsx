@@ -1,3 +1,4 @@
+import { robotManufacturingProject } from "@/lib/taskDisciplines";
 import type { Dispatch, SetStateAction } from "react";
 
 import { IconTasks } from "@/components/shared/Icons";
@@ -21,6 +22,15 @@ export function TaskEditorCreateProjectSection({
   const selectedProject = bootstrap.projects.find(({ id }) => id === taskDraft.projectId);
   const { workTypes, groups } = getTaskProjectOptions(bootstrap, selectedProject);
 
+  function changeSelection(next: TaskPayload) {
+    if (next.manufacturingDetails && !robotManufacturingProject(bootstrap, next)) {
+      if (!window.confirm("Discard the manufacturing details to change this task?")) return;
+      setTaskDraft({ ...next, manufacturingDetails: null });
+    } else {
+      setTaskDraft(next);
+    }
+  }
+
   return (
     <div className="task-details-section-grid modal-wide">
       <label className="field task-detail-row task-detail-row-chip">
@@ -34,7 +44,7 @@ export function TaskEditorCreateProjectSection({
           showAllOption={false}
           singleSelect
           onChange={([id]) => {
-            if (id) setTaskDraft(current => changeTaskProject(current, bootstrap, id));
+            if (id) changeSelection(changeTaskProject(taskDraft, bootstrap, id));
           }}
           options={bootstrap.projects}
           value={taskDraft.projectId ? [taskDraft.projectId] : []}
@@ -43,7 +53,7 @@ export function TaskEditorCreateProjectSection({
       <label className="field task-detail-row task-detail-row-chip">
         <span style={{ color: "var(--text-title)" }}>Work type</span>
         <select
-          onChange={(event) => setTaskDraft((current) => ({ ...current, workTypeId: event.target.value }))}
+          onChange={(event) => changeSelection({ ...taskDraft, workTypeId: event.target.value })}
           value={taskDraft.workTypeId}
         >
           {workTypes.map((workType) => <option key={workType.id} value={workType.id}>{workType.name}</option>)}

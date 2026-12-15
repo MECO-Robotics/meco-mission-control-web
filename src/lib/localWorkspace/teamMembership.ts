@@ -47,6 +47,11 @@ function eligibleForTask(member: MemberRecord, task: Assignment, seasonId: strin
 export function checkTaskAssignment(snapshot: BootstrapPayload, task: Record<string, unknown>, previousTeam: unknown) {
   const project = snapshot.projects.find(item => item.id === task.projectId);
   if (!project) throw localCommandError("The selected project does not exist.", 400);
+  if (Array.isArray(task.workstreamIds) && task.workstreamIds.some(id =>
+    !snapshot.workstreams.some(stream => stream.id === id && stream.projectId === project.id),
+  )) {
+    throw localCommandError("Choose workstreams from the task's project.", 400);
+  }
   if (task.responsibleGroupId) {
     const group = snapshot.responsibleGroups.find(item => item.id === task.responsibleGroupId);
     if (!group || group.seasonId !== project.seasonId || (group.projectIds.length && !group.projectIds.includes(project.id)) ||

@@ -2,16 +2,17 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import { normalizeTaskTargetPayload, taskPartPlacement } from "./normalization";
 
-export function setTaskPrimaryTargetSelection(
+export function setTaskSubsystem(
   payload: TaskPayload,
   bootstrap: BootstrapPayload,
   subsystemId: string,
 ): TaskPayload {
   if (subsystemId === (payload.subsystemIds[0] ?? "")) return payload;
-  if (!bootstrap.subsystems.some(item => item.id === subsystemId)) {
+  if (!subsystemId) {
     return { ...payload, subsystemIds: [], mechanismIds: [], partInstanceIds: [] };
   }
 
+  if (!bootstrap.subsystems.some(item => item.id === subsystemId && item.projectId === payload.projectId)) return payload;
   const mechanismIds = payload.mechanismIds.filter(id =>
     bootstrap.mechanisms.some(item => item.id === id && item.subsystemId === subsystemId),
   );

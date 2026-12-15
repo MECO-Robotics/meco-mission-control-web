@@ -1,3 +1,4 @@
+import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
 import type { ReactNode } from "react";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "../../shared/table/workspaceTableChrome";
@@ -69,8 +70,7 @@ export function TaskDetailsHeaderSection({
   canInlineEdit,
 }: TaskDetailsHeaderSectionProps) {
   const editableTask = taskDraft ?? activeTask;
-  const targetMilestoneRef = editableTask.scheduleRefs.find((ref) => ref.kind === "milestone");
-  const linkedMilestone = bootstrap.milestones.find(({ id }) => id === targetMilestoneRef?.id);
+  const milestoneIds = editableTask.scheduleRefs.filter(ref => ref.kind === "milestone").map(ref => ref.id);
   const statusText = editableTask.status;
   const statusPreviewTask = taskDraft ? { ...activeTask, status: statusText } : activeTask;
   const detailStatusSignal = getTaskStatusSignal(statusPreviewTask, bootstrap);
@@ -98,11 +98,13 @@ export function TaskDetailsHeaderSection({
             ? "pill task-detail-hours-pill task-detail-hours-pill-warning"
             : "pill task-detail-hours-pill task-detail-hours-pill-danger"
       : "pill task-detail-hours-pill task-detail-hours-pill-neutral";
-  const targetMilestoneText = linkedMilestone ? linkedMilestone.title : "No target milestone";
-  const targetMilestoneOptions = bootstrap.milestones.map((milestone) => ({
-    id: milestone.id,
-    name: milestone.title,
-  }));
+  const unavailable = (id: string) => `Unavailable milestone · ${id}`;
+  const targetMilestoneOptions = includeSelectedOptions(
+    bootstrap.milestones.map(({ id, title }) => ({ id, name: title })), milestoneIds, unavailable,
+  );
+  const targetMilestoneText = milestoneIds.map(id =>
+    targetMilestoneOptions.find(option => option.id === id)?.name,
+  ).join(", ") || "No target milestone";
   const taskTitleText = (taskDraft?.title ?? activeTask.title).trim();
   const taskTitleDisplay = taskTitleText || "Add task title";
   const taskTitleClassName = taskTitleText ? undefined : "task-detail-title-empty";
@@ -191,23 +193,21 @@ export function TaskDetailsHeaderSection({
                 editingField === "targetMilestone" ? (
                   <FilterDropdown
                     allLabel="No target milestone"
-                    ariaLabel="Set target milestone"
+                    ariaLabel="Set target milestones"
                     buttonInlineEditField="targetMilestone"
                     className="task-queue-filter-menu-submenu"
                     icon={<IconTasks />}
-                    singleSelect
                     onChange={(selection) => {
-                      setTaskDraft?.((current) => ({
+                      setTaskDraft?.(current => ({
                         ...current,
                         scheduleRefs: [
-                          ...current.scheduleRefs.filter((ref) => ref.kind !== "milestone"),
-                          ...(selection[0] ? [{ kind: "milestone" as const, id: selection[0] }] : []),
+                          ...current.scheduleRefs.filter(ref => ref.kind !== "milestone" || selection.includes(ref.id)),
+                          ...selection.filter(id => !milestoneIds.includes(id)).map(id => ({ kind: "milestone" as const, id })),
                         ],
                       }));
-                      setEditingField(null);
                     }}
                     options={targetMilestoneOptions}
-                    value={targetMilestoneRef ? [targetMilestoneRef.id] : []}
+                    value={milestoneIds}
                   />
                 ) : (
                   <span className="task-detail-inline-edit-shell task-detail-inline-edit-shell-inline">

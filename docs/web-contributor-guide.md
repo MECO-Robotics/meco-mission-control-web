@@ -31,6 +31,10 @@ contract.
 
 Tutorial chapters target actionable destinations and controls. Sidebar section headings are labels, not tutorial steps. Pending interaction checks retain the latest context and callbacks across ordinary rerenders; changing steps or closing the tutorial cancels them.
 
+Robot tasks use subsystem targets. For other project types the editor offers optional workstreams. Task creation and the browser workspace share title, summary and initial status checks in `taskTargets/commands.ts`.
+
+Changing away from Robot Manufacturing prompts before discarding draft manufacturing details. The editor and outsourced purchase checks use `robotManufacturingProject` in `src/lib/taskDisciplines.ts`.
+
 Task owners are students or leads active in the project season. Mentors can be assigned work and appear in the mentor picker. Assigning work from People chooses a project in the member's season when no project is selected. Changing projects retains eligible assignments.
 
 The People directory groups and sorts the scoped roster in
@@ -44,7 +48,7 @@ Teams keeps filter and save state in `TeamsView`. The editor owns its season-sco
 
 Project scope, planning and local edits share dependency checks in `src/lib/taskDependencies.ts`. A missing hard prerequisite still blocks work. Editing starts with the full dependency list, including targets outside the current project.
 
-Task target selection and normalization share `taskPartPlacement` in `src/lib/appUtils/taskTargets`. Installed placement takes precedence over intended placement. Removing a mechanism also removes its linked parts so saving cannot silently restore it.
+Task target selection and normalization share `taskPartPlacement` in `src/lib/appUtils/taskTargets`. Installed placement takes precedence over intended placement. Deselecting a mechanism in a task also deselects its linked parts so saving cannot silently restore the selection.
 
 Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.
 

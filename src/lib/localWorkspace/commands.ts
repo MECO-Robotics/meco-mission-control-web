@@ -1,3 +1,4 @@
+import { taskCreationProblem } from "@/lib/appUtils/taskTargets/commands";
 import { applyLocalOutreach } from "./outreach";
 import { localPitLoans } from "./pitLoans";
 import type { PracticeComparison } from "@/types/recordsReporting";
@@ -148,6 +149,10 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   const item = { ...(method === "POST" ? defaults(resource, snapshot) : rows[index]), ...body, id: id ?? newLocalId() } as Row;
   if (resource === "responsible-groups") {
     if (method === "POST") item.isArchived = false;
+    if (method === "PATCH" && Array.isArray(body.memberIds) && !Object.hasOwn(body, "primaryMemberIds")) {
+      const selected = new Set(body.memberIds);
+      item.primaryMemberIds = snapshot.responsibleGroups[index].primaryMemberIds.filter(id => selected.has(id));
+    }
     Object.assign(item, teamSelection(snapshot, item));
   } else {
     validateRosterReferences(snapshot, item);
@@ -198,6 +203,10 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     }
   }
   if (resource === "tasks") {
+    if (method === "POST") {
+      const problem = taskCreationProblem(body);
+      if (problem) throw localCommandError(problem, body.status === "complete" ? 409 : 400);
+    }
     checkTaskAssignment(snapshot, item, rows[index]?.responsibleGroupId);
     const removedFields = ["disciplineId", "blockers", "linkedManufacturingIds", "linkedPurchaseIds", "artifactIds"];
     if (removedFields.some((field) => Object.hasOwn(body, field))) throw new Error("Task commands use workTypeId, scheduleRefs, and typed domain references; removed Task fields are not accepted.");

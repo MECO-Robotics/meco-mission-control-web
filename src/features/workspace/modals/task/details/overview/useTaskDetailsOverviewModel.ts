@@ -1,6 +1,6 @@
-import { taskPeople } from "@/lib/appUtils/taskTargets/payloadDefaults";
+import { taskPeople, taskProjectTargets } from "@/lib/appUtils/taskTargets/payloadDefaults";
 import { includeSelectedOptions } from "../../../../shared/filters/workspaceFilterUtils";
-import { setTaskPrimaryTargetSelection } from "@/lib/appUtils/taskTargets/selection";
+import { setTaskSubsystem } from "@/lib/appUtils/taskTargets/selection";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
 import { indexRecordsById, uniqueIds } from "@/lib/recordIds";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -30,54 +30,42 @@ export function useTaskDetailsOverviewModel({
   const editableTask = taskDraft ?? activeTask;
   const isDraftEditing = Boolean(taskDraft);
   const membersById = indexRecordsById(bootstrap.members);
-  const subsystemsById = indexRecordsById(bootstrap.subsystems);
   const selectedAssigneeIds = taskAssigneeIds(editableTask);
   const priorityText = taskDraft?.priority ?? activeTask.priority;
   const priorityPillClassName = `pill priority-${priorityText}`;
-  const selectedPrimaryTargetId = editableTask.subsystemIds[0] ?? "";
-  const projectSubsystems = bootstrap.subsystems
-    .filter((subsystem) => subsystem.projectId === editableTask.projectId)
-    .sort(
-      (left, right) =>
-        left.name.localeCompare(right.name) || left.iteration - right.iteration,
-    );
-  const primaryTargetOptions = projectSubsystems.map((subsystem) => ({
-    id: subsystem.id,
-    name: `${subsystem.name} (${formatIterationVersion(subsystem.iteration)})`,
-  }));
-  const selectedPrimaryTarget = selectedPrimaryTargetId
-    ? subsystemsById[selectedPrimaryTargetId] ?? null
-    : null;
+  const project = bootstrap.projects.find(item => item.id === editableTask.projectId);
+  const { isRobot, subsystems, workstreams } = taskProjectTargets(bootstrap, project);
+  const targetLabel = isRobot ? "Subsystem" : "Workstream";
+  const targetIds = isRobot ? editableTask.subsystemIds : editableTask.workstreamIds;
+  const targets: { id: string; name: string; color?: string }[] = isRobot
+    ? subsystems.sort((a, b) => a.name.localeCompare(b.name) || a.iteration - b.iteration)
+      .map(({ id, name, color, iteration }) => ({ id, name: `${name} (${formatIterationVersion(iteration)})`, color }))
+    : workstreams.filter(row => !row.isArchived || targetIds.includes(row.id));
+  const unavailable = (id: string) => `Unavailable ${targetLabel.toLowerCase()} · ${id}`;
+  const targetOptions = includeSelectedOptions(targets, targetIds, unavailable);
+  const targetsById = indexRecordsById(targets);
+  const emptyTarget = `No ${targetLabel.toLowerCase()} linked`;
+  const targetText = targetIds.map(id => targetsById[id]?.name ?? unavailable(id)).join(", ") ||
+    (isDraftEditing ? `Choose ${targetLabel.toLowerCase()}` : emptyTarget);
+
   function person(id: string | null, placeholder: string) {
     return {
       id,
       name: id ? membersById[id]?.name ?? "Unknown" : isDraftEditing ? placeholder : "Unassigned",
     };
   }
-  const subsystemText = selectedPrimaryTargetId
-    ? selectedPrimaryTarget
-      ? `${selectedPrimaryTarget.name} (${formatIterationVersion(selectedPrimaryTarget.iteration)})`
-      : "No subsystem linked"
-    : isDraftEditing
-      ? "Choose subsystem"
-      : "No subsystem linked";
   const assigneeNames = selectedAssigneeIds
     .map((memberId) => membersById[memberId]?.name)
     .filter((name): name is string => Boolean(name));
-  const project = bootstrap.projects.find(item => item.id === editableTask.projectId);
   const { owners, mentors, assignees } = taskPeople(bootstrap, project);
   const savedName = (id: string) => membersById[id]?.name ?? `Unavailable member · ${id}`;
   const editableMentorOptions = includeSelectedOptions(mentors, uniqueIds([editableTask.mentorId]), savedName);
   const editableMemberOptions = includeSelectedOptions(owners, uniqueIds([editableTask.ownerId]), savedName);
   const assigneeOptions = includeSelectedOptions(assignees, selectedAssigneeIds, savedName);
-  const getSubsystemOptionToneClassName = (option: { id: string }) =>
-    getStableToneClassName(option.id);
-  const subsystemToneClassName = selectedPrimaryTargetId
-    ? getSubsystemOptionToneClassName({ id: selectedPrimaryTargetId })
-    : "filter-tone-neutral";
-  const subsystemPillClassName = `pill task-detail-subsystem-pill ${subsystemToneClassName}`;
-  const subsystemPillStyle = {
-    "--task-detail-pill-accent": selectedPrimaryTarget?.color ?? undefined,
+  const targetTone = targetIds.length ? getStableToneClassName(targetIds[0]) : "filter-tone-neutral";
+  const targetPillClassName = `pill task-detail-subsystem-pill ${targetTone}`;
+  const targetPillStyle = {
+    "--task-detail-pill-accent": targetsById[targetIds[0]]?.color,
   } as CSSProperties;
 
   const setSummary = (summary: string) => {
@@ -88,10 +76,10 @@ export function useTaskDetailsOverviewModel({
     setTaskDraft?.((current) => ({ ...current, priority }));
   };
 
-  const handleSubsystemChange = (selection: string[]) => {
-    setTaskDraft?.((current) =>
-      setTaskPrimaryTargetSelection(current, bootstrap, selection[0] ?? ""),
-    );
+  const handleTargetChange = (selection: string[]) => {
+    setTaskDraft?.(current => isRobot
+      ? setTaskSubsystem(current, bootstrap, selection[0] ?? "")
+      : { ...current, workstreamIds: uniqueIds(selection) });
     setEditingField(null);
   };
 
@@ -133,20 +121,22 @@ export function useTaskDetailsOverviewModel({
     handleAssignedChange,
     handleMentorChange,
     handleOwnerChange,
-    handleSubsystemChange,
+    handleTargetChange,
+    isRobot,
+    emptyTarget,
+    targetLabel,
     mentor: person(editableTask.mentorId, "Choose mentor"),
     owner: person(editableTask.ownerId, "Choose owner"),
-    primaryTargetOptions,
+    targetOptions,
     priorityPillClassName,
     priorityText,
     selectedAssigneeIds,
-    selectedPrimaryTargetId,
+    targetIds,
     setPriority,
     setSummary,
-    subsystemPillClassName,
-    subsystemPillStyle,
-    subsystemText,
-    getSubsystemOptionToneClassName,
+    targetPillClassName,
+    targetPillStyle,
+    targetText,
     taskSummary: taskDraft?.summary ?? activeTask.summary,
     taskPriorityOptions: TASK_PRIORITY_OPTIONS,
   };

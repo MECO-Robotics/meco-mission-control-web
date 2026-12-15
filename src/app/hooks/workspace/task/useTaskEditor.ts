@@ -1,3 +1,4 @@
+import { robotManufacturingProject } from "@/lib/taskDisciplines";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { toErrorMessage } from "@/lib/appUtils/common";
@@ -100,9 +101,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     setTimelineMilestoneCreateSignal((current) => current + 1);
   }
 
-  const isRobotManufacturing = taskModalMode &&
-    bootstrap.projects.some((project) => project.id === taskDraft.projectId && project.projectType === "robot") &&
-    bootstrap.workTypes.some((type) => type.id === taskDraft.workTypeId && type.code === "manufacturing");
+  const isRobotManufacturing = taskModalMode && robotManufacturingProject(bootstrap, taskDraft);
   let manufacturingError: string | null = null;
   if (isRobotManufacturing && !taskDraft.manufacturingDetails) {
     manufacturingError = "Open Advanced and add manufacturing details before saving this task.";

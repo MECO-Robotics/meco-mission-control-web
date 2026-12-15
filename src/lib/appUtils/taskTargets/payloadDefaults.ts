@@ -6,12 +6,13 @@ import { getDefaultSubsystemId, isMemberActiveInSeason, isStudentRole } from "@/
 
 type Project = BootstrapPayload["projects"][number];
 
-export function taskPeople(bootstrap: BootstrapPayload, project?: Project) {
+export function taskPeople(bootstrap: BootstrapPayload, project?: Project, assigned: string[] = []) {
   const active = project ? bootstrap.members.filter(member => isMemberActiveInSeason(member, project.seasonId)) : [];
   return {
     owners: active.filter(member => isStudentRole(member.role)),
     mentors: active.filter(member => member.role === "mentor"),
-    assignees: active.filter(member => isStudentRole(member.role) || member.role === "mentor"),
+    assignees: active.filter(member => isStudentRole(member.role) || member.role === "mentor" ||
+      (member.role === "unknown" && assigned.includes(member.id))),
   };
 }
 
@@ -25,12 +26,18 @@ export function getTaskProjectOptions(bootstrap: BootstrapPayload, project?: Pro
   };
 }
 
+export function taskProjectTargets(bootstrap: BootstrapPayload, project?: Project) {
+  const isRobot = project?.projectType === "robot";
+  return {
+    isRobot,
+    subsystems: isRobot ? bootstrap.subsystems.filter(item => item.projectId === project.id) : [],
+    workstreams: project && !isRobot ? bootstrap.workstreams.filter(item => item.projectId === project.id) : [],
+  };
+}
+
 function projectFields(bootstrap: BootstrapPayload, project?: Project, current?: TaskPayload) {
   const { workTypes, groups } = getTaskProjectOptions(bootstrap, project);
-  const subsystems = project?.projectType === "robot"
-    ? bootstrap.subsystems.filter(item => item.projectId === project.id)
-    : [];
-  const subsystemId = getDefaultSubsystemId({ subsystems });
+  const subsystemId = getDefaultSubsystemId(taskProjectTargets(bootstrap, project));
   return {
     projectId: project?.id ?? "",
     workTypeId: workTypes.find(item => item.id === current?.workTypeId)?.id ?? workTypes[0]?.id ?? "",
@@ -46,7 +53,7 @@ export function changeTaskProject(current: TaskPayload, bootstrap: BootstrapPayl
   if (current.projectId === projectId) return current;
   const project = bootstrap.projects.find(item => item.id === projectId);
   if (!project) return current;
-  const { owners, mentors, assignees } = taskPeople(bootstrap, project);
+  const { owners, mentors, assignees } = taskPeople(bootstrap, project, current.assigneeIds);
   const eligible = new Set(assignees.map(member => member.id));
   return {
     ...current,

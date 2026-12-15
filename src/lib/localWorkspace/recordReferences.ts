@@ -153,6 +153,7 @@ function clearReferences(snapshot: BootstrapPayload, resource: string, id: strin
       if (Array.isArray(risk.relatedTargets)) risk.relatedTargets = risk.relatedTargets.filter(target => target.kind !== kind || target.id !== id);
     }
     for (const task of snapshot.tasks) {
+      if (kind === "workstream") task.workstreamIds = task.workstreamIds.filter(targetId => targetId !== id);
       task.scheduleRefs = task.scheduleRefs.filter((reference) => reference.kind !== kind || reference.id !== id);
       task.partInstanceIds = task.partInstanceIds.filter((targetId) => kind !== "part-instance" || targetId !== id);
       task.subsystemIds = task.subsystemIds.filter((targetId) => kind !== "subsystem" || targetId !== id);

@@ -14,7 +14,7 @@ export type TaskDetailsEditableField =
   | "dueDate"
   | "targetMilestone"
   | "discipline"
-  | "subsystem"
+  | "target"
   | "mechanism"
   | "parts";
 
