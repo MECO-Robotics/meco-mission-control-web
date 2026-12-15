@@ -6,7 +6,7 @@ import { comparisonProblem } from "@/lib/practiceComparison";
 import { isPackingMilestone, preservesPackedItems, packingProblem, type PackingLine, type PackingManifest } from "../packingManifest";
 import { checkMemberAssignments, checkTaskAssignment, reconcileTeamPrimaries, teamSelection } from "./teamMembership";
 import { localTodayDate } from "@/lib/dateUtils";
-import { applyLocalTaskEdit } from "./taskEdit";
+import { applyLocalTaskEdit, checkedTaskSelections } from "./taskEdit";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
 import { refreshLocalTaskState } from "./taskState";
@@ -123,7 +123,8 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
 
   // Local creation commits in the same browser transaction and has no network response to replay.
   if (resource === "tasks" && method === "POST") delete body.operationId;
-  if (resource === "tasks" && id && method === "PATCH" && (body.expected || body.dependencyEdit)) {
+  if (resource === "tasks" && id && method === "PATCH") {
+    if (Object.hasOwn(body, "operationId")) throw localCommandError("Operation IDs are only valid when creating tasks.", 400);
     body = applyLocalTaskEdit(snapshot, id, rows[index], body);
   }
 
@@ -149,11 +150,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   const item = { ...(method === "POST" ? defaults(resource, snapshot) : rows[index]), ...body, id: id ?? newLocalId() } as Row;
   if (resource === "responsible-groups") {
     if (method === "POST") item.isArchived = false;
-    if (method === "PATCH" && Array.isArray(body.memberIds) && !Object.hasOwn(body, "primaryMemberIds")) {
-      const selected = new Set(body.memberIds);
-      item.primaryMemberIds = snapshot.responsibleGroups[index].primaryMemberIds.filter(id => selected.has(id));
-    }
-    Object.assign(item, teamSelection(snapshot, item));
+    Object.assign(item, teamSelection(snapshot, item, Object.hasOwn(body, "primaryMemberIds")));
   } else {
     validateRosterReferences(snapshot, item);
   }
@@ -207,7 +204,8 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       const problem = taskCreationProblem(body);
       if (problem) throw localCommandError(problem, body.status === "complete" ? 409 : 400);
     }
-    checkTaskAssignment(snapshot, item, rows[index]?.responsibleGroupId);
+    const project = checkTaskAssignment(snapshot, item, rows[index]?.responsibleGroupId);
+    Object.assign(item, checkedTaskSelections(snapshot, item, project));
     const removedFields = ["disciplineId", "blockers", "linkedManufacturingIds", "linkedPurchaseIds", "artifactIds"];
     if (removedFields.some((field) => Object.hasOwn(body, field))) throw new Error("Task commands use workTypeId, scheduleRefs, and typed domain references; removed Task fields are not accepted.");
     delete item.taskDependencies;

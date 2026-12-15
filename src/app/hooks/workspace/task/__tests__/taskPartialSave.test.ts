@@ -59,6 +59,7 @@ it("retries dependency creation after the Task write has succeeded", async () =>
   expect(render().taskModalMode).toBe("edit");
   expect(render().taskSaveError).toBe("dependency unavailable");
   expect(render().taskDraft.title).toBe("Retry task");
+  render().setTaskDraft(draft => ({ ...draft, taskDependencies: [] }));
   await render().handleTaskSubmit(event);
   expect(createTask).toHaveBeenCalledTimes(2);
   const [first, retry] = jest.mocked(createTask).mock.calls;
@@ -67,7 +68,9 @@ it("retries dependency creation after the Task write has succeeded", async () =>
   const command = { expected: {}, dependencyEdit: {
     before: [], after: [{ taskId: saved.id, refId: createBootstrap().tasks[0].id, kind: "task", requiredState: "complete", dependencyType: "hard" }],
   } };
-  expect(jest.mocked(updateTaskRecord).mock.calls.map(call => call[1])).toEqual([command, command]);
+  expect(jest.mocked(updateTaskRecord).mock.calls.map(call => call[1])).toEqual([
+    command, command, { expected: {}, dependencyEdit: { before: command.dependencyEdit.after, after: [] } },
+  ]);
   expect(render().taskModalMode).toBeNull();
 });
 
@@ -80,7 +83,14 @@ it("keeps the opening values across workspace refresh, a lost reply and a confli
     taskDependencies: [{ id: "hidden-edge", taskId: task.id, refId: prerequisite.id, kind: "task", dependencyType: "hard", requiredState: "complete", createdAt: "today" }] };
   render().openEditTaskModal(task);
   expect(render().taskDraft.taskDependencies).toMatchObject([{ id: "hidden-edge" }]);
-  render().setTaskDraft(current => ({ ...current, title: "Edited from web" }));
+  const original = render().taskDraft;
+  render().setTaskDraft(current => ({ ...current, taskDependencies: current.taskDependencies?.map(edge => ({
+    ...edge, kind: "milestone", refId: "",
+  })) }));
+  await render().handleTaskSubmit(event);
+  expect(updateTaskRecord).not.toHaveBeenCalled();
+  expect(render().taskSaveError).toMatch(/Choose a target/);
+  render().setTaskDraft({ ...original, title: "Edited from web" });
   dependencies.bootstrap = { ...dependencies.bootstrap, tasks: [{ ...task, title: "Another editor's title" }],
     taskDependencies: [{ id: "new-edge", taskId: task.id, refId: "other", kind: "task", dependencyType: "soft", requiredState: "complete", createdAt: "today" }] };
   dependencies.scopedBootstrap = dependencies.bootstrap;

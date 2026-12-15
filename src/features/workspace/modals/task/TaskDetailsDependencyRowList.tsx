@@ -1,8 +1,9 @@
+import { dependencyRequirement } from "@/lib/appUtils/taskTargets/dependencies";
 import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
 import type { DropdownOption } from "../../shared/model/workspaceTypes";
 import type { Dispatch, SetStateAction } from "react";
-import type { TaskDependencyKind, TaskDependencyType, PartInstanceDependencyCondition } from "@/types/common";
-import type { TaskPayload } from "@/types/payloads/task";
+import type { TaskDependencyKind, TaskDependencyType } from "@/types/common";
+import type { TaskDependencyDraft } from "@/types/payloads/task";
 import { IconTasks, IconTrash } from "@/components/shared/Icons";
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";
 import {
@@ -13,27 +14,18 @@ import {
 import { TaskDetailReveal } from "./details/TaskDetailReveal";
 import { TaskDetailsDependencyEditActions } from "./TaskDetailsDependencyEditActions";
 
-type TaskDependencyDraft = NonNullable<TaskPayload["taskDependencies"]>[number];
-
-interface TaskDetailsDependencyRow {
-  dependencyType?: TaskDependencyType | null;
+interface TaskDetailsDependencyRow extends TaskDependencyDraft {
   key: string;
-  kind: TaskDependencyKind;
   name: string;
-  refId: string;
-  requiredState?: string | null;
-  requiredCondition?: PartInstanceDependencyCondition;
 }
 
 interface TaskDetailsDependencyRowListProps {
   canInlineEdit: boolean;
   dependencyRows: readonly TaskDetailsDependencyRow[];
   editingDependencyKey: string | null;
-  getDependencyDefaultState: (kind: TaskDependencyKind) => string;
   getDependencyTargetOptions: (kind: TaskDependencyKind) => DropdownOption[];
   removeDependencyDraft: (dependencyKey: string) => void;
   setEditingDependencyKey: Dispatch<SetStateAction<string | null>>;
-  setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
   updateDependencyDraft: (dependencyKey: string, updates: Partial<TaskDependencyDraft>) => void;
 }
 
@@ -47,11 +39,9 @@ export function TaskDetailsDependencyRowList({
   canInlineEdit,
   dependencyRows,
   editingDependencyKey,
-  getDependencyDefaultState,
   getDependencyTargetOptions,
   removeDependencyDraft,
   setEditingDependencyKey,
-  setTaskDraft,
   updateDependencyDraft,
 }: TaskDetailsDependencyRowListProps) {
   return (
@@ -59,7 +49,7 @@ export function TaskDetailsDependencyRowList({
       {dependencyRows.map((dependency, index) => {
         const isEditing = canInlineEdit && editingDependencyKey === dependency.key;
 
-        if (isEditing && setTaskDraft) {
+        if (isEditing) {
           return (
             <div className="task-details-dependency-row task-details-dependency-row-edit" key={dependency.key}>
               <label className="field task-details-dependency-editor-field">
@@ -155,7 +145,7 @@ export function TaskDetailsDependencyRowList({
                   <span style={{ color: "var(--text-title)" }}>Required state</span>
                   <input
                     onChange={(event) => updateDependencyDraft(dependency.key, { requiredState: event.target.value })}
-                    placeholder={getDependencyDefaultState(dependency.kind)}
+                    placeholder={dependencyRequirement(dependency.kind).requiredState}
                     style={{ background: "var(--bg-panel)", border: "1px solid var(--border-base)", color: "var(--text-title)" }}
                     value={dependency.requiredState ?? ""}
                   />
@@ -185,6 +175,7 @@ export function TaskDetailsDependencyRowList({
               </label>
               <TaskDetailsDependencyEditActions
                 index={index}
+                complete={Boolean(dependency.refId.trim())}
                 onDone={() => setEditingDependencyKey(null)}
                 onRemove={() => removeDependencyDraft(dependency.key)}
               />

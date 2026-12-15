@@ -2,20 +2,13 @@ import type { MemberRecord } from "@/types/recordsOrganization";
 import { indexRecordsById } from "@/lib/recordIds";
 import { isMemberActiveInSeason, isStudentRole } from "@/lib/appUtils/common";
 import type { BootstrapPayload } from "@/types/bootstrap";
-import { localCommandError } from "./commandValues";
+import { localCommandError, selectedIds } from "./commandValues";
 
-function teamIds(value: unknown): string[] {
-  if (!Array.isArray(value) || value.some(id => typeof id !== "string" || !id.trim())) {
-    throw localCommandError("Select valid team projects and members.", 400);
-  }
-  return [...new Set(value.map(id => id.trim()))];
-}
-
-export function teamSelection(snapshot: BootstrapPayload, team: Record<string, unknown>) {
+export function teamSelection(snapshot: BootstrapPayload, team: Record<string, unknown>, explicitPrimaries: boolean) {
   const { seasonId } = team;
-  const projectIds = teamIds(team.projectIds);
-  const memberIds = teamIds(team.memberIds);
-  const primaryMemberIds = teamIds(team.primaryMemberIds);
+  const projectIds = selectedIds(team.projectIds);
+  const memberIds = selectedIds(team.memberIds);
+  const primaryMemberIds = selectedIds(team.primaryMemberIds).filter(id => explicitPrimaries || memberIds.includes(id));
   const projects = new Set(snapshot.projects.filter(project => project.seasonId === seasonId).map(project => project.id));
   const members = new Map(snapshot.members.map(member => [member.id, member]));
   if (typeof seasonId !== "string" || !snapshot.seasons.some(season => season.id === seasonId) ||
@@ -47,11 +40,6 @@ function eligibleForTask(member: MemberRecord, task: Assignment, seasonId: strin
 export function checkTaskAssignment(snapshot: BootstrapPayload, task: Record<string, unknown>, previousTeam: unknown) {
   const project = snapshot.projects.find(item => item.id === task.projectId);
   if (!project) throw localCommandError("The selected project does not exist.", 400);
-  if (Array.isArray(task.workstreamIds) && task.workstreamIds.some(id =>
-    !snapshot.workstreams.some(stream => stream.id === id && stream.projectId === project.id),
-  )) {
-    throw localCommandError("Choose workstreams from the task's project.", 400);
-  }
   if (task.responsibleGroupId) {
     const group = snapshot.responsibleGroups.find(item => item.id === task.responsibleGroupId);
     if (!group || group.seasonId !== project.seasonId || (group.projectIds.length && !group.projectIds.includes(project.id)) ||
@@ -61,7 +49,7 @@ export function checkTaskAssignment(snapshot: BootstrapPayload, task: Record<str
   }
 
   const members = indexRecordsById(snapshot.members);
-  const ids = [task.ownerId, task.mentorId, ...teamIds(task.assigneeIds ?? [])];
+  const ids = [task.ownerId, task.mentorId, ...selectedIds(task.assigneeIds)];
   for (const id of ids) {
     if (id == null) continue;
     const member = typeof id === "string" && members[id];
@@ -69,6 +57,7 @@ export function checkTaskAssignment(snapshot: BootstrapPayload, task: Record<str
       throw localCommandError("Choose an active student or lead as owner and an active mentor for this season.", 400);
     }
   }
+  return project;
 }
 
 export function checkMemberAssignments(snapshot: BootstrapPayload, member: MemberRecord) {

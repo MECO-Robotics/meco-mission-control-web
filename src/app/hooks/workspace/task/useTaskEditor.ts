@@ -13,7 +13,7 @@ import { buildEmptyTaskPayload } from "@/lib/appUtils/taskTargets/payloadDefault
 import { taskToPayload } from "@/lib/appUtils/taskTargets/conversions";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { useCatalogEditorLifecycle } from "@/app/workspaceCatalog/useCatalogEditorLifecycle";
-import { applyTaskEditIntentToDraft } from "./taskEditIntentDraft";
+import { newTaskDependency } from "@/lib/appUtils/taskTargets/dependencies";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskWorkflowStatus } from "@/types/common";
@@ -39,6 +39,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
   const [activeTimelineTaskDetailId, setActiveTimelineTaskDetailId] = useState<string | null>(null);
   const [taskDraft, setTaskDraft] = useState<TaskPayload>(() => buildEmptyTaskPayload(EMPTY_BOOTSTRAP));
   const opening = useRef<TaskOpening | null>(null);
+  const pendingEdit = useRef<TaskPayload | null>(null);
   const pendingCreate = useRef<{ operationId: string; payload: TaskPayload } | null>(null);
   const [taskSaveError, setTaskSaveError] = useState<string | null>(null);
   const [showTimelineCreateToggleInTaskModal, setShowTimelineCreateToggleInTaskModal] = useState(false);
@@ -51,6 +52,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
   const resetTaskEditor = useCallback(() => {
     resetEditor();
     opening.current = null;
+    pendingEdit.current = null;
     pendingCreate.current = null;
     setTaskSaveError(null);
   }, [resetEditor]);
@@ -83,7 +85,9 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     // Dependency edits compare the complete opening set, including hidden targets.
     const draft = taskToPayload(task, bootstrap);
     opening.current = { taskId: task.id, original: task, draft: normalizeTaskPayload(draft) };
-    setTaskDraft(applyTaskEditIntentToDraft(draft, options));
+    setTaskDraft(options?.intentState === "waiting-on-dependency"
+      ? { ...draft, taskDependencies: [...(draft.taskDependencies ?? []), newTaskDependency("task")] }
+      : draft);
     setShowTimelineCreateToggleInTaskModal(false);
     setTaskModalMode("edit");
   }
@@ -122,6 +126,9 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
 
     try {
       const payload = normalizeTaskPayload(taskDraft);
+      if (payload.taskDependencies?.some(edge => !edge.refId)) {
+        throw new Error("Choose a target for each dependency or remove the unfinished dependency.");
+      }
       const isEdit = taskModalMode === "edit";
       let initial = opening.current;
       if (!isEdit) {
@@ -145,11 +152,21 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
         }
       }
       if (!initial) return;
-      const patch = taskChanges(initial, payload);
-      if (patch) {
-        const saved = await updateTaskRecord(initial.taskId, patch, handleUnauthorized);
+      // A lost acknowledgement can make a later revert look unchanged. Resolve the earlier
+      // command first, then compare the current draft against what was actually submitted.
+      const attempts = isEdit && pendingEdit.current ? [pendingEdit.current, payload] : [payload];
+      for (const draft of attempts) {
+        const change = taskChanges(initial, draft);
+        if (!change) continue;
+        if (operation.isCurrent() && !shouldHandleLocally("/tasks")) pendingEdit.current = draft;
+        const saved = await updateTaskRecord(initial.taskId, change.command, handleUnauthorized);
         if (!workspace.isCurrent()) return;
         publish(saved);
+        initial = change.nextOpening;
+        if (operation.isCurrent()) {
+          pendingEdit.current = null;
+          opening.current = initial;
+        }
       }
       const refreshed = await operation.refresh();
       if (operation.isCurrent()) {
@@ -158,9 +175,11 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
       }
     } catch (error) {
       if (operation.isCurrent()) {
-        if (error instanceof Error && "statusCode" in error && error.statusCode === 400) pendingCreate.current = null;
+        const status = error instanceof Error && "statusCode" in error ? error.statusCode : null;
+        if (status === 400 || status === 409) pendingEdit.current = null;
+        if (status === 400) pendingCreate.current = null;
         setTaskSaveError(toErrorMessage(error));
-        if (error instanceof Error && "statusCode" in error && error.statusCode === 409) await operation.refresh();
+        if (status === 409) await operation.refresh();
       }
     } finally {
       operation.finish();

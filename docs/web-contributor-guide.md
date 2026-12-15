@@ -52,7 +52,7 @@ Task target selection and normalization share `taskPartPlacement` in `src/lib/ap
 
 Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.
 
-A task creation retry in the same editor reuses the original POST and operation ID. Once the server acknowledges creation, the editor sends changes and dependencies through the same conditional PATCH used for an existing task. The initial dependency list is empty. A conflicting addition by another editor requires a refresh and review.
+A task creation retry in the same editor reuses the original POST and operation ID. Once the server acknowledges creation, the editor sends changes and dependencies through the same conditional PATCH used for an existing task. The initial dependency list is empty. After a lost PATCH response, retry the submitted edit before applying further changes, including reverts. Every dependency needs a target until explicitly removed. Conflicting additions require a refresh and review.
 
 Milestone task matching evaluates requirement targets once and includes explicit schedule links. Custom requirements associate work without certifying readiness. Published task artifacts satisfy complete and QA-passed requirements. Part iterations come from the part definition.
 

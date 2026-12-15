@@ -52,11 +52,11 @@ export interface TaskOpening {
 }
 
 function dependencies(taskId: string, rows: TaskPayload["taskDependencies"]) {
-  return (rows ?? []).filter(edge => edge.refId).map(edge => buildTaskDependencyPayload(taskId, edge));
+  return (rows ?? []).map(edge => buildTaskDependencyPayload(taskId, edge));
 }
 
 // Creation starts with no edges. The same conditional edit handles initial links and later retries.
-export function taskChanges({ taskId, original, draft }: TaskOpening, payload: TaskPayload): TaskEditCommand | null {
+export function taskChanges({ taskId, original, draft }: TaskOpening, payload: TaskPayload): { command: TaskEditCommand; nextOpening: TaskOpening } | null {
   const { status, taskDependencies, ...fields } = payload;
   const editable = status === "unrecorded" ? fields : { ...fields, status };
   const changed = Object.entries(editable).filter(([name, value]) =>
@@ -69,5 +69,10 @@ export function taskChanges({ taskId, original, draft }: TaskOpening, payload: T
   const expected = Object.fromEntries(changed.map(([name]) => [
     name, original[name as keyof TaskPayload] ?? (name === "photoUrl" ? "" : null),
   ]));
-  return { ...Object.fromEntries(changed), expected, ...(sameLinks ? {} : { dependencyEdit: { before, after } }) };
+  const updates = Object.fromEntries(changed);
+  return {
+    command: { ...updates, expected, ...(sameLinks ? {} : { dependencyEdit: { before, after } }) },
+    // Only advance expectations for fields this command writes.
+    nextOpening: { taskId, original: { ...original, ...updates }, draft: payload },
+  };
 }

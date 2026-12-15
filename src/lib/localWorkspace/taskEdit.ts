@@ -1,8 +1,9 @@
 import { assertDependenciesRemovable } from "./recordReferences";
-import { localCommandError, newLocalId } from "./commandValues";
+import { localCommandError, newLocalId, selectedIds } from "./commandValues";
 import { buildTaskDependencyPayload } from "@/lib/appUtils/taskTargets/commands";
-import { resolveTaskTargetIds } from "@/lib/appUtils/taskTargets/normalization";
-import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
+import { resolveTaskTargetIds, taskPartPlacement } from "@/lib/appUtils/taskTargets/normalization";
+import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
+import { getWorkTypesForProject } from "@/lib/taskDisciplines";
 import { isTaskDependencySatisfied } from "@/lib/taskDependencies";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskDependencyPayload, TaskEditCommand } from "@/types/payloads/task";
@@ -12,27 +13,54 @@ function key(value: unknown) {
     ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
 }
 
+function taskSelections(snapshot: BootstrapPayload, task: Record<string, unknown>) {
+  return {
+    ...resolveTaskTargetIds(snapshot, {
+      subsystemIds: selectedIds(task.subsystemIds),
+      mechanismIds: selectedIds(task.mechanismIds),
+      partInstanceIds: selectedIds(task.partInstanceIds),
+    }),
+    workstreamIds: selectedIds(task.workstreamIds),
+    assigneeIds: taskAssigneeIds({
+      ownerId: typeof task.ownerId === "string" ? task.ownerId : null,
+      assigneeIds: selectedIds(task.assigneeIds),
+    }),
+  };
+}
+
+export function checkedTaskSelections(
+  snapshot: BootstrapPayload,
+  task: Record<string, unknown>,
+  project: BootstrapPayload["projects"][number],
+) {
+  const selection = taskSelections(snapshot, task);
+  const { subsystemIds, mechanismIds, partInstanceIds, workstreamIds } = selection;
+  if (!getWorkTypesForProject(snapshot, project).some(type => type.id === task.workTypeId)) {
+    throw localCommandError("Choose an active work type for this project.", 400);
+  }
+  if (workstreamIds.some(id => !snapshot.workstreams.some(stream => stream.id === id && stream.projectId === project.id))) {
+    throw localCommandError("Choose workstreams from the task's project.", 400);
+  }
+  if (project.projectType === "robot" && !subsystemIds.length) {
+    throw localCommandError("Select at least one subsystem, mechanism, or part instance target.", 400);
+  }
+  if (subsystemIds.some(id => !snapshot.subsystems.some(row => row.id === id && row.projectId === project.id)) ||
+      mechanismIds.some(id => !snapshot.mechanisms.some(row => row.id === id && subsystemIds.includes(row.subsystemId))) ||
+      partInstanceIds.some(id => {
+        const part = snapshot.partInstances.find(row => row.id === id);
+        return !part || !subsystemIds.includes(taskPartPlacement(part).subsystemId ?? "");
+      })) {
+    throw localCommandError("Choose targets from the task's project.", 400);
+  }
+  return selection;
+}
+
 export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, task: Record<string, unknown>, command: TaskEditCommand) {
   const { expected, dependencyEdit, ...fields } = command;
   const patch: Record<string, unknown> = {};
-  const normalized = (input: Record<string, unknown>) => {
-    const normalizedFields = { ...input };
-    if (["subsystemIds", "mechanismIds", "partInstanceIds"].some(field => Object.hasOwn(input, field))) {
-      Object.assign(normalizedFields, resolveTaskTargetIds(snapshot, {
-        subsystemIds: normalizeTaskTargetIds(input.subsystemIds ?? task.subsystemIds),
-        mechanismIds: normalizeTaskTargetIds(input.mechanismIds ?? task.mechanismIds),
-        partInstanceIds: normalizeTaskTargetIds(input.partInstanceIds ?? task.partInstanceIds),
-      }));
-    }
-    if (Object.hasOwn(input, "workstreamIds")) normalizedFields.workstreamIds = normalizeTaskTargetIds(input.workstreamIds);
-    if (Object.hasOwn(input, "assigneeIds") || Object.hasOwn(input, "ownerId")) {
-      const ids = normalizeTaskTargetIds(input.assigneeIds ?? task.assigneeIds);
-      const owner = Object.hasOwn(input, "ownerId") ? input.ownerId : task.ownerId;
-      normalizedFields.assigneeIds = ids.length ? ids : normalizeTaskTargetIds([owner]);
-    }
-    return normalizedFields;
-  };
-  const canonical = normalized(fields);
+  const canonical: Record<string, unknown> = expected
+    ? { ...fields, ...taskSelections(snapshot, { ...task, ...fields }) }
+    : fields;
   const conflict = (field: string) => localCommandError(`This task's ${field} changed since you opened it. Refresh and reopen the task to review the latest changes.`, 409);
   for (const [field, value] of Object.entries(fields)) {
     const current = task[field] ?? (field === "photoUrl" ? "" : null);
@@ -89,5 +117,5 @@ export function applyLocalTaskEdit(snapshot: BootstrapPayload, taskId: string, t
       snapshot.taskDependencies = [...otherEdges, ...desired];
     }
   }
-  return normalized(patch);
+  return patch;
 }
