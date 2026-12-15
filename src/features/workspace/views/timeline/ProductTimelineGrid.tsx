@@ -1,3 +1,4 @@
+import { ClearResultsButton } from "../../shared/filters/ClearResultsButton";
 import { formatTaskDetailStatus } from "@/features/workspace/shared/model/workspaceOptions";
 import React, { useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -182,7 +183,7 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
       }) : (
         <p className="product-timeline-empty">
           No tasks match this schedule.
-          {onClearResults && <button type="button" className="ghost-button" onClick={onClearResults}>Clear search and filters</button>}
+          <ClearResultsButton onClick={onClearResults} />
         </p>
       )}
       </ProductTimelineDependencies>

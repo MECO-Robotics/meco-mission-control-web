@@ -83,6 +83,12 @@
   color: var(--text-copy);
 }
 
+.empty-state-action {
+  display: block;
+  justify-self: start;
+  margin-top: 0.5rem;
+}
+
 .modal-scrim {
   position: fixed;
   inset: 0;

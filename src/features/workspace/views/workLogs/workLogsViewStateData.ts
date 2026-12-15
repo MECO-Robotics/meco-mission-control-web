@@ -2,15 +2,9 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkLogRecord } from "@/types/recordsExecution";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { filterSelectionIncludes, filterSelectionIntersects } from "@/features/workspace/shared/filters/workspaceFilterUtils";
+import { formatDate } from "@/lib/appUtils/common";
 import type { MembersById, SubsystemsById } from "@/features/workspace/shared/model/workspaceTypes";
-import type { WorkLogSortMode } from "./workLogsViewState";
-
-export type WorkLogsSummaryState = {
-  activeContributorCount: number;
-  loggedHours: number;
-  remainingHours: number;
-  totalLogs: number;
-};
+import type { WorkLogSortMode, WorkLogsViewState } from "./workLogsViewState";
 
 export function filterTestFindingsForHistory(
   testFindings: BootstrapPayload["testFindings"],
@@ -33,98 +27,44 @@ export function filterTestFindingsForHistory(
   });
 }
 
-function workLogMatchesPersonFilter(workLog: WorkLogRecord, activePersonFilter: FilterSelection) {
-  return activePersonFilter.length === 0 ||
-    workLog.participantIds.some((participantId) =>
-      filterSelectionIncludes(activePersonFilter, participantId),
-    );
-}
-
-export function filterSummaryWorkLogs(
-  workLogs: BootstrapPayload["workLogs"],
-  activePersonFilter: FilterSelection,
-  search: string,
-  membersById: MembersById,
-  subsystemsById: SubsystemsById,
-  taskById: Record<string, BootstrapPayload["tasks"][number]>,
-) {
-  const query = search.trim().toLowerCase();
-
-  return workLogs.filter((workLog) => {
-    if (!workLogMatchesPersonFilter(workLog, activePersonFilter)) {
-      return false;
-    }
-
-    if (!query) {
-      return true;
-    }
-
-    return workLogMatchesSearch({
-      membersById,
-      query,
-      subsystemsById,
-      task: taskById[workLog.taskId],
-      workLog,
-    });
-  });
-}
-
-export function buildWorkLogsSummaryState({
-  activePersonFilter,
-  bootstrap,
-  summaryWorkLogs,
-}: {
-  activePersonFilter: FilterSelection;
-  bootstrap: BootstrapPayload;
-  summaryWorkLogs: BootstrapPayload["workLogs"];
-}): WorkLogsSummaryState {
-  const summaryTaskIds = new Set(summaryWorkLogs.map((workLog) => workLog.taskId));
-  const taskPool =
-    activePersonFilter.length === 0
-      ? bootstrap.tasks
-      : bootstrap.tasks.filter((task) => summaryTaskIds.has(task.id));
-  const plannedHours = taskPool.reduce(
-    (total, task) => total + Math.max(0, Number(task.estimatedHours) || 0),
-    0,
-  );
-  const loggedHours = summaryWorkLogs.reduce(
-    (total, workLog) => total + (workLog.recordType === "reconstructed" ? 0 : Math.max(0, Number(workLog.hours) || 0)),
-    0,
-  );
-
-  const totalLogs = summaryWorkLogs.length;
-  const contributorIds = new Set<string>();
-  summaryWorkLogs.forEach((workLog) => {
-    workLog.participantIds.forEach((participantId) => contributorIds.add(participantId));
-  });
-
-  const remainingHours = Math.max(0, plannedHours - loggedHours);
-
-  return {
-    activeContributorCount: contributorIds.size,
-    loggedHours,
-    remainingHours,
-    totalLogs,
-  };
-}
-
 export function filterAndSortWorkLogs({
+  activePersonFilter,
+  membersById,
+  projectById,
+  search,
   sortMode,
   subsystemFilter,
+  subsystemsById,
   taskById,
   workLogs,
-}: {
+}: Pick<WorkLogsViewState, "projectById" | "search" | "subsystemFilter" | "taskById"> & {
+  activePersonFilter: FilterSelection;
+  membersById: MembersById;
   sortMode: WorkLogSortMode;
-  subsystemFilter: FilterSelection;
-  taskById: Record<string, BootstrapPayload["tasks"][number]>;
-  workLogs: BootstrapPayload["workLogs"];
-}): WorkLogRecord[] {
-  const filtered = workLogs.filter((workLog) =>
-    subsystemFilter.length === 0 || filterSelectionIntersects(
-      subsystemFilter,
-      taskById[workLog.taskId]?.subsystemIds ?? [],
-    ),
-  );
+  subsystemsById: SubsystemsById;
+  workLogs: WorkLogRecord[];
+}) {
+  const query = search.trim().toLowerCase();
+  const filtered = workLogs.filter((log) => {
+    const task = taskById[log.taskId];
+    const subsystemIds = task?.subsystemIds ?? [];
+    if (!filterSelectionIntersects(activePersonFilter, log.participantIds) ||
+        !filterSelectionIntersects(subsystemFilter, subsystemIds)) return false;
+    if (!query) return true;
+
+    return [
+      log.notes,
+      log.date,
+      log.date && formatDate(log.date),
+      log.sourceReference,
+      log.recordType,
+      task?.title,
+      task?.summary,
+      task && projectById[task.projectId]?.name,
+      ...log.participantIds.map(id => membersById[id]?.name),
+      ...subsystemIds.map(id => subsystemsById[id]?.name),
+    ].join(" ").toLowerCase().includes(query);
+  });
 
   const compareDate = (left: string | null, right: string | null) => (left ?? "").localeCompare(right ?? "");
   return filtered.sort((left, right) => {
@@ -142,39 +82,4 @@ export function filterAndSortWorkLogs({
 
     return compareDate(right.date, left.date) || compareDate(left.taskId, right.taskId);
   });
-}
-
-function workLogMatchesSearch({
-  membersById,
-  query,
-  subsystemsById,
-  task,
-  workLog,
-}: {
-  membersById: MembersById;
-  query: string;
-  subsystemsById: SubsystemsById;
-  task: BootstrapPayload["tasks"][number] | undefined;
-  workLog: WorkLogRecord;
-}) {
-  const participantNames = workLog.participantIds
-    .map((participantId) => membersById[participantId]?.name ?? "")
-    .join(" ");
-  const subsystemText = task
-    ? task.subsystemIds
-        .map((subsystemId) => subsystemsById[subsystemId]?.name ?? "")
-        .join(" ")
-    : "";
-
-  return [
-    workLog.notes,
-    workLog.date ?? "",
-    task?.title ?? "",
-    task?.summary ?? "",
-    participantNames,
-    subsystemText,
-  ]
-    .join(" ")
-    .toLowerCase()
-    .includes(query);
 }

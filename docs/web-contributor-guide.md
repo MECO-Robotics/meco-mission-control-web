@@ -52,6 +52,10 @@ Task target selection and normalization share `taskPartPlacement` in `src/lib/ap
 
 Global work logs and QA reports start without a selected task. Only a task opened in the current scope can prefill the picker. Keep notes intact if the task disappears and require a valid selection before submission.
 
+Escape in a populated topbar search clears only the query. In compact mode, Escape on the empty search closes it and returns focus to the search button.
+
+Work logs match the displayed project and date, raw date, source reference, record type, participant, task, notes and subsystem. Work logs, Purchases, Parts, Materials and Tools use the same reset behavior as planning views. The filter menu clears view and column filters. The empty result action also clears the query. Parts returns to hiding archived definitions. Purchase column choices use the same labels as their filter predicates, including “Quantity not listed”.
+
 Kanban and Schedule share task search across title, summary, project, subsystem, workstream, priority and status. Clearing menu filters keeps the query. Clearing from an empty result also removes the query. Keep workspace scope, sorting and grouping unchanged.
 
 Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.

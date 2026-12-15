@@ -46,6 +46,7 @@ export function WorkLogsToolbar({
             <CompactFilterMenu
               activeCount={subsystemFilter.length}
               ariaLabel="Work log filters"
+              onClearFilters={() => setSubsystemFilter([])}
               buttonLabel="Filters"
               className="materials-filter-menu"
               items={[
