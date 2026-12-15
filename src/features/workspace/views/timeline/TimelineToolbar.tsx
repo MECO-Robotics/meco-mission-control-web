@@ -1,79 +1,39 @@
-import React from "react";
+import React, { type ReactNode } from "react";
 import { ArrowDownUp } from "lucide-react";
-import type { BootstrapPayload } from "@/types/bootstrap";
 import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/TopbarResponsiveSearch";
 import { CompactFilterMenu } from "@/features/workspace/shared/filters/workspaceCompactFilterMenu";
 import { FilterDropdown } from "@/features/workspace/shared/filters/FilterDropdown";
-import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
 import { formatTimelineZoomLabel, TIMELINE_ZOOM_MAX, TIMELINE_ZOOM_MIN } from "@/features/workspace/shared/timeline/timelineZoom";
 import type { TimelineViewInterval } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { SchedulePeriodControls } from "@/features/workspace/views/taskCalendar/SchedulePeriodControls";
 import { WorkspaceTopbarZoom } from "@/features/workspace/shared/topbar";
-import { TaskFilterMenu } from "@/features/workspace/shared/task/TaskFilterMenu";
 import { TASK_GROUP_OPTIONS, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface TimelineToolbarProps {
-  activeFilterCount: number;
+  filterMenu: ReactNode;
   groupBy: TaskGroupBy;
   onGroupByChange: (value: TaskGroupBy) => void;
-  activePersonFilter: FilterSelection;
-  bootstrap: BootstrapPayload;
-  workTypeFilter: FilterSelection;
-  workTypeFilterOptions: DropdownOption[];
-  isAllProjectsView: boolean;
   onAdjustZoom: (direction: 1 | -1) => void;
-  onChangePersonFilter: (value: FilterSelection) => void;
   onIntervalChange: (value: TimelineViewInterval) => void;
   onSearchChange: (value: string) => void;
   onShiftPeriod: (direction: -1 | 1) => void;
   onToday: () => void;
-  priorityFilter: FilterSelection;
-  projectFilter: FilterSelection;
-  responsibleGroupFilter: FilterSelection;
   searchFilter: string;
-  setWorkTypeFilter: (value: FilterSelection) => void;
-  setPriorityFilter: (value: FilterSelection) => void;
-  setProjectFilter: (value: FilterSelection) => void;
-  setResponsibleGroupFilter: (value: FilterSelection) => void;
-  setStatusFilter: (value: FilterSelection) => void;
-  setSubsystemFilter: (value: FilterSelection) => void;
-  statusFilter: FilterSelection;
-  subsystemFilter: FilterSelection;
-  subsystemFilterOptions: DropdownOption[];
   timelinePeriodLabel: string;
   timelineZoom: number;
   viewInterval: TimelineViewInterval;
 }
 
 export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
-  activeFilterCount,
+  filterMenu,
   groupBy,
   onGroupByChange,
-  activePersonFilter,
-  bootstrap,
-  workTypeFilter,
-  workTypeFilterOptions,
-  isAllProjectsView,
   onAdjustZoom,
-  onChangePersonFilter,
   onIntervalChange,
   onSearchChange,
   onShiftPeriod,
   onToday,
-  priorityFilter,
-  projectFilter,
-  responsibleGroupFilter,
   searchFilter,
-  setWorkTypeFilter,
-  setPriorityFilter,
-  setProjectFilter,
-  setResponsibleGroupFilter,
-  setStatusFilter,
-  setSubsystemFilter,
-  statusFilter,
-  subsystemFilter,
-  subsystemFilterOptions,
   timelinePeriodLabel,
   timelineZoom,
   viewInterval,
@@ -83,27 +43,7 @@ export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
       actionCount={2}
       actions={
         <>
-          <TaskFilterMenu view="timeline"
-            activeFilterCount={activeFilterCount}
-            activePersonFilter={activePersonFilter}
-            bootstrap={bootstrap}
-            workTypeFilter={workTypeFilter}
-            workTypeFilterOptions={workTypeFilterOptions}
-            isAllProjectsView={isAllProjectsView}
-            onChangePersonFilter={onChangePersonFilter}
-            priorityFilter={priorityFilter}
-            projectFilter={projectFilter}
-            responsibleGroupFilter={responsibleGroupFilter}
-            setWorkTypeFilter={setWorkTypeFilter}
-            setPriorityFilter={setPriorityFilter}
-            setProjectFilter={setProjectFilter}
-            setResponsibleGroupFilter={setResponsibleGroupFilter}
-            setStatusFilter={setStatusFilter}
-            setSubsystemFilter={setSubsystemFilter}
-            statusFilter={statusFilter}
-            subsystemFilter={subsystemFilter}
-            subsystemFilterOptions={subsystemFilterOptions}
-          />
+          {filterMenu}
           <CompactFilterMenu
             activeCount={0}
             ariaLabel="Sort schedule"

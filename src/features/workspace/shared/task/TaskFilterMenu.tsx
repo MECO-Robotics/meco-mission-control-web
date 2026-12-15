@@ -13,6 +13,7 @@ type Select = (selection: FilterSelection) => void;
 
 type TaskFilterMenuProps = {
   activeFilterCount: number;
+  onClearFilters: () => void;
   bootstrap: BootstrapPayload;
   isAllProjectsView: boolean;
   workTypeFilter: FilterSelection;
@@ -102,6 +103,7 @@ export function TaskFilterMenu(props: TaskFilterMenuProps) {
   return (
     <CompactFilterMenu
       activeCount={props.activeFilterCount}
+      onClearFilters={props.onClearFilters}
       ariaLabel={schedule ? "Schedule filters" : "Task filters"}
       buttonLabel="Filters"
       className={schedule ? "materials-filter-menu timeline-roster-filter" : "task-queue-filter-menu"}

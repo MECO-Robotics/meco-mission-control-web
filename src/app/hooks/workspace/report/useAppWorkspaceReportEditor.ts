@@ -92,8 +92,9 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
 
   const openCreateWorkLogModal = useCallback((taskId?: string) => {
     const draft = buildEmptyWorkLogPayload(model.scopedBootstrap, model.activePersonFilter.length === 1 ? model.activePersonFilter[0] : model.signedInMember?.id);
-    leaveTaskDetails(taskId);
-    model.setWorkLogDraft({ ...draft, taskId: taskId ?? draft.taskId });
+    const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskId);
+    leaveTaskDetails(task?.id);
+    model.setWorkLogDraft({ ...draft, taskId: task?.id ?? "" });
     model.setWorkLogModalMode("create");
   }, [leaveTaskDetails, model]);
 
@@ -103,9 +104,9 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     const canSubmitQa = Boolean(model.sessionUser && !model.isPublicDemoSession && model.signedInMember && ["lead", "mentor", "admin"].includes(model.signedInMember.role));
     if (!canSubmitQa) return;
     const draft = buildEmptyQaReportPayload(model.scopedBootstrap, model.activePersonFilter.length === 1 ? model.activePersonFilter[0] : null);
-    const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskId) ?? model.scopedBootstrap.tasks[0];
-    leaveTaskDetails(taskId);
-    model.setQaReportDraft({ ...draft, targetRefs: task ? [{ kind: "task", id: task.id }] : [], projectId: task?.projectId ?? draft.projectId });
+    const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskId);
+    leaveTaskDetails(task?.id);
+    model.setQaReportDraft(task ? { ...draft, targetRefs: [{ kind: "task", id: task.id }], projectId: task.projectId } : draft);
     model.setQaReportModalMode("create");
   }, [leaveTaskDetails, model]);
 
@@ -192,9 +193,9 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     model.setDataMessage(null);
 
     try {
-      const taskExists = model.bootstrap.tasks.some((task) => task.id === model.workLogDraft.taskId);
+      const taskExists = model.scopedBootstrap.tasks.some((task) => task.id === model.workLogDraft.taskId);
       if (!taskExists) {
-        model.setDataMessage("Please choose a real task before saving the work log.");
+        model.setDataMessage("Choose a task in this workspace before saving the work log.");
         return;
       }
 
@@ -239,9 +240,9 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
 
     try {
       const taskRef = model.qaReportDraft.targetRefs.find((ref) => ref.kind === "task");
-      const taskExists = model.bootstrap.tasks.some((task) => task.id === taskRef?.id);
-      if (!taskExists) {
-        model.setDataMessage("Please choose a real task before saving the QA report.");
+      const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskRef?.id);
+      if (!task) {
+        model.setDataMessage("Choose a task in this workspace before saving the QA report.");
         return;
       }
 
@@ -251,12 +252,11 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
         return;
       }
 
-      const task = model.bootstrap.tasks.find((candidate) => candidate.id === taskRef?.id) ?? null;
       const reportDate = model.qaReportDraft.createdAt;
       const payload: QaReportPayload = {
         reportType: "qa",
-        projectId: task?.projectId ?? model.bootstrap.projects[0]?.id ?? "",
-        targetRefs: task ? [{ kind: "task", id: task.id }] : [],
+        projectId: task.projectId,
+        targetRefs: [{ kind: "task", id: task.id }],
         createdByMemberId: model.qaReportDraft.createdByMemberId ?? null,
         requestedById: model.qaReportDraft.requestedById ?? null,
         mentorId: model.qaReportDraft.mentorId ?? null,

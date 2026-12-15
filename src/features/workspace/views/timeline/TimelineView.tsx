@@ -1,3 +1,4 @@
+import { TaskFilterMenu } from "../../shared/task/TaskFilterMenu";
 import { useEffect, useId, useRef, useState } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MeetingPayload, MilestonePayload } from "@/types/payloads";
@@ -69,24 +70,54 @@ export function TimelineView({
     viewAnchorDate: state.viewAnchorDate, viewInterval: state.viewInterval });
   const navigate = (operation: () => void) => { setSelectedDate(null); operation(); };
   const selectDate = (day: string) => { setSelectedDate(day); if (isPhone) setMobileAgendaOpen(true); else setShowAgenda(true); };
+  const setSearchFilter = onSearchChange ?? setLocalSearchFilter;
+  const clearFilters = () => {
+    filterControls.setWorkTypeFilter([]);
+    filterControls.setProjectFilter([]);
+    filterControls.setResponsibleGroupFilter([]);
+    filterControls.setPriorityFilter([]);
+    filterControls.setSubsystemFilter([]);
+    filterControls.setStatusFilter([]);
+    if (activePersonFilter.length) setActivePersonFilter([]);
+  };
+  const filterMenu = (
+    <TaskFilterMenu
+      view="timeline"
+      onClearFilters={clearFilters}
+      activeFilterCount={filterControls.activeFilterCount}
+      activePersonFilter={activePersonFilter}
+      bootstrap={bootstrap}
+      workTypeFilter={filterControls.filters.workTypeFilter}
+      workTypeFilterOptions={filterControls.workTypeFilterOptions}
+      isAllProjectsView={isAllProjectsView}
+      onChangePersonFilter={setActivePersonFilter}
+      priorityFilter={filterControls.filters.priorityFilter}
+      projectFilter={filterControls.filters.projectFilter}
+      responsibleGroupFilter={filterControls.filters.responsibleGroupFilter ?? []}
+      setWorkTypeFilter={filterControls.setWorkTypeFilter}
+      setPriorityFilter={filterControls.setPriorityFilter}
+      setProjectFilter={filterControls.setProjectFilter}
+      setResponsibleGroupFilter={filterControls.setResponsibleGroupFilter}
+      setStatusFilter={filterControls.setStatusFilter}
+      setSubsystemFilter={filterControls.setSubsystemFilter}
+      statusFilter={filterControls.filters.statusFilter}
+      subsystemFilter={filterControls.filters.subsystemFilter}
+      subsystemFilterOptions={filterControls.subsystemFilterOptions}
+    />
+  );
+  const clearResults = filterControls.activeFilterCount || searchFilter.trim() ? () => {
+    clearFilters();
+    setSearchFilter("");
+  } : undefined;
   return (
     <section className={`panel dense-panel timeline-layout ${WORKSPACE_PANEL_CLASS}`}>
       <AppTopbarSlotPortal slot="controls">
         <WorkspaceTopbarControls className="timeline-toolbar timeline-topbar-controls">
           <TimelineToolbar
+            filterMenu={filterMenu}
             groupBy={groupBy} onGroupByChange={setGroupBy}
-            activeFilterCount={filterControls.activeFilterCount}
-            activePersonFilter={activePersonFilter} bootstrap={bootstrap} isAllProjectsView={isAllProjectsView}
-            workTypeFilter={filterControls.filters.workTypeFilter} workTypeFilterOptions={filterControls.workTypeFilterOptions}
-            priorityFilter={filterControls.filters.priorityFilter} projectFilter={filterControls.filters.projectFilter}
-            responsibleGroupFilter={filterControls.filters.responsibleGroupFilter ?? []}
-            statusFilter={filterControls.filters.statusFilter} subsystemFilter={filterControls.filters.subsystemFilter}
-            subsystemFilterOptions={filterControls.subsystemFilterOptions}
-            setWorkTypeFilter={filterControls.setWorkTypeFilter} setPriorityFilter={filterControls.setPriorityFilter}
-            setProjectFilter={filterControls.setProjectFilter} setResponsibleGroupFilter={filterControls.setResponsibleGroupFilter}
-            setStatusFilter={filterControls.setStatusFilter} setSubsystemFilter={filterControls.setSubsystemFilter}
-            searchFilter={searchFilter} onSearchChange={onSearchChange ?? setLocalSearchFilter}
-            onChangePersonFilter={setActivePersonFilter} onAdjustZoom={state.adjustTimelineZoom}
+            searchFilter={searchFilter} onSearchChange={setSearchFilter}
+            onAdjustZoom={state.adjustTimelineZoom}
             onIntervalChange={(interval) => navigate(() => navigation.handleTimelineIntervalChange(interval))}
             onShiftPeriod={(direction) => navigate(() => navigation.handleShiftPeriod(direction))}
             onToday={() => navigate(navigation.handleToday)}
@@ -100,7 +131,7 @@ export function TimelineView({
         </WorkspaceTopbarControls>
       </AppTopbarSlotPortal>
       <div className="schedule-gantt-agenda" data-agenda-visible={!isPhone && showAgenda}>
-        <ProductTimelineGrid bootstrap={bootstrap} handoffBootstrap={handoffBootstrap} tasks={data.tasks} days={data.days} groupBy={groupBy}
+        <ProductTimelineGrid onClearResults={clearResults} bootstrap={bootstrap} handoffBootstrap={handoffBootstrap} tasks={data.tasks} days={data.days} groupBy={groupBy}
           zoom={state.timelineZoom} selectedDate={selectedDate} onSelectDate={selectDate} onOpenTask={openTaskDetailModal}
           isAllProjectsView={isAllProjectsView}
           milestoneLane={<TimelineMilestoneLane days={data.days} meetings={data.meetings} milestones={data.milestones}

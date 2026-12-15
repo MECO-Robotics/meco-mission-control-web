@@ -44,9 +44,9 @@ export function PurchaseFiltersToolbar({ approval, bootstrap, search, setApprova
             ]} />
             <ResourceSortMenu direction={sortDirection} field={sortField} label="purchases" onDirectionChange={onSortDirectionChange} onFieldChange={onSortFieldChange} options={PURCHASE_COLUMNS.map(({ field, label }) => ({ value: field, label }))} />
           </>,
-          ariaLabel: "Search purchase items and procurement tasks",
+          ariaLabel: "Search purchases by item, task, vendor, PO or tracking number",
           onChange: setSearch,
-          placeholder: "Search purchases...",
+          placeholder: "Search purchases, PO or tracking…",
           tutorialTarget: "purchases-search-input",
           value: search,
         })} />

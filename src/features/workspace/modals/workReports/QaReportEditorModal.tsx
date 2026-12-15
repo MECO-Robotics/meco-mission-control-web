@@ -1,4 +1,5 @@
 import { localTodayDate, parseLocalDate } from "@/lib/dateUtils";
+import { ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -34,14 +35,7 @@ export function QaReportEditorModal({
   };
   const taskRef = qaReportDraft.targetRefs.find((ref) => ref.kind === "task");
   const selectedTask = bootstrap.tasks.find((task) => task.id === taskRef?.id);
-  const taskOptions = bootstrap.tasks.map((task) => {
-    const subsystemName = task.subsystemIds
-      .map((subsystemId) => bootstrap.subsystems.find((subsystem) => subsystem.id === subsystemId)?.name)
-      .filter(Boolean)
-      .join(", ") || "Unknown subsystem";
-    return { id: task.id, name: `${task.title} - ${subsystemName}` };
-  });
-  const qaReportPhotoProjectId = selectedTask?.projectId ?? bootstrap.projects[0]?.id ?? null;
+  const disableSave = isSavingQaReport || !selectedTask || !qaReportDraft.participantIds.length || !bootstrap.members.length;
   const participantOptions = bootstrap.members.map((member) => ({ id: member.id, name: member.name }));
 
   return (
@@ -74,25 +68,15 @@ export function QaReportEditorModal({
           }}
           style={{ color: "var(--text-copy)" }}
         >
-          <label className="field modal-wide">
-            <span>Task</span>
-            <FilterDropdown allLabel="Choose a task" ariaLabel="Task" portalMenu singleSelect showAllOption={false}
-              onChange={(selection) => {
-                const taskId = selection[0];
-                if (!taskId) return;
-                setQaReportDraft((current) => ({
-                  ...current,
-                  projectId: bootstrap.tasks.find((task) => task.id === taskId)?.projectId ?? current.projectId,
-                  targetRefs: [{ kind: "task", id: taskId }],
-                }));
-              }}
-              options={taskOptions} buttonContent={<span>{taskOptions.find((option) => option.id === taskRef?.id)?.name ?? "Choose a task"}</span>}
-              value={taskRef?.id ? [taskRef.id] : []}
-            />
-            {selectedTask ? (
-              <small style={{ color: "var(--text-copy)" }}>{selectedTask.summary}</small>
-            ) : null}
-          </label>
+          <ReportTaskField
+            bootstrap={bootstrap}
+            selectedTask={selectedTask}
+            taskId={taskRef?.id}
+            photoUrl={qaReportDraft.photoUrl}
+            onSelect={(task, photoUrl) => setQaReportDraft((current) => ({
+              ...current, targetRefs: [{ kind: "task", id: task.id }], projectId: task.projectId, photoUrl,
+            }))}
+          />
           <label className="field">
             <span>Result</span>
             <select
@@ -147,24 +131,21 @@ export function QaReportEditorModal({
               value={qaReportDraft.notes}
             />
           </label>
-          <PhotoUploadField
-            accept="image/*,video/*"
-            currentUrl={qaReportDraft.photoUrl ?? ""}
-            label="QA report media"
-            onChange={(value) => setQaReportDraft((current) => ({ ...current, photoUrl: value }))}
-            onUpload={async (file) => {
-              if (!qaReportPhotoProjectId) {
-                throw new Error("No project is available for photo upload.");
-              }
-
-              return requestPhotoUpload(qaReportPhotoProjectId, file);
-            }}
-          />
+          {selectedTask && (
+            <PhotoUploadField
+              key={selectedTask.projectId}
+              accept="image/*,video/*"
+              currentUrl={qaReportDraft.photoUrl ?? ""}
+              label="QA report media"
+              onChange={(photoUrl) => setQaReportDraft((current) => ({ ...current, photoUrl }))}
+              onUpload={(file) => requestPhotoUpload(selectedTask.projectId, file)}
+            />
+          )}
           <div className="modal-actions modal-wide">
             <button className="secondary-action" onClick={closeQaReportModal} type="button">Cancel</button>
-            <button className="secondary-action" disabled={isSavingQaReport || bootstrap.tasks.length === 0 || !taskRef?.id || bootstrap.members.length === 0 || qaReportDraft.participantIds.length === 0} type="submit" value="draft">{isSavingQaReport ? "Saving…" : "Save draft"}</button>
-            <button className="primary-action" disabled={isSavingQaReport || bootstrap.tasks.length === 0 || !taskRef?.id || bootstrap.members.length === 0 || qaReportDraft.participantIds.length === 0} type="submit" value="submitted">{isSavingQaReport ? "Saving…" : "Submit for review"}</button>
-            {canReviewQa ? <button className="primary-action" disabled={isSavingQaReport || bootstrap.tasks.length === 0 || !taskRef?.id || bootstrap.members.length === 0 || qaReportDraft.participantIds.length === 0} type="submit" value="reviewed">{isSavingQaReport ? "Saving…" : "Review and approve"}</button> : null}
+            <button className="secondary-action" disabled={disableSave} type="submit" value="draft">{isSavingQaReport ? "Saving…" : "Save draft"}</button>
+            <button className="primary-action" disabled={disableSave} type="submit" value="submitted">{isSavingQaReport ? "Saving…" : "Submit for review"}</button>
+            {canReviewQa ? <button className="primary-action" disabled={disableSave} type="submit" value="reviewed">{isSavingQaReport ? "Saving…" : "Review and approve"}</button> : null}
           </div>
         </form>
       </section>

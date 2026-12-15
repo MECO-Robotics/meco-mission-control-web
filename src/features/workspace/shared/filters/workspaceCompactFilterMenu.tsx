@@ -78,6 +78,7 @@ export function CompactFilterMenu({
   inlineItems = false,
   menuTitle,
   onButtonClick,
+  onClearFilters,
   items,
 }: {
   activeCount?: number;
@@ -89,9 +90,11 @@ export function CompactFilterMenu({
   inlineItems?: boolean;
   menuTitle?: string;
   onButtonClick?: () => void;
+  onClearFilters?: () => void;
   items: CompactFilterMenuItem[];
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLSpanElement>(null);
   const menuId = useId();
   const visibleItems = items.filter((item) => !item.hidden);
@@ -133,6 +136,7 @@ export function CompactFilterMenu({
       ref={menuRef}
     >
       <button
+        ref={triggerRef}
         aria-controls={menuId}
         aria-expanded={isOpen}
         aria-haspopup="menu"
@@ -169,6 +173,19 @@ export function CompactFilterMenu({
           role="menu"
         >
           {menuTitle ? <h2 className="task-queue-filter-menu-title">{menuTitle}</h2> : null}
+          {isActive && onClearFilters && (
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => {
+                onClearFilters();
+                setIsOpen(false);
+                triggerRef.current?.focus();
+              }}
+            >
+              Clear filters
+            </button>
+          )}
           {visibleItems.map((item) => (
             <div className="task-queue-filter-menu-item" key={item.label}>
               <span className="task-queue-filter-menu-label">

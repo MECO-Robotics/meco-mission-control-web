@@ -93,20 +93,48 @@ it("hands an eligible assigned student to the assigned mentor through one QA req
 
 beforeEach(() => jest.clearAllMocks());
 
-it("closes an acknowledged report save even if refresh fails, preventing duplicate create retries", async () => {
+it("requires an explicit scoped work log task and closes an acknowledged save even if refresh fails", async () => {
   const { state, render, task } = setup();
+  const form = { preventDefault: jest.fn() } as never;
+  render().openCreateWorkLogModal();
+  expect(state.workLogDraft.taskId).toBe("");
+  await render().handleWorkLogSubmit(form);
   render().openCreateWorkLogModal(task.id);
-  state.workLogDraft.participantIds = [state.bootstrap.members[0].id];
+  expect(state.workLogDraft.taskId).toBe(task.id);
+  state.scopedBootstrap = { ...state.bootstrap, tasks: [state.bootstrap.tasks[0]] };
+  await render().handleWorkLogSubmit(form);
+  expect(createWorkLogRecord).not.toHaveBeenCalled();
+  expect(state.workLogModalMode).toBe("create");
+  render().openCreateWorkLogModal(task.id);
+  expect(state.workLogDraft.taskId).toBe("");
+
+  state.scopedBootstrap = state.bootstrap;
+  render().openCreateWorkLogModal(task.id);
   jest.mocked(createWorkLogRecord).mockResolvedValueOnce({} as never);
   state.loadWorkspace.mockResolvedValueOnce(false);
-  await render().handleWorkLogSubmit({ preventDefault: jest.fn() } as never);
+  await render().handleWorkLogSubmit(form);
+  expect(createWorkLogRecord).toHaveBeenCalledWith(expect.objectContaining({ taskId: task.id }), state.handleUnauthorized);
   expect(createWorkLogRecord).toHaveBeenCalledTimes(1);
   expect(state.workLogModalMode).toBeNull();
   expect(render().isSavingWorkLog).toBe(false);
 });
 
-it("does not send reviewed status for an unlinked or unauthorized session", async () => {
+it("requires an explicit scoped QA task and prevents unauthorized review", async () => {
   const { state, render, task } = setup();
+  const form = { preventDefault: jest.fn() } as never;
+  render().openCreateQaReportModal();
+  expect(state.qaReportDraft).toMatchObject({ projectId: "", targetRefs: [] });
+  await render().handleQaReportSubmit(form);
+  render().openCreateQaReportModal(task.id);
+  expect(state.qaReportDraft).toMatchObject({ projectId: task.projectId, targetRefs: [{ kind: "task", id: task.id }] });
+  state.scopedBootstrap = { ...state.bootstrap, tasks: [state.bootstrap.tasks[0]] };
+  await render().handleQaReportSubmit(form);
+  expect(createQaReportRecord).not.toHaveBeenCalled();
+  render().openCreateQaReportModal(task.id);
+  expect(state.qaReportDraft).toMatchObject({ projectId: "", targetRefs: [] });
+  render().closeQaReportModal();
+
+  state.scopedBootstrap = state.bootstrap;
   state.signedInMember = state.bootstrap.members.find((member) => member.role === "student")!;
   render().openCreateQaReportModal(task.id);
   expect(state.qaReportModalMode).toBeNull();

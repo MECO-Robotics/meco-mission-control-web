@@ -13,7 +13,7 @@ export function buildEmptyWorkLogPayload(
       : null;
 
   return {
-    taskId: bootstrap.tasks[0]?.id ?? "",
+    taskId: "",
     date: localTodayDate(),
     hours: 1,
     participantIds: participantId ? [participantId] : [],
@@ -48,8 +48,7 @@ export function buildEmptyQaReportPayload(
   return {
     ...buildEmptyReportBase(bootstrap),
     reportType: "qa",
-    targetRefs: bootstrap.tasks[0] ? [{ kind: "task", id: bootstrap.tasks[0].id }] : [],
-    projectId: bootstrap.tasks[0]?.projectId ?? bootstrap.projects[0]?.id ?? "",
+    projectId: "",
     participantIds: participantId ? [participantId] : [],
     result: "pass",
   };
