@@ -1,7 +1,8 @@
+import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import { GRID_TEMPLATE } from "./workLogsTableLayout";
 import type { CSSProperties } from "react";
 
-import type { TaskRecord } from "@/types/recordsExecution";
+import type { TaskRecord, WorkLogRecord } from "@/types/recordsExecution";
 import { formatDate } from "@/lib/appUtils/common";
 import { EditableHoverIndicator, PaginationControls, TableCell } from "@/features/workspace/shared/table/workspaceTableChrome";
 import type { MembersById, SubsystemsById } from "@/features/workspace/shared/model/workspaceTypes";
@@ -18,7 +19,8 @@ interface WorkLogsTableSectionProps {
   taskById: WorkLogsViewState["taskById"];
   workLogFilterMotionClass: string;
   workLogPagination: WorkLogPaginationState;
-  workLogs: WorkLogsViewState["workLogs"];
+  projectById: WorkLogsViewState["projectById"];
+  onClearResults?: () => void;
 }
 
 function WorkLogsRow({
@@ -27,12 +29,14 @@ function WorkLogsRow({
   subsystemsById,
   taskById,
   workLog,
+  projectById,
 }: {
   membersById: MembersById;
   openEditTaskModal: (task: TaskRecord) => void;
   subsystemsById: SubsystemsById;
   taskById: WorkLogsViewState["taskById"];
-  workLog: WorkLogsViewState["workLogs"][number];
+  workLog: WorkLogRecord;
+  projectById: WorkLogsViewState["projectById"];
 }) {
   const task = taskById[workLog.taskId];
   const subsystemName = task
@@ -73,7 +77,7 @@ function WorkLogsRow({
       <TableCell label="Task">
         <div className="requested-item-meta">
           <strong className="requested-item-title">{task?.title ?? "Missing task"}</strong>
-          <small className="requested-item-subtitle">{subsystemName}</small>
+          <small className="requested-item-subtitle">{[task && projectById[task.projectId]?.name, subsystemName].filter(Boolean).join(" · ")}</small>
         </div>
       </TableCell>
       <TableCell label="People">
@@ -91,7 +95,8 @@ export function WorkLogsTableSection({
   taskById,
   workLogFilterMotionClass,
   workLogPagination,
-  workLogs,
+  projectById,
+  onClearResults,
 }: WorkLogsTableSectionProps) {
   return (
     <div className={`table-shell ${workLogFilterMotionClass}`}>
@@ -112,12 +117,16 @@ export function WorkLogsTableSection({
           openEditTaskModal={openEditTaskModal}
           subsystemsById={subsystemsById}
           taskById={taskById}
+          projectById={projectById}
           workLog={workLog}
         />
       ))}
 
-      {workLogs.length === 0 ? (
-        <p className="empty-state">No work logs match the current filters.</p>
+      {workLogPagination.totalItems === 0 ? (
+        <p className="empty-state">
+          No work logs match the current filters.
+          <ClearResultsButton onClick={onClearResults} />
+        </p>
       ) : null}
       <PaginationControls
         label="work logs"

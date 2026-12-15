@@ -1,8 +1,6 @@
 import { Search } from "lucide-react";
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 
-import { SearchToolbarInput } from "../workspaceSearchToolbarInput";
-
 type TopbarResponsiveSearchLayoutProps = {
   actions?: ReactNode;
   ariaLabel: string;
@@ -16,7 +14,6 @@ type TopbarResponsiveSearchLayoutProps = {
   onActionsMouseDown?: () => void;
   onChange: (value: string) => void;
   placeholder: string;
-  resolvedPlaceholder: string;
   rootClassName: string;
   rootStyle?: CSSProperties;
   searchInputRef: RefObject<HTMLInputElement | null>;
@@ -39,7 +36,6 @@ export function TopbarResponsiveSearchLayout({
   onActionsMouseDown,
   onChange,
   placeholder,
-  resolvedPlaceholder,
   rootClassName,
   rootStyle,
   searchInputRef,
@@ -54,16 +50,31 @@ export function TopbarResponsiveSearchLayout({
         {actions}
       </div>
     ) : null;
+  const renderInput = (hint: string, autoFocus = false) => (
+    <input
+      aria-label={ariaLabel}
+      autoFocus={autoFocus}
+      ref={searchInputRef}
+      className="toolbar-search-input"
+      onChange={event => onChange(event.target.value)}
+      onKeyDown={event => {
+        if (event.key !== "Escape" || event.nativeEvent.isComposing || !value) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onChange("");
+      }}
+      placeholder={hint}
+      type="search"
+      value={value}
+    />
+  );
   const renderFullSearch = (currentPlaceholder: string, variantClassName: string) => (
     <div className={`topbar-responsive-search-full ${variantClassName}`}>
       <div className="topbar-responsive-search-field">
-        <SearchToolbarInput
-          ariaLabel={ariaLabel}
-          inputRef={searchInputRef}
-          onChange={onChange}
-          placeholder={currentPlaceholder}
-          value={value}
-        />
+        <div className={`toolbar-filter toolbar-filter-compact toolbar-search${isActive ? " is-active" : ""}`}>
+          <span className="toolbar-filter-icon"><Search size={14} strokeWidth={2} /></span>
+          {renderInput(currentPlaceholder)}
+        </div>
         {renderActions()}
       </div>
     </div>
@@ -84,16 +95,7 @@ export function TopbarResponsiveSearchLayout({
       {renderActions(" topbar-responsive-search-actions-compact")}
       {isCompactOpen ? (
         <div className="topbar-responsive-search-popover" role="dialog" aria-label={ariaLabel}>
-          <input
-            aria-label={ariaLabel}
-            autoFocus
-            ref={searchInputRef}
-            className="toolbar-search-input"
-            onChange={(event) => onChange(event.target.value)}
-            placeholder={placeholder}
-            type="search"
-            value={value}
-          />
+          {renderInput(placeholder, true)}
         </div>
       ) : null}
     </div>
@@ -107,7 +109,7 @@ export function TopbarResponsiveSearchLayout({
         ref={searchRef}
         style={rootStyle}
       >
-        {isIconMode ? renderCompactSearch() : renderFullSearch(resolvedPlaceholder, "topbar-responsive-search-full-primary")}
+        {isIconMode ? renderCompactSearch() : renderFullSearch(placeholder, "topbar-responsive-search-full-primary")}
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import { PitLoanDesk } from "./materials/PitLoanDesk";
 import { MaterialBuildPlan } from "./materials/MaterialBuildPlan";
 import { MATERIALS_GRID_TEMPLATE } from "./materials/materialsTableLayout";
@@ -70,10 +71,11 @@ export function MaterialsView({
   const [sortField, setSortField] = useState<MaterialSortField>("name");
   const [sortDirection, setSortDirection] = useState<MaterialSortDirection>("ascending");
 
+  const vendorNames = useMemo(() => Object.fromEntries(bootstrap.vendors.map(item => [item.id, item.name])), [bootstrap.vendors]);
   const columnOptions = useMemo(() => {
     const uniqueOptions = (getValue: (material: MaterialRecord) => string) =>
       getResourceFilterOptions(inventoryItems.map(getValue));
-    const vendorName = (material: MaterialRecord) => material.preferredVendorId ? bootstrap.vendors.find((vendor) => vendor.id === material.preferredVendorId)?.name ?? "Unknown vendor" : "No preferred vendor";
+    const vendorName = (material: MaterialRecord) => material.preferredVendorId ? vendorNames[material.preferredVendorId] ?? "Unknown vendor" : "No preferred vendor";
 
     return {
       name: uniqueOptions((material) => material.name),
@@ -81,41 +83,32 @@ export function MaterialsView({
       location: uniqueOptions((material) => material.location || "Unassigned"),
       vendor: uniqueOptions(vendorName),
     };
-  }, [inventoryItems, bootstrap.vendors]);
+  }, [inventoryItems, vendorNames]);
 
-  const filteredMaterials = useMemo(() => {
-    return filterMaterialInventory(inventoryItems, {
-      search,
-      name,
-      category,
-      quantity,
-      location,
-      vendor,
-      stock,
-    }, Object.fromEntries(bootstrap.vendors.map((item) => [item.id, item.name])));
-  }, [inventoryItems, bootstrap.vendors, category, location, name, quantity, search, stock, vendor]);
+  const filteredMaterials = useMemo(
+    () => filterMaterialInventory(inventoryItems, { search, name, category, quantity, location, vendor, stock }, vendorNames),
+    [inventoryItems, vendorNames, category, location, name, quantity, search, stock, vendor],
+  );
   const sortedMaterials = useMemo(
-    () => sortMaterialInventory(filteredMaterials, sortField, sortDirection, Object.fromEntries(bootstrap.vendors.map((item) => [item.id, item.name]))),
-    [bootstrap.vendors, filteredMaterials, sortDirection, sortField],
+    () => sortMaterialInventory(filteredMaterials, sortField, sortDirection, vendorNames),
+    [vendorNames, filteredMaterials, sortDirection, sortField],
   );
   const materialPagination = useWorkspacePagination(sortedMaterials);
-  const materialsFilterMotionClass = useFilterChangeMotionClass([
-    category,
-    location,
-    name,
-    quantity,
-    search,
-    stock,
-    vendor,
-  ]);
-  const hasMaterialFilters =
-    search.trim().length > 0 ||
-    name.length > 0 ||
-    category.length > 0 ||
-    quantity.length > 0 ||
-    location.length > 0 ||
-    vendor.length > 0 ||
-    stock.length > 0;
+  const filters = [name, category, quantity, location, vendor, stock];
+  const materialsFilterMotionClass = useFilterChangeMotionClass([...filters, search]);
+  const activeFilterCount = filters.filter(value => value.length > 0).length;
+  function clearFilters() {
+    setName([]);
+    setCategory([]);
+    setQuantity([]);
+    setLocation([]);
+    setVendor([]);
+    setStock([]);
+  }
+  function clearResults() {
+    clearFilters();
+    setSearch("");
+  }
   const handleSort = (field: MaterialSortField) => {
     if (field === sortField) {
       setSortDirection((current) => current === "ascending" ? "descending" : "ascending");
@@ -134,7 +127,8 @@ export function MaterialsView({
               actions: (
                 <>
                   <CompactFilterMenu
-                    activeCount={[name, category, quantity, location, vendor, stock].filter((value) => value.length > 0).length}
+                    activeCount={activeFilterCount}
+                    onClearFilters={clearFilters}
                     ariaLabel={`${itemLabel} filters`}
                     buttonLabel="Filters"
                     className="materials-filter-menu"
@@ -245,7 +239,7 @@ export function MaterialsView({
           const materialSubtitle =
             material.notes.trim().length > 0
               ? material.notes
-              : `Preferred vendor: ${material.preferredVendorId ? bootstrap.vendors.find((item) => item.id === material.preferredVendorId)?.name ?? "Unknown vendor" : "None"} | Bulk location: ${material.location || "Unassigned"}`;
+              : `Preferred vendor: ${material.preferredVendorId ? vendorNames[material.preferredVendorId] ?? "Unknown vendor" : "None"} | Bulk location: ${material.location || "Unassigned"}`;
 
           return (
             <button
@@ -263,7 +257,7 @@ export function MaterialsView({
                 {isToolsView ? material.onHandQuantity ?? "Unknown" : `${material.onHandQuantity ?? "Unknown"} / ${material.reorderPoint ?? "Not set"}`}
               </TableCell>
               <TableCell label="Location">{material.location || "Unassigned"}</TableCell>
-              <TableCell label="Preferred vendor">{material.preferredVendorId ? bootstrap.vendors.find((item) => item.id === material.preferredVendorId)?.name ?? "Unknown vendor" : "None"}</TableCell>
+              <TableCell label="Preferred vendor">{material.preferredVendorId ? vendorNames[material.preferredVendorId] ?? "Unknown vendor" : "None"}</TableCell>
               <TableCell label="Status" valueClassName="table-cell-pill">
                 {isUnknown ? <span className="muted-copy">Quantity unknown</span> : isToolsView ? <span className={getStatusPillClassName("complete")}>In inventory</span> : material.reorderPoint === null ? <span className="muted-copy">Reorder point not set</span> : <span className={getStatusPillClassName(isLow ? "critical" : "complete")}>
                   {isLow ? "Low stock" : "Stock OK"}
@@ -274,20 +268,16 @@ export function MaterialsView({
           );
         })}
 
-        {filteredMaterials.length === 0 ? (
+        {filteredMaterials.length === 0 && (inventoryItems.length ? (
+          <WorkspaceEmptyState title={`No ${itemLabelPlural} match these filters`} reason="Try another name, vendor or location.">
+            <ClearResultsButton onClick={clearResults} />
+          </WorkspaceEmptyState>
+        ) : (
           <WorkspaceEmptyState
-            reason={
-              hasMaterialFilters
-                ? "The current search or filters hide every material record in this scope."
-                : isToolsView ? "No shop tools have been added for this workspace yet." : "No stock, vendor, location, or reorder threshold records have been added for this workspace yet."
-            }
-            title={
-              hasMaterialFilters
-                ? `No ${itemLabelPlural} match these filters`
-                : isToolsView ? "Track reusable shop tools here" : "Manage fabrication stock here"
-            }
+            title={isToolsView ? "Track reusable shop tools here" : "Manage fabrication stock here"}
+            reason={isToolsView ? "No shop tools have been added for this workspace yet." : "No stock, vendor, location, or reorder threshold records have been added for this workspace yet."}
           />
-        ) : null}
+        ))}
         <PaginationControls
           label={itemLabelPlural}
           onPageChange={materialPagination.setPage}

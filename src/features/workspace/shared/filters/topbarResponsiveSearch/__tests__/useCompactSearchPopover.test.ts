@@ -44,6 +44,7 @@ it("clamps the open popup on resize and scroll, closes outside or on Escape, and
   left = 10;
   listeners.get("scroll")!({} as Event);
   expect(popover.style.left).toBe("-2px");
+  documentListeners.get("keydown")!({ key: "Escape", isComposing: true } as unknown as Event);
   documentListeners.get("mousedown")!({ target: anchor } as unknown as Event);
   expect(setOpen).not.toHaveBeenCalled();
   documentListeners.get("mousedown")!({ target: {} } as unknown as Event);

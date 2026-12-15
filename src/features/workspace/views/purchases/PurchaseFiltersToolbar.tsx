@@ -11,6 +11,8 @@ import { WorkspaceTopbarControls, buildTopbarSearchProps } from "@/features/work
 import { PURCHASE_APPROVAL_STATUS_OPTIONS, PURCHASE_COLUMNS, PURCHASE_ORDER_STATUS_OPTIONS, type PurchaseColumn } from "./purchaseListModel";
 
 interface PurchaseFiltersToolbarProps {
+  activeFilterCount: number;
+  onClearFilters: () => void;
   approval: FilterSelection;
   bootstrap: BootstrapPayload;
   search: string;
@@ -29,14 +31,13 @@ interface PurchaseFiltersToolbarProps {
   onSortDirectionChange: (direction: ResourceSortDirection) => void;
 }
 
-export function PurchaseFiltersToolbar({ approval, bootstrap, search, setApproval, setSearch, setOrderStatus, setProject, setVendor, orderStatus, project, uniqueVendors, vendor, sortField, sortDirection, onSortFieldChange, onSortDirectionChange }: PurchaseFiltersToolbarProps) {
-  const activeFilterCount = [project, orderStatus, vendor, approval].filter((value) => value.length > 0).length;
+export function PurchaseFiltersToolbar({ activeFilterCount, onClearFilters, approval, bootstrap, search, setApproval, setSearch, setOrderStatus, setProject, setVendor, orderStatus, project, uniqueVendors, vendor, sortField, sortDirection, onSortFieldChange, onSortDirectionChange }: PurchaseFiltersToolbarProps) {
   return (
     <AppTopbarSlotPortal slot="controls">
       <WorkspaceTopbarControls className="materials-toolbar purchase-toolbar">
         <TopbarResponsiveSearch {...buildTopbarSearchProps("purchases", {
           actions: <>
-            <CompactFilterMenu activeCount={activeFilterCount} ariaLabel="Purchase filters" buttonLabel="Filters" className="materials-filter-menu" items={[
+            <CompactFilterMenu onClearFilters={onClearFilters} activeCount={activeFilterCount} ariaLabel="Purchase filters" buttonLabel="Filters" className="materials-filter-menu" items={[
               compactFilterDropdownMenuItem({ allLabel: "All projects", ariaLabel: "Filter purchases by project", label: "Project", icon: <IconTasks />, onChange: setProject, options: projectOptions(bootstrap), value: project }),
               compactFilterDropdownMenuItem({ allLabel: "All order statuses", ariaLabel: "Filter purchases by order status", label: "Order", icon: <IconTasks />, onChange: setOrderStatus, options: PURCHASE_ORDER_STATUS_OPTIONS, value: orderStatus }),
               compactFilterDropdownMenuItem({ allLabel: "All vendors", ariaLabel: "Filter purchases by vendor", label: "Vendor", icon: <IconTasks />, onChange: setVendor, options: uniqueVendors, value: vendor }),

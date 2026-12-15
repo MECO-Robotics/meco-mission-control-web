@@ -55,6 +55,7 @@ export function getPurchaseColumnValue(item: PurchaseItemRecord, field: Purchase
 
 export function getPurchaseFilterValue(item: PurchaseItemRecord, field: PurchaseColumn, context: PurchaseListContext): string {
   const value = getPurchaseColumnValue(item, field, context);
+  if (field === "quantity" && item.quantity === null) return "Quantity not listed";
   if (field === "final") return value === -1 ? "Pending" : `${value} ${item.finalCost?.currency ?? ""}`.trim();
   return String(value);
 }

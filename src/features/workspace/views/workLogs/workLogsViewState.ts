@@ -1,3 +1,4 @@
+import { projectOptions } from "@/lib/projectScope";
 import { indexRecordsById } from "@/lib/recordIds";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
 import { useMemo } from "react";
@@ -9,12 +10,7 @@ import type { DropdownOption, MembersById, SubsystemsById } from "@/features/wor
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { filterSelectionIncludes, useFilterChangeMotionClass } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { useWorkspacePagination } from "@/features/workspace/shared/table/workspaceTableChrome";
-import {
-  buildWorkLogsSummaryState,
-  filterAndSortWorkLogs,
-  filterSummaryWorkLogs,
-  type WorkLogsSummaryState,
-} from "./workLogsViewStateData";
+import { filterAndSortWorkLogs } from "./workLogsViewStateData";
 
 export type WorkLogSortMode = "recent" | "oldest" | "longest" | "shortest";
 export type ActivitySortMode = "date" | "title";
@@ -60,11 +56,10 @@ export type WorkLogsViewState = {
   sortMode: WorkLogSortMode;
   sortOptions: DropdownOption[];
   subsystemFilter: FilterSelection;
-  summary: WorkLogsSummaryState;
+  projectById: Record<string, DropdownOption>;
   taskById: Record<string, BootstrapPayload["tasks"][number]>;
   workLogFilterMotionClass: string;
   workLogPagination: WorkLogPaginationState;
-  workLogs: WorkLogRecord[];
 };
 
 export type ActivityPaginationState = {
@@ -139,36 +134,21 @@ export function useWorkLogsViewState({
   const [sortMode, setSortMode] = useRememberedViewState<WorkLogSortMode>("activity.sortMode", "recent");
 
   const taskById = useMemo(() => indexRecordsById(bootstrap.tasks), [bootstrap.tasks]);
-  const summaryWorkLogs = useMemo(
-    () =>
-      filterSummaryWorkLogs(
-        bootstrap.workLogs,
-        activePersonFilter,
-        search,
-        membersById,
-        subsystemsById,
-        taskById,
-      ),
-    [activePersonFilter, bootstrap.workLogs, membersById, search, subsystemsById, taskById],
-  );
-  const summary = useMemo(
-    () =>
-      buildWorkLogsSummaryState({
-        activePersonFilter,
-        bootstrap,
-        summaryWorkLogs,
-      }),
-    [activePersonFilter, bootstrap, summaryWorkLogs],
-  );
-  const workLogs = useMemo(
-    () =>
-      filterAndSortWorkLogs({
-        sortMode,
-        subsystemFilter,
-        taskById,
-        workLogs: summaryWorkLogs,
-      }),
-    [sortMode, subsystemFilter, summaryWorkLogs, taskById],
+  const { projects, seasons, workLogs } = bootstrap;
+  const projectById = useMemo(() => indexRecordsById(projectOptions({ projects, seasons })), [projects, seasons]);
+  const filteredLogs = useMemo(
+    () => filterAndSortWorkLogs({
+      activePersonFilter,
+      membersById,
+      projectById,
+      search,
+      sortMode,
+      subsystemFilter,
+      subsystemsById,
+      taskById,
+      workLogs,
+    }),
+    [activePersonFilter, membersById, projectById, search, sortMode, subsystemFilter, subsystemsById, taskById, workLogs],
   );
   const activityActions = useMemo(() => {
     const actions = bootstrap.actions;
@@ -204,7 +184,7 @@ export function useWorkLogsViewState({
       : left.timestamp.localeCompare(right.timestamp)) * (activitySortDirection === "asc" ? 1 : -1));
   }, [activePersonFilter, activitySortDirection, activitySortMode, bootstrap.actions, membersById, search, subsystemsById, taskById]);
 
-  const workLogPagination = useWorkspacePagination<WorkLogRecord>(workLogs);
+  const workLogPagination = useWorkspacePagination<WorkLogRecord>(filteredLogs);
   const activityPagination = useWorkspacePagination<AuditActionRecord>(activityActions);
   const workLogFilterMotionClass = useFilterChangeMotionClass([activePersonFilter, search, sortMode, subsystemFilter]);
   return {
@@ -221,10 +201,9 @@ export function useWorkLogsViewState({
     sortMode,
     sortOptions: WORKLOG_SORT_OPTIONS,
     subsystemFilter,
-    summary,
+    projectById,
     taskById,
     workLogFilterMotionClass,
     workLogPagination,
-    workLogs,
   };
 }

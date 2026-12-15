@@ -1,3 +1,4 @@
+import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import { PURCHASE_GRID_TEMPLATE } from "./purchaseTableLayout";
 import { Fragment, type CSSProperties } from "react";
 
@@ -20,6 +21,7 @@ interface PurchaseTableProps {
   bootstrap: BootstrapPayload;
   filterMotionClass: string;
   searchMatchCount: number;
+  onClearResults?: () => void;
   context: PurchaseListContext;
   openEditPurchaseModal: (item: PurchaseItemRecord) => void;
   pagination: PurchasePagination;
@@ -34,7 +36,7 @@ interface PurchaseTableProps {
   acknowledgedReceiptIds: Set<string>;
 }
 
-export function PurchaseTable({ bootstrap, filterMotionClass, searchMatchCount, context, openEditPurchaseModal, pagination, columnFilters, columnOptions, setColumnFilter, sortField, sortDirection, onSort, canReceivePurchases, onReceive, acknowledgedReceiptIds }: PurchaseTableProps) {
+export function PurchaseTable({ bootstrap, filterMotionClass, searchMatchCount, onClearResults, context, openEditPurchaseModal, pagination, columnFilters, columnOptions, setColumnFilter, sortField, sortDirection, onSort, canReceivePurchases, onReceive, acknowledgedReceiptIds }: PurchaseTableProps) {
   const header = (field: PurchaseColumn, label: string, allLabel: string) => (
     <ResourceColumnHeader field={field} label={label} onSort={onSort} sortDirection={sortDirection} sortField={sortField}>
       <ColumnFilterDropdown allLabel={allLabel} ariaLabel={`Filter purchases by ${label.toLowerCase()}`} onChange={(value) => setColumnFilter(field, value)} options={columnOptions[field]} value={columnFilters[field] ?? []} />
@@ -88,10 +90,15 @@ export function PurchaseTable({ bootstrap, filterMotionClass, searchMatchCount, 
       {pagination.totalItems === 0 && (
         !bootstrap.purchaseItems.length ? (
           <WorkspaceEmptyState title="No purchases yet" reason="There are no purchase records in this project scope." />
-        ) : searchMatchCount === 0 ? (
-          <WorkspaceEmptyState title="No purchases match your search" reason="Try an item, task, vendor, PO number or tracking number." />
         ) : (
-          <WorkspaceEmptyState title="No purchases match these filters" reason="Check the project, person and purchase filters, including column selections." />
+          <WorkspaceEmptyState
+            title={searchMatchCount === 0 ? "No purchases match your search" : "No purchases match these filters"}
+            reason={searchMatchCount === 0
+              ? "Try an item, task, vendor, PO number or tracking number."
+              : "Check the project, person and purchase filters, including column selections."}
+          >
+            <ClearResultsButton onClick={onClearResults} />
+          </WorkspaceEmptyState>
         )
       )}
       <PaginationControls label="purchases" onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} page={pagination.page} pageSize={pagination.pageSize} pageSizeOptions={pagination.pageSizeOptions} rangeEnd={pagination.rangeEnd} rangeStart={pagination.rangeStart} totalItems={pagination.totalItems} totalPages={pagination.totalPages} />

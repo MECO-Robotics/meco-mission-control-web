@@ -114,7 +114,19 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
     </section></ModalDialog>}
     {view === "logs" && retrospectives && <EventRetrospectivesDialog key={String(selectedProjectId) + String(selectedSeasonId)} create={retrospectives==="plan"} projects={projectChoices} selectedId={selectedProjectId} onClose={() => setRetrospectives(null)} />}
     {view === "logs" ? <>
-      <WorkLogsTableSection membersById={membersById} openEditTaskModal={openEditTaskModal} subsystemsById={subsystemsById} taskById={state.taskById} workLogFilterMotionClass={state.workLogFilterMotionClass} workLogPagination={state.workLogPagination} workLogs={state.workLogs} />
+      <WorkLogsTableSection
+        membersById={membersById}
+        openEditTaskModal={openEditTaskModal}
+        projectById={state.projectById}
+        subsystemsById={subsystemsById}
+        taskById={state.taskById}
+        workLogFilterMotionClass={state.workLogFilterMotionClass}
+        workLogPagination={state.workLogPagination}
+        onClearResults={state.search.trim() || state.subsystemFilter.length ? () => {
+          state.setSearch("");
+          state.setSubsystemFilter([]);
+        } : undefined}
+      />
     </> : view === "activity" ? <WorkLogsActivitySection actions={state.activityActions} activityPagination={state.activityPagination} membersById={membersById} openEditTaskModal={openEditTaskModal} subsystemsById={subsystemsById} taskById={state.taskById} /> : <ResultsReportList entries={results} bootstrap={bootstrap} canReviewFindings={canReviewFindings} localActorMemberId={localActorMemberId} operationScope={operationScope} viewScope={viewScope} handleUnauthorized={handleUnauthorized} loadWorkspace={loadWorkspace} setDataMessage={setDataMessage} readFinding={readFinding} onOpenTask={id => { const task = state.taskById[id]; if (task) openEditTaskModal(task); }} onOpenMilestone={onOpenSchedule} />}
   </section>;
 }

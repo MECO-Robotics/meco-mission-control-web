@@ -135,7 +135,6 @@ export function TopbarResponsiveSearch({
       onActionsMouseDown={onActionsMouseDown}
       onChange={handleChange}
       placeholder={activePlaceholder}
-      resolvedPlaceholder={activePlaceholder}
       rootClassName={`topbar-responsive-search${actions ? " has-actions" : ""}${className ? ` ${className}` : ""}`}
       rootStyle={rootStyle}
       searchInputRef={searchInputRef}
