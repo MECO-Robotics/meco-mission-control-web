@@ -114,6 +114,7 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
                     : undefined
                 }
                 singleSelect
+                showAllOption={false}
                 onChange={model.handleDisciplineChange}
                 options={model.availableDisciplines}
                 value={editableTask.workTypeId ? [editableTask.workTypeId] : []}

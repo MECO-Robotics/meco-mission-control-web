@@ -1,3 +1,4 @@
+import { getSelectedSubsystemId } from "@/features/workspace/shared/task/taskFilters";
 import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { useEffect, useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -62,7 +63,7 @@ export function useTaskQueueViewStateLogic({
   subsystemIterationFilter,
   subsystemsById,
 }: TaskQueueViewStateLogicArgs) {
-  const selectedSubsystemId = subsystemFilter.length === 1 ? subsystemFilter[0] : null;
+  const selectedSubsystemId = getSelectedSubsystemId(subsystemFilter);
   const showSubsystemIterationFilter = useMemo(() => {
     if (!selectedSubsystemId) {
       return false;

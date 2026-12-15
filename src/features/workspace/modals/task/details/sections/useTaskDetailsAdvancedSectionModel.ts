@@ -1,3 +1,4 @@
+import { applyTaskSelection } from "../../applyTaskSelection";
 import type { ChangeEvent, CSSProperties, Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
@@ -5,8 +6,8 @@ import type { TaskRecord } from "@/types/recordsExecution";
 import { getWorkspaceFilterToneClassName } from "@/features/workspace/shared/filters/workspaceFilterTone";
 import { getTaskDisciplineColor } from "@/features/workspace/shared/task/taskDisciplineColors";
 import { getTaskPartInstanceLabel } from "../../../../shared/task/taskTargeting";
-import { normalizeTaskTargetPayload, taskPartPlacement } from "@/lib/appUtils/taskTargets/normalization";
-import { removeTaskMechanism } from "@/lib/appUtils/taskTargets/selection";
+import { normalizeTaskTargetPayload } from "@/lib/appUtils/taskTargets/normalization";
+import { removeTaskMechanism, taskSubsystemChildren } from "@/lib/appUtils/taskTargets/selection";
 import { indexRecordsById } from "@/lib/recordIds";
 import { formatIterationVersion } from "@/lib/appUtils/common";
 import { getWorkTypesForProject } from "@/lib/taskDisciplines";
@@ -35,13 +36,6 @@ export function useTaskDetailsAdvancedSectionModel({
   const partInstancesById = indexRecordsById(bootstrap.partInstances);
   const partDefinitionsById = indexRecordsById(bootstrap.partDefinitions);
   const workTypesById = indexRecordsById(bootstrap.workTypes);
-  const selectedPrimaryTargetId = editableTask.subsystemIds[0] ?? "";
-  const projectMechanisms = bootstrap.mechanisms.filter(
-    (mechanism) => mechanism.subsystemId === selectedPrimaryTargetId,
-  );
-  const projectPartInstances = bootstrap.partInstances.filter(
-    part => taskPartPlacement(part).subsystemId === selectedPrimaryTargetId,
-  );
   const getMechanismLabel = (mechanism: BootstrapPayload["mechanisms"][number]) =>
     `${mechanism.name} (${formatIterationVersion(mechanism.iteration)})`;
   const getPartInstanceLabel = (partInstance: BootstrapPayload["partInstances"][number]) =>
@@ -68,10 +62,9 @@ export function useTaskDetailsAdvancedSectionModel({
     return part ? [{ id, label: getPartInstanceLabel(part) }] : [];
   });
   const handleDisciplineChange = (selection: string[]) => {
-    setTaskDraft?.((current) => ({
-      ...current,
-      workTypeId: selection[0] ?? "",
-    }));
+    const workTypeId = selection[0];
+    if (!taskDraft || !setTaskDraft || !workTypeId) return;
+    applyTaskSelection(bootstrap, { ...taskDraft, workTypeId }, setTaskDraft);
     setEditingField(null);
   };
 
@@ -109,8 +102,7 @@ export function useTaskDetailsAdvancedSectionModel({
     parts: linkedTargets("partInstanceIds"),
     mechanismRows,
     partRows,
-    projectMechanisms,
-    projectPartInstances,
+    ...taskSubsystemChildren(bootstrap, editableTask.subsystemIds),
     getPartInstanceLabel,
   };
 }

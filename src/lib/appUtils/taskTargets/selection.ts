@@ -1,30 +1,34 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
-import { normalizeTaskTargetPayload, taskPartPlacement } from "./normalization";
+import { uniqueIds } from "@/lib/recordIds";
+import { taskPartPlacement } from "./normalization";
 
-export function setTaskSubsystem(
-  payload: TaskPayload,
-  bootstrap: BootstrapPayload,
-  subsystemId: string,
-): TaskPayload {
-  if (subsystemId === (payload.subsystemIds[0] ?? "")) return payload;
-  if (!subsystemId) {
-    return { ...payload, subsystemIds: [], mechanismIds: [], partInstanceIds: [] };
-  }
+export function taskSubsystemChildren(bootstrap: BootstrapPayload, subsystemIds: string[]) {
+  const selected = new Set(subsystemIds);
+  return {
+    projectMechanisms: bootstrap.mechanisms.filter(item => selected.has(item.subsystemId)),
+    projectPartInstances: bootstrap.partInstances.filter(part => selected.has(taskPartPlacement(part).subsystemId ?? "")),
+  };
+}
 
-  if (!bootstrap.subsystems.some(item => item.id === subsystemId && item.projectId === payload.projectId)) return payload;
-  const mechanismIds = payload.mechanismIds.filter(id =>
-    bootstrap.mechanisms.some(item => item.id === id && item.subsystemId === subsystemId),
-  );
-  const partInstanceIds = payload.partInstanceIds.filter(id =>
-    bootstrap.partInstances.some(part => part.id === id && taskPartPlacement(part).subsystemId === subsystemId),
-  );
+export function setTaskSubsystems(payload: TaskPayload, bootstrap: BootstrapPayload, selection: string[]): TaskPayload {
+  const subsystemIds = uniqueIds(selection);
+  if (!subsystemIds.length) return { ...payload, subsystemIds, mechanismIds: [], partInstanceIds: [] };
+  if (subsystemIds.some(id => !payload.subsystemIds.includes(id) &&
+    !bootstrap.subsystems.some(item => item.id === id && item.projectId === payload.projectId))) return payload;
+  const removed = payload.subsystemIds.filter(id => !subsystemIds.includes(id));
+  if (!removed.length) return { ...payload, subsystemIds };
 
-  return normalizeTaskTargetPayload(payload, bootstrap, {
-    subsystemIds: [subsystemId],
-    mechanismIds,
-    partInstanceIds,
-  });
+  // Only detach children of removed branches. Unavailable records may belong to a retained branch.
+  const { projectMechanisms, projectPartInstances } = taskSubsystemChildren(bootstrap, removed);
+  const mechanisms = new Set(projectMechanisms.map(item => item.id));
+  const parts = new Set(projectPartInstances.map(item => item.id));
+  return {
+    ...payload,
+    subsystemIds,
+    mechanismIds: payload.mechanismIds.filter(id => !mechanisms.has(id)),
+    partInstanceIds: payload.partInstanceIds.filter(id => !parts.has(id)),
+  };
 }
 
 export function removeTaskMechanism(

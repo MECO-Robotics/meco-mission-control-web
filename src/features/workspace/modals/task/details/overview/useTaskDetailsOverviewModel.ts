@@ -1,6 +1,6 @@
 import { taskPeople, taskProjectTargets } from "@/lib/appUtils/taskTargets/payloadDefaults";
 import { includeSelectedOptions } from "../../../../shared/filters/workspaceFilterUtils";
-import { setTaskSubsystem } from "@/lib/appUtils/taskTargets/selection";
+import { setTaskSubsystems } from "@/lib/appUtils/taskTargets/selection";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
 import { indexRecordsById, uniqueIds } from "@/lib/recordIds";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -78,9 +78,8 @@ export function useTaskDetailsOverviewModel({
 
   const handleTargetChange = (selection: string[]) => {
     setTaskDraft?.(current => isRobot
-      ? setTaskSubsystem(current, bootstrap, selection[0] ?? "")
+      ? setTaskSubsystems(current, bootstrap, selection)
       : { ...current, workstreamIds: uniqueIds(selection) });
-    setEditingField(null);
   };
 
   const handleOwnerChange = (selection: string[]) => {

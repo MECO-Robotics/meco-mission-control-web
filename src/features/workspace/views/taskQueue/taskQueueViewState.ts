@@ -116,7 +116,7 @@ export function useTaskQueueViewState({
   const [projectFilter, setProjectFilter] = useRememberedViewState<FilterSelection>("tasks.projectFilter", []);
   const [statusFilter, setStatusFilter] = useRememberedViewState<FilterSelection>("tasks.statusFilter", []);
   const [disciplineFilter, setDisciplineFilter] = useRememberedViewState<FilterSelection>("tasks.disciplineFilter", []);
-  const [subsystemFilter, setSubsystemFilter] = useRememberedViewState<FilterSelection>("tasks.subsystemFilter", []);
+  const [subsystemFilter, setSubsystemFilter] = useRememberedViewState<FilterSelection>("tasks.targetFilter", []);
   const [subsystemIterationFilter, setSubsystemIterationFilter] = useRememberedViewState<FilterSelection>("tasks.subsystemIterationFilter", []);
   const [ownerFilter, setOwnerFilter] = useRememberedViewState<FilterSelection>("tasks.ownerFilter", []);
   const [priorityFilter, setPriorityFilter] = useRememberedViewState<FilterSelection>("tasks.priorityFilter", []);

@@ -28,7 +28,6 @@ export function TaskDetailsOverviewTargetField({
             icon={model.isRobot ? <IconManufacturing /> : <IconTasks />}
             getOptionToneClassName={({ id }) => getStableToneClassName(id)}
             getSelectedToneClassName={selection => selection.length ? getStableToneClassName(selection[0]) : undefined}
-            singleSelect={model.isRobot}
             onChange={model.handleTargetChange}
             options={model.targetOptions}
             value={model.targetIds}
