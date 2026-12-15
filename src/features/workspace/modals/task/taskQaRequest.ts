@@ -1,3 +1,4 @@
+import { isStudentRole } from "@/lib/appUtils/common";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
 
@@ -13,7 +14,7 @@ export function getTaskQaRequestState(
 ): QaRequestState | null {
   if (!memberId || !task.assigneeIds.includes(memberId) && task.ownerId !== memberId) return null;
   const member = bootstrap.members.find((candidate) => candidate.id === memberId);
-  if (!member || !(member.role === "student" || member.role === "lead")) return null;
+  if (!member || !isStudentRole(member.role)) return null;
   if (task.status === "not-started") return { status: "blocked", reason: "Start this task before requesting QA." };
   if (task.status === "unrecorded") return { status: "blocked", reason: "Record task progress before requesting QA." };
   if (task.status === "complete") return { status: "blocked", reason: "Completed tasks cannot request QA." };

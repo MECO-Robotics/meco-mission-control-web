@@ -1,3 +1,4 @@
+import { isStudentRole } from "@/lib/appUtils/common";
 import { rosterBadge } from "./rosterDirectoryViewModel";
 import React from "react";
 
@@ -29,7 +30,7 @@ export const RosterMemberRow: React.FC<RosterMemberRowProps> = ({
   onEditMember,
 }) => {
   const roleBadge = rosterBadge(member);
-  const primaryGroup = (member.role === "student" || member.role === "lead") ? memberGroups.find((group) => group.primaryMemberIds.includes(member.id)) : undefined;
+  const primaryGroup = isStudentRole(member.role) ? memberGroups.find((group) => group.primaryMemberIds.includes(member.id)) : undefined;
   const groupNames = [
     ...(primaryGroup ? [`${primaryGroup.name} · Primary`] : []),
     ...memberGroups.filter((group) => group.id !== primaryGroup?.id).map((group) => group.name),

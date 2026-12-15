@@ -130,6 +130,10 @@ export function getMemberActiveSeasonIds(
   return seasonIds.length > 0 ? seasonIds : [member.seasonId];
 }
 
+export function isStudentRole(role: unknown): role is "student" | "lead" {
+  return role === "student" || role === "lead";
+}
+
 export function isMemberActiveInSeason(
   member: Pick<BootstrapPayload["members"][number], "seasonId" | "activeSeasonIds">,
   seasonId: string,

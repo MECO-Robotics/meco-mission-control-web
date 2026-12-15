@@ -1,3 +1,4 @@
+import { isStudentRole } from "@/lib/appUtils/common";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MemberRecord, ResponsibleGroupRecord } from "@/types/recordsOrganization";
 import type { RosterInsightsMember } from "@/types/rosterInsights";
@@ -18,7 +19,7 @@ export function rosterBadge(member: MemberRecord) {
 // An assignment in another project still occupies a student's time.
 function availableStudents(team: BootstrapPayload, present: Set<string>, today: string) {
   const ids = new Set(team.members
-    .filter(member => (member.role === "student" || member.role === "lead") && present.has(member.id))
+    .filter(member => isStudentRole(member.role) && present.has(member.id))
     .map(member => member.id));
   for (const task of team.tasks) {
     if (task.status === "complete") continue;
@@ -84,7 +85,7 @@ export function buildRosterDirectory(options: DirectoryOptions, today = formatLo
   );
 
   const sections = [
-    { title: "Students", className: "roster-section-students", members: members.filter(m => m.role === "student" || m.role === "lead") },
+    { title: "Students", className: "roster-section-students", members: members.filter(m => isStudentRole(m.role)) },
     { title: "Mentors", members: members.filter(m => m.role === "mentor" || m.role === "admin") },
     { title: "External access", members: members.filter(m => m.role === "external") },
     { title: "Role unknown", members: members.filter(m => m.role === "unknown") },

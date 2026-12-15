@@ -105,6 +105,8 @@ Milestones occupy a compact lane above work, opening the same milestone detail/e
 
 ## Implementation Guardrails
 
+When creating a team from All seasons, choose a season if more than one is available. Projects and members follow that season. Team capacity counts students and leads on their primary team and other members on each team. The task chart counts each open task once, including undated work. Blocked tasks take precedence over overdue tasks in the chart and can appear in both detail lists.
+
 Teams store an explicit icon and six-character hex color, editable in the existing team editor with a live preview. The Teams list and Gantt task metadata use the same stored identity, including archived teams. Names and task disciplines do not select a team's icon. Missing teams retain a neutral fallback and an unavailable-team label; unassigned work has no team icon.
 
 Local demo snapshots use schema 4. The demo archives incompatible or incomplete snapshots under `meco.local-demo.v1.incompatible.<version>` and starts from the current examples. If quota prevents archival, it discards the incompatible snapshot. Reset demo reloads the current examples. When the browser denies access to saved data, the demo opens read-only.

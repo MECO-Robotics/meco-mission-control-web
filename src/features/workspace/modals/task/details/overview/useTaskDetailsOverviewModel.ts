@@ -4,7 +4,7 @@ import { indexRecordsById } from "@/lib/recordIds";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { formatIterationVersion } from "@/lib/appUtils/common";
+import { formatIterationVersion, isStudentRole } from "@/lib/appUtils/common";
 import { TASK_PRIORITY_OPTIONS } from "../../../../shared/model/workspaceOptions";
 import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
 import type { TaskDetailsEditableField } from "../../taskModalTypes";
@@ -63,7 +63,7 @@ export function useTaskDetailsOverviewModel({
     .map((memberId) => membersById[memberId]?.name)
     .filter((name): name is string => Boolean(name));
   const editableMentorOptions = bootstrap.members.filter(member => member.role === "mentor");
-  const editableMemberOptions = bootstrap.members.filter(member => member.role === "student" || member.role === "lead");
+  const editableMemberOptions = bootstrap.members.filter(member => isStudentRole(member.role));
   const getSubsystemOptionToneClassName = (option: { id: string }) =>
     getStableToneClassName(option.id);
   const subsystemToneClassName = selectedPrimaryTargetId
