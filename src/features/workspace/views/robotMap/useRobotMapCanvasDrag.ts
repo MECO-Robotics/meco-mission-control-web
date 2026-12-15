@@ -1,3 +1,4 @@
+import { indexRecordsById } from "@/lib/recordIds";
 import { useMemo, useRef, useState } from "react";
 
 import type { SubsystemLayoutFields } from "@/lib/appUtils/subsystemLayout";
@@ -41,7 +42,7 @@ export function useRobotMapCanvasDrag({
   const mapSurfaceRef = useRef<HTMLDivElement | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const subsystemById = useMemo(
-    () => Object.fromEntries(subsystems.map((subsystem) => [subsystem.id, subsystem] as const)),
+    () => indexRecordsById(subsystems),
     [subsystems],
   );
 

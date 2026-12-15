@@ -1,3 +1,4 @@
+import { indexRecordsById } from "@/lib/recordIds";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -111,8 +112,8 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     }
   }, [bootstrap.purchaseItems, receiptOperationScope, receiptOperations, receivingItem]);
   const context = useMemo<PurchaseListContext>(() => ({
-    tasksById: Object.fromEntries(bootstrap.tasks.map((task) => [task.id, task])),
-    vendorsById: Object.fromEntries(bootstrap.vendors.map((item) => [item.id, item])),
+    tasksById: indexRecordsById(bootstrap.tasks),
+    vendorsById: indexRecordsById(bootstrap.vendors),
   }), [bootstrap.tasks, bootstrap.vendors]);
 
   const uniqueVendors = useMemo(() => getResourceFilterOptions(bootstrap.vendors.filter((item) => !item.isArchived).map((item) => item.name)), [bootstrap.vendors]);
