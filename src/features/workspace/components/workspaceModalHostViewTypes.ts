@@ -69,5 +69,4 @@ export interface WorkspaceModalHostViewProps {
   setMilestoneReportDraft: Dispatch<SetStateAction<TestResultPayload>>;
   setMilestoneReportFindings: (value: string) => void;
   setWorkLogDraft: Dispatch<SetStateAction<WorkLogPayload>>;
-  students: BootstrapPayload["members"];
 }

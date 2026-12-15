@@ -3,7 +3,6 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord, MilestoneRecord } from "@/types/recordsExecution";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { filterSelectionMatchesTaskPeople } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-import { getMilestoneProjectIds } from "@/features/workspace/shared/events/eventProjectUtils";
 
 export interface HomeViewModel {
   tasks: TaskRecord[];
@@ -21,7 +20,7 @@ export const HOME_TASK_STATUSES: readonly { id: TaskStatus; label: string; tone:
 
 function milestoneIsVisible(milestone: MilestoneRecord, projectId: string | null) {
   if (!projectId) return true;
-  const projectIds = getMilestoneProjectIds(milestone);
+  const { projectIds } = milestone;
   return projectIds.length === 0 || projectIds.includes(projectId);
 }
 

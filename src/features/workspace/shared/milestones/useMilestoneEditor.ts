@@ -4,8 +4,12 @@ import type { MilestonePayload } from "@/types/payloads";
 import type { MilestoneRecord } from "@/types/recordsExecution";
 import { DEFAULT_EVENT_TYPE as DEFAULT_MILESTONE_TYPE } from "@/features/workspace/shared/events/eventStyles";
 import { buildMilestoneInterval, compareDateTimes, datePortion, localTodayDate, timePortion } from "@/features/workspace/shared/timeline/timelineDateUtils";
-import { emptyTimelineMilestoneDraft, timelineMilestoneDraftFromRecord } from "@/features/workspace/shared/timeline/timelineEventHelpers";
-import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+
+export type MilestoneDraft = Pick<MilestoneRecord, "title" | "type" | "status" | "description" | "projectIds">;
+
+function newMilestoneDraft(projectIds: string[] = []): MilestoneDraft {
+  return { title: "", type: DEFAULT_MILESTONE_TYPE, status: "planned", description: "", projectIds };
+}
 
 export type MilestoneEditorArgs = {
   onTaskEditCanceled: () => void;
@@ -30,9 +34,7 @@ export function useMilestoneEditor({
 }: MilestoneEditorArgs) {
   const [milestoneModalMode, setMilestoneModalMode] = useState<"create" | "detail" | "edit" | null>(null);
   const [activeMilestoneId, setActiveMilestoneId] = useState<string | null>(null);
-  const [milestoneDraft, setMilestoneDraft] = useState<TimelineMilestoneDraft>(
-    emptyTimelineMilestoneDraft(DEFAULT_MILESTONE_TYPE),
-  );
+  const [milestoneDraft, setMilestoneDraft] = useState<MilestoneDraft>(newMilestoneDraft);
   const [milestoneStartDate, setMilestoneStartDate] = useState("");
   const [milestoneStartTime, setMilestoneStartTime] = useState("");
   const [milestoneEndDate, setMilestoneEndDate] = useState("");
@@ -68,10 +70,7 @@ export function useMilestoneEditor({
     beginSession();
     setMilestoneModalMode("create");
     setActiveMilestoneId(null);
-    setMilestoneDraft({
-      ...emptyTimelineMilestoneDraft(DEFAULT_MILESTONE_TYPE),
-      projectIds: createProjectIds,
-    });
+    setMilestoneDraft(newMilestoneDraft(createProjectIds));
     setMilestoneStartDate(day);
     setMilestoneStartTime("");
     setMilestoneEndDate("");
@@ -99,7 +98,8 @@ export function useMilestoneEditor({
     beginSession(milestone);
     setMilestoneModalMode("edit");
     setActiveMilestoneId(milestone.id);
-    setMilestoneDraft(timelineMilestoneDraftFromRecord(milestone));
+    const { title, type, status, description, projectIds } = milestone;
+    setMilestoneDraft({ title, type, status, description, projectIds });
     setMilestoneStartDate(datePortion(milestone.startAt ?? milestone.date ?? ""));
     setMilestoneStartTime(milestone.startAt ? timePortion(milestone.startAt) : "");
     setMilestoneEndDate(milestone.endAt ? datePortion(milestone.endAt) : "");

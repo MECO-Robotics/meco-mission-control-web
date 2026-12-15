@@ -2,12 +2,14 @@ import { IconTrash } from "@/components/shared/Icons";
 
 interface TaskDetailsDependencyEditActionsProps {
   index: number;
+  complete: boolean;
   onDone: () => void;
   onRemove: () => void;
 }
 
 export function TaskDetailsDependencyEditActions({
   index,
+  complete,
   onDone,
   onRemove,
 }: TaskDetailsDependencyEditActionsProps) {
@@ -17,6 +19,7 @@ export function TaskDetailsDependencyEditActions({
       <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
         <button
           className="secondary-action"
+          disabled={!complete}
           onClick={onDone}
           type="button"
         >

@@ -1,9 +1,10 @@
+import { projectOptions } from "@/lib/projectScope";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneType } from "@/types/common";
 import { EVENT_TYPE_STYLES as MILESTONE_TYPE_STYLES } from "@/features/workspace/shared/events/eventStyles";
-import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+import type { MilestoneDraft } from "@/features/workspace/shared/milestones/useMilestoneEditor";
 import { FilterDropdown } from "@/features/workspace/shared/filters/FilterDropdown";
 
 const MILESTONE_TYPE_OPTIONS: { id: MilestoneType; name: string }[] = (
@@ -20,12 +21,12 @@ interface MilestonesMilestoneModalFieldsProps {
   milestoneError: string | null;
   milestoneStartDate: string;
   milestoneStartTime: string;
-  milestoneDraft: TimelineMilestoneDraft;
+  milestoneDraft: MilestoneDraft;
   setMilestoneEndDate: Dispatch<SetStateAction<string>>;
   setMilestoneEndTime: Dispatch<SetStateAction<string>>;
   setMilestoneStartDate: Dispatch<SetStateAction<string>>;
   setMilestoneStartTime: Dispatch<SetStateAction<string>>;
-  setMilestoneDraft: Dispatch<SetStateAction<TimelineMilestoneDraft>>;
+  setMilestoneDraft: Dispatch<SetStateAction<MilestoneDraft>>;
 }
 
 const FIELD_STYLE = {
@@ -151,7 +152,7 @@ export function MilestonesMilestoneModalFields({
         <FilterDropdown allLabel="Select projects" ariaLabel="Related projects" portalMenu compactSummary showAllOption={false}
           buttonContent={<span>{milestoneDraft.projectIds.length ? `Projects (${milestoneDraft.projectIds.length})` : "Select projects"}</span>}
           onChange={(selection) => setMilestoneDraft((current) => ({ ...current, projectIds: selection }))}
-          options={bootstrap.projects.map((project) => ({ id: project.id, name: project.name }))}
+          options={projectOptions(bootstrap)}
           value={milestoneDraft.projectIds}
         />
         {milestoneDraft.projectIds.length ? <small>{milestoneDraft.projectIds.map((id) => bootstrap.projects.find((project) => project.id === id)?.name).filter(Boolean).join(", ")}</small> : null}

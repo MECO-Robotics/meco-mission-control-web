@@ -1,3 +1,4 @@
+import { taskCreationProblem } from "@/lib/appUtils/taskTargets/commands";
 import { useCallback, useLayoutEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
@@ -15,7 +16,6 @@ interface TaskEditorModalProps {
   handleTaskSubmit: (milestone: FormEvent<HTMLFormElement>) => void;
   isDeletingTask: boolean;
   isSavingTask: boolean;
-  students: BootstrapPayload["members"];
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
   openTaskDetailsModal: (task: TaskRecord) => void;
   onTaskEditCanceled: () => void;
@@ -132,11 +132,10 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
   const isCreateTaskModal = taskModalMode === "create";
   const isEditTaskModal = taskModalMode === "edit";
   const createTaskRecord = isCreateTaskModal ? buildDraftTaskRecord(taskDraft, activeTask) : null;
-  const hasTaskPerson = Boolean(taskDraft.ownerId || taskDraft.mentorId || taskDraft.assigneeIds.some(Boolean));
-  const canCreateTask = taskDraft.title.trim().length > 0 && hasTaskPerson;
+  const createProblem = isCreateTaskModal ? taskCreationProblem(taskDraft) : null;
 
   const handleCreateTaskSubmit = (milestone: FormEvent<HTMLFormElement>) => {
-    if (isBusy || !canCreateTask) {
+    if (isBusy || createProblem) {
       milestone.preventDefault();
       return;
     }
@@ -187,16 +186,14 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
                 setTaskDraft={updateDraftWhenIdle}
                 taskDraft={taskDraft}
               />
-              {!hasTaskPerson ? <p role="status" style={{ color: "var(--status-warning-text)", fontSize: ".82rem" }}>Assign a student or lead, or choose a mentor, before creating this task.</p> : null}
+              {createProblem && <p className="modal-wide" role="status">{createProblem}</p>}
             </>)}
             {taskSaveError && <p className="modal-wide" role="alert">{taskSaveError}</p>}
           </>}
-          dependencyTargetProjectId={isCreateTaskModal ? taskDraft.projectId : undefined}
-          editableMemberOptions={isCreateTaskModal ? props.students : undefined}
           eyebrowLabel={isCreateTaskModal ? "Create Task Details" : undefined}
           footerActions={
             <TaskEditorFooterActions
-              canSubmit={!isBusy && (!isCreateTaskModal || canCreateTask)}
+              canSubmit={!isBusy && !createProblem}
               isSaving={isSavingTask}
               onCancel={isCreateTaskModal ? closeWhenIdle : handleTaskEditCancel}
               onSwitchCreateTypeToMilestone={isCreateTaskModal && showCreateTypeToggle && onSwitchCreateTypeToMilestone

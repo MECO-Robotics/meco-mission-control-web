@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
-import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+import type { MilestoneDraft } from "@/features/workspace/shared/milestones/useMilestoneEditor";
 
 import { MilestonesEventDetailsModal } from "./MilestonesEventDetailsModal";
 import { MilestonesMilestoneModalActions } from "./sections/MilestonesEventModalActions";
@@ -23,7 +23,7 @@ interface MilestonesMilestoneModalProps {
   milestoneEndTime: string;
   isDeletingMilestone: boolean;
   isSavingMilestone: boolean;
-  milestoneDraft: TimelineMilestoneDraft;
+  milestoneDraft: MilestoneDraft;
   modalPortalTarget: HTMLElement | null;
   onClose: () => void;
   onRecordResult?: (milestone: MilestoneRecord) => void;
@@ -37,7 +37,7 @@ interface MilestonesMilestoneModalProps {
   setMilestoneEndTime: Dispatch<SetStateAction<string>>;
   setMilestoneStartDate: Dispatch<SetStateAction<string>>;
   setMilestoneStartTime: Dispatch<SetStateAction<string>>;
-  setMilestoneDraft: Dispatch<SetStateAction<TimelineMilestoneDraft>>;
+  setMilestoneDraft: Dispatch<SetStateAction<MilestoneDraft>>;
 }
 
 export function MilestonesMilestoneModal({

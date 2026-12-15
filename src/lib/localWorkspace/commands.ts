@@ -1,15 +1,17 @@
+import { taskCreationProblem } from "@/lib/appUtils/taskTargets/commands";
 import { applyLocalOutreach } from "./outreach";
 import { localPitLoans } from "./pitLoans";
 import type { PracticeComparison } from "@/types/recordsReporting";
 import { comparisonProblem } from "@/lib/practiceComparison";
 import { isPackingMilestone, preservesPackedItems, packingProblem, type PackingLine, type PackingManifest } from "../packingManifest";
-import { getMemberActiveSeasonIds, isMemberActiveInSeason } from "@/lib/appUtils/common";
+import { checkMemberAssignments, checkTaskAssignment, reconcileTeamPrimaries, teamSelection } from "./teamMembership";
 import { localTodayDate } from "@/lib/dateUtils";
-import { applyLocalTaskEdit } from "./taskEdit";
+import { applyLocalTaskEdit, checkedTaskSelections } from "./taskEdit";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
 import { refreshLocalTaskState } from "./taskState";
-import { assertLocalTaskCanBeDeleted, removeReferences, validateRosterReferences } from "./recordReferences";
+import { taskPartPlacement } from "@/lib/appUtils/taskTargets/normalization";
+import { removeReferences, updateMechanismPlacements, validatePartReferences, validateRosterReferences } from "./recordReferences";
 import { submitLocalQaReport, submitLocalQaRequest, updateLocalQaRequest, retestLocalFinding } from "./qualityAssurance";
 import { createLocalMaterialTransaction, receiveLocalPurchase } from "./inventory";
 
@@ -19,7 +21,7 @@ type Row = Record<string, unknown> & { id: string };
 const collections: Record<string, CollectionKey> = {
   seasons: "seasons", projects: "projects", "work-types": "workTypes", "responsible-groups": "responsibleGroups",
   subsystems: "subsystems", mechanisms: "mechanisms", workstreams: "workstreams", vendors: "vendors", members: "members", tasks: "tasks",
-  "task-dependencies": "taskDependencies", "manufacturing/processes": "manufacturingProcesses",
+  "manufacturing/processes": "manufacturingProcesses",
   purchases: "purchaseItems", materials: "materials", "part-definitions": "partDefinitions",
   "part-instances": "partInstances", meetings: "meetings", events: "events", milestones: "milestones",
   risks: "risks", reports: "reports", "qa-requests": "qaRequests", "qa-findings": "qaFindings",
@@ -43,26 +45,10 @@ function defaults(resource: string, snapshot: BootstrapPayload): Record<string, 
       startDate: today, dueDate: today, priority: "medium", status: "not-started", checklistItems: [], manufacturingDetails: null,
       estimatedHours: 0, actualHours: 0, requiresDocumentation: false,
     };
-    case "task-dependencies": return { createdAt: new Date().toISOString() };
     case "meetings": case "events": return { projectIds: [], endAt: null, location: "", description: "" };
     case "milestones": return { projectIds: [], endAt: null, status: "planned", description: "" };
     default: return {};
   }
-}
-
-function reconcileTeamPrimaries(snapshot: BootstrapPayload, preferredGroupId?: string) {
-  const eligible = snapshot.responsibleGroups.filter(group => !group.isArchived);
-  const assigned = new Map(snapshot.responsibleGroups.map(group => [group.id, [] as string[]]));
-  for (const member of snapshot.members) {
-    if (member.role !== "student" && member.role !== "lead") continue;
-    for (const seasonId of getMemberActiveSeasonIds(member)) {
-      const groups = eligible.filter(group => group.seasonId === seasonId && group.memberIds.includes(member.id));
-      const existing = groups.filter(group => group.primaryMemberIds.includes(member.id));
-      const primary = existing.find(group => group.id === preferredGroupId) ?? existing[0] ?? groups[0];
-      if (primary) assigned.get(primary.id)!.push(member.id);
-    }
-  }
-  for (const group of snapshot.responsibleGroups) group.primaryMemberIds = assigned.get(group.id)!;
 }
 
 /** Applies browser workspace commands only. Caller clones and persists the draft atomically. */
@@ -135,14 +121,16 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   if (method === "GET") return id ? { item: rows[index] } : { items: rows };
   if (!((method === "POST" && !id) || ((method === "PATCH" || method === "DELETE") && id))) throw new Error(`This local workspace does not support ${method} /${pathname}; nothing was synced.`);
 
-  if (resource === "tasks" && id && method === "PATCH" && (body.expected || body.dependencyEdit)) {
+  // Local creation commits in the same browser transaction and has no network response to replay.
+  if (resource === "tasks" && method === "POST") delete body.operationId;
+  if (resource === "tasks" && id && method === "PATCH") {
+    if (Object.hasOwn(body, "operationId")) throw localCommandError("Operation IDs are only valid when creating tasks.", 400);
     body = applyLocalTaskEdit(snapshot, id, rows[index], body);
   }
 
   if (resource === "materials" && Object.hasOwn(body, "onHandQuantity")) throw localCommandError("Stock quantities are managed by material transactions.", 400);
 
   if (method === "DELETE") {
-    if (resource === "tasks" && id) assertLocalTaskCanBeDeleted(snapshot, id);
     if (resource === "members" && snapshot.materialTransactions.some(entry => entry.actorMemberId === id)) throw localCommandError("Members referenced in material history cannot be deleted.", 409);
     if (resource === "purchases" && snapshot.purchaseItems.some(item => item.id === id && item.receipts?.length)) throw localCommandError("Purchases with receipts cannot be deleted.", 409);
     if (resource === "materials" && (
@@ -160,7 +148,12 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   }
 
   const item = { ...(method === "POST" ? defaults(resource, snapshot) : rows[index]), ...body, id: id ?? newLocalId() } as Row;
-  validateRosterReferences(snapshot, item);
+  if (resource === "responsible-groups") {
+    if (method === "POST") item.isArchived = false;
+    Object.assign(item, teamSelection(snapshot, item, Object.hasOwn(body, "primaryMemberIds")));
+  } else {
+    validateRosterReferences(snapshot, item);
+  }
   if (resource === "milestones") {
     if ((item.localPacking as PackingManifest | undefined)?.lines.length && !isPackingMilestone(String(item.type))) {
       throw localCommandError("An event with a packing manifest must remain a competition, practice or demo.", 409);
@@ -169,11 +162,9 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     const projectSeason = projectIds.map(id => snapshot.projects.find(project => project.id === id)?.seasonId).find(Boolean);
     item.seasonId = projectSeason ?? rows[index]?.seasonId ?? snapshot.seasons[0]?.id ?? "default-season";
   }
-  if (resource === "responsible-groups") {
-    if (!snapshot.seasons.some(season => season.id === item.seasonId) || (item.projectIds as string[]).some(projectId => !snapshot.projects.some(project => project.id === projectId && project.seasonId === item.seasonId)) || (item.memberIds as string[]).some(memberId => !snapshot.members.some(member => member.id === memberId && isMemberActiveInSeason(member, String(item.seasonId))))) throw new Error("Teams must reference projects and members in the selected season.");
-    const memberIds = item.memberIds as string[];
-    const primaryMemberIds = item.primaryMemberIds as string[];
-    if (primaryMemberIds.some(memberId => !memberIds.includes(memberId) || !snapshot.members.some(member => member.id === memberId && (member.role === "student" || member.role === "lead")))) throw new Error("Primary team members must be selected students or leads.");
+  if (resource === "members" && method === "PATCH" &&
+      (item.role !== rows[index].role || "seasonId" in body || "activeSeasonIds" in body)) {
+    checkMemberAssignments(snapshot, { ...snapshot.members[index], ...body });
   }
   if (resource === "subsystems") {
     if (method === "PATCH" && rows[index].projectId !== item.projectId) throw new Error("Subsystems cannot move between projects.");
@@ -188,25 +179,33 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       parentId = parent.parentSubsystemId;
     }
   }
+  if (resource === "part-instances") validatePartReferences(snapshot, item, snapshot.partInstances[index]);
   if (resource === "mechanisms") {
     const subsystem = snapshot.subsystems.find((record) => record.id === item.subsystemId);
     if (!subsystem) throw new Error("Mechanism Subsystem does not exist.");
     const previous = snapshot.subsystems.find((record) => record.id === rows[index]?.subsystemId);
-    if (previous && previous.projectId !== subsystem.projectId) throw new Error("Mechanisms cannot move between projects.");
+    if (previous && previous.projectId !== subsystem.projectId) throw localCommandError("Mechanisms cannot move between projects.", 409);
     if (previous && previous.id !== subsystem.id) {
-      for (const task of snapshot.tasks.filter((task) => task.mechanismIds.includes(item.id))) {
-        const stillTargetsPrevious = task.mechanismIds.some((mechanismId) => mechanismId !== item.id && snapshot.mechanisms.some((record) => record.id === mechanismId && record.subsystemId === previous.id)) ||
-          task.partInstanceIds.some((partId) => snapshot.partInstances.some((part) => part.id === partId && (part.intendedSubsystemId === previous.id || (part.location.kind === "installed" && part.location.subsystemId === previous.id))));
-        task.subsystemIds = [...new Set([...task.subsystemIds.filter((targetId) => targetId !== previous.id || stillTargetsPrevious), subsystem.id])];
+      updateMechanismPlacements(snapshot, item.id, subsystem.id);
+      const previousMechanisms = new Set(snapshot.mechanisms
+        .filter(record => record.id !== item.id && record.subsystemId === previous.id).map(record => record.id));
+      const previousParts = new Set(snapshot.partInstances
+        .filter(part => taskPartPlacement(part).subsystemId === previous.id).map(part => part.id));
+      for (const task of snapshot.tasks) {
+        if (!task.mechanismIds.includes(item.id)) continue;
+        const keepPrevious = task.mechanismIds.some(id => previousMechanisms.has(id)) ||
+          task.partInstanceIds.some(id => previousParts.has(id));
+        task.subsystemIds = [...new Set([subsystem.id, ...task.subsystemIds.filter(id => id !== previous.id || keepPrevious)])];
       }
     }
   }
-  if (resource === "tasks" && item.responsibleGroupId) {
-    const group = snapshot.responsibleGroups.find(candidate => candidate.id === item.responsibleGroupId);
-    const project = snapshot.projects.find(candidate => candidate.id === item.projectId);
-    if (!group || !project || group.seasonId !== project.seasonId || (group.projectIds.length > 0 && !group.projectIds.includes(project.id)) || (group.isArchived && group.id !== rows[index]?.responsibleGroupId)) throw new Error("The selected team does not belong to this task's season and project.");
-  }
   if (resource === "tasks") {
+    if (method === "POST") {
+      const problem = taskCreationProblem(body);
+      if (problem) throw localCommandError(problem, body.status === "complete" ? 409 : 400);
+    }
+    const project = checkTaskAssignment(snapshot, item, rows[index]?.responsibleGroupId);
+    Object.assign(item, checkedTaskSelections(snapshot, item, project));
     const removedFields = ["disciplineId", "blockers", "linkedManufacturingIds", "linkedPurchaseIds", "artifactIds"];
     if (removedFields.some((field) => Object.hasOwn(body, field))) throw new Error("Task commands use workTypeId, scheduleRefs, and typed domain references; removed Task fields are not accepted.");
     delete item.taskDependencies;
@@ -232,11 +231,12 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     if (!snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("The work log Task no longer exists.");
     if (typeof item.hours !== "number" || !Number.isFinite(item.hours) || item.hours <= 0) throw new Error("Work log hours must be a positive number.");
   }
-  if (resource === "task-dependencies" && !snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("Dependency Task does not exist.");
   if (resource === "purchases" && item.taskId !== null && !snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("Purchasing records must link to a procurement or manufacturing Task.");
   if (resource === "purchases" && item.taskId === null && !item.sourceReference) throw new Error("Purchasing records must link to a procurement Task or a source record.");
   if (method === "POST") rows.push(item); else rows[index] = item;
-  if (resource === "members" || resource === "responsible-groups") reconcileTeamPrimaries(snapshot, resource === "responsible-groups" ? item.id : undefined);
+  if (resource === "members" || resource === "responsible-groups") {
+    reconcileTeamPrimaries(snapshot, resource === "responsible-groups" && body.primaryMemberIds ? item.id : undefined);
+  }
   refreshLocalTaskState(snapshot);
   return { item };
 }

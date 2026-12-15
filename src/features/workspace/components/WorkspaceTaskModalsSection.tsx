@@ -46,7 +46,6 @@ export function WorkspaceTaskModalsSection(props: WorkspaceModalHostViewProps) {
           setAdvancedSectionOpen={setAdvancedSectionOpen}
           showCreateTypeToggle={editor.showTimelineCreateToggleInTaskModal}
           onSwitchCreateTypeToMilestone={editor.switchTaskCreateToMilestone}
-          students={props.students}
         />
       ) : null}
     </>

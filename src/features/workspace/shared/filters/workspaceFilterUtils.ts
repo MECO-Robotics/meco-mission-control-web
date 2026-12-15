@@ -1,3 +1,4 @@
+import { taskContributorIds } from "@/lib/taskWorkload";
 import { useEffect, useRef, useState } from "react";
 
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -61,6 +62,17 @@ export function filterSelectionIntersects(selection: FilterSelection, values: st
   return selection.length === 0 || values.some((value) => selection.includes(value));
 }
 
+// Editable records must retain saved references outside the current filter scope.
+export function includeSelectedOptions(
+  options: DropdownOption[],
+  selectedIds: string[],
+  missingName: (id: string) => string,
+): DropdownOption[] {
+  const available = new Set(options.map(option => option.id));
+  const missing = selectedIds.filter(id => id && !available.has(id));
+  return missing.length ? options.concat(missing.map(id => ({ id, name: missingName(id) }))) : options;
+}
+
 export function pruneFilterSelection(selection: FilterSelection, options: DropdownOption[]) {
   if (selection.length === 0) {
     return selection;
@@ -70,19 +82,8 @@ export function pruneFilterSelection(selection: FilterSelection, options: Dropdo
   return selection.filter((selectedValue) => optionIds.has(selectedValue));
 }
 
-export function getTaskPersonFilterIds(task: TaskRecord) {
-  const assigneeIds = Array.isArray(task.assigneeIds) ? task.assigneeIds : [];
-  const candidateIds = [
-    ...assigneeIds,
-    task.ownerId,
-    task.mentorId,
-  ].filter((value): value is string => typeof value === "string" && value.length > 0);
-
-  return Array.from(new Set(candidateIds));
-}
-
 export function filterSelectionMatchesTaskPeople(selection: FilterSelection, task: TaskRecord) {
-  return filterSelectionIntersects(selection, getTaskPersonFilterIds(task));
+  return filterSelectionIntersects(selection, taskContributorIds(task));
 }
 
 function serializeFilterMotionPart(part: FilterMotionPart) {

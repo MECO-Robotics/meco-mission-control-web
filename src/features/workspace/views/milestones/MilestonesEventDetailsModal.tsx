@@ -11,10 +11,10 @@ import { useEffect, useState } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
-import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+import type { MilestoneDraft } from "@/features/workspace/shared/milestones/useMilestoneEditor";
 import { datePortion, timePortion } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { TaskDetailReveal } from "@/features/workspace/modals/task/details/TaskDetailReveal";
-import { getMilestoneTaskBoardStateForMilestone, getMilestoneTaskBoardStateLabel, getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
+import { getMilestoneTaskBoardState, getMilestoneTaskBoardStateLabel, getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
 import { EVENT_TYPE_STYLES as MILESTONE_TYPE_STYLES } from "@/features/workspace/shared/events/eventStyles";
 import { MilestonesMilestoneModalReadinessSection } from "./sections/MilestonesEventModalReadinessSection";
 import { MilestonesEventDetailEditor, type MilestoneDetailEditableField } from "./sections/MilestonesEventDetailEditor";
@@ -33,7 +33,7 @@ interface MilestonesEventDetailsModalProps {
   milestoneModalMode: "detail" | "edit";
   isDeletingMilestone?: boolean;
   isSavingMilestone?: boolean;
-  milestoneDraft?: TimelineMilestoneDraft;
+  milestoneDraft?: MilestoneDraft;
   milestoneEndDate?: string;
   milestoneEndTime?: string;
   milestoneError?: string | null;
@@ -47,7 +47,7 @@ interface MilestonesEventDetailsModalProps {
   onEditMilestone: (milestone: MilestoneRecord) => void;
   onSubmit?: (milestone: FormEvent<HTMLFormElement>) => void;
   projectsById: Record<string, BootstrapPayload["projects"][number]>;
-  setMilestoneDraft?: Dispatch<SetStateAction<TimelineMilestoneDraft>>;
+  setMilestoneDraft?: Dispatch<SetStateAction<MilestoneDraft>>;
   setMilestoneEndDate?: Dispatch<SetStateAction<string>>;
   setMilestoneEndTime?: Dispatch<SetStateAction<string>>;
   setMilestoneStartDate?: Dispatch<SetStateAction<string>>;
@@ -109,9 +109,9 @@ export function MilestonesEventDetailsModal({
     "--milestone-type-chip-text-dark": milestoneTypeStyle.darkChipText,
   } as CSSProperties;
   const milestoneTypeLabel = MILESTONE_TYPE_STYLES[activeMilestone.type]?.label ?? activeMilestone.type;
-  const milestoneTaskState = getMilestoneTaskBoardStateForMilestone(activeMilestone, bootstrap);
-  const statusText = getMilestoneTaskBoardStateLabel(milestoneTaskState);
   const milestoneRequirementTasks = getMilestoneTasksForState(activeMilestone, bootstrap);
+  const milestoneTaskState = getMilestoneTaskBoardState(milestoneRequirementTasks, bootstrap);
+  const statusText = getMilestoneTaskBoardStateLabel(milestoneTaskState);
   const milestoneEstimatedHours = milestoneRequirementTasks.reduce(
     (total, task) => total + Math.max(0, Number(task.estimatedHours) || 0),
     0,

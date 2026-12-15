@@ -16,9 +16,7 @@ export function TaskDetailsOverviewPersonField({
   const isMentor = kind === "mentor";
   const label = isMentor ? "Mentor" : "Owner";
   const options = isMentor ? model.editableMentorOptions : model.editableMemberOptions;
-  const value = isMentor ? model.mentorIdText : model.ownerIdText;
-  const displayValue = isMentor ? model.mentorText : model.ownerText;
-  const readOnlyValue = isMentor ? model.mentorName : model.ownerName;
+  const { id, name } = model[kind];
   const changeHandler = isMentor ? model.handleMentorChange : model.handleOwnerChange;
   return (
     <label className={`field task-details-overview-${kind}`}>
@@ -34,7 +32,7 @@ export function TaskDetailsOverviewPersonField({
             singleSelect
             onChange={changeHandler}
             options={options}
-            value={value ? [value] : []}
+            value={id ? [id] : []}
           />
         ) : (
           <div className="task-detail-inline-edit-shell">
@@ -44,7 +42,7 @@ export function TaskDetailsOverviewPersonField({
               onClick={() => setEditingField(kind)}
               type="button"
             >
-              <p className="task-detail-copy">{displayValue}</p>
+              <p className="task-detail-copy">{name}</p>
             </button>
             <EditableHoverIndicator className="editable-hover-indicator-inline task-detail-inline-edit-indicator" />
           </div>
@@ -56,7 +54,7 @@ export function TaskDetailsOverviewPersonField({
           onClick={openTaskEditModal}
           type="button"
         >
-          {readOnlyValue}
+          {name}
         </button>
       )}
     </label>

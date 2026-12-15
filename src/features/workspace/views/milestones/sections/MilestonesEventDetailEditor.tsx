@@ -2,7 +2,7 @@ import type { CSSProperties, Dispatch, FormEvent, ReactNode, SetStateAction } fr
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
-import type { TimelineMilestoneDraft } from "@/features/workspace/shared/timeline/timelineEventHelpers";
+import type { MilestoneDraft } from "@/features/workspace/shared/milestones/useMilestoneEditor";
 import { EditableHoverIndicator } from "@/features/workspace/shared/table/workspaceTableChrome";
 import { FilterDropdown } from "@/features/workspace/shared/filters/FilterDropdown";
 import { EVENT_TYPE_OPTIONS, EVENT_TYPE_STYLES as MILESTONE_TYPE_STYLES } from "@/features/workspace/shared/events/eventStyles";
@@ -18,13 +18,13 @@ interface MilestonesEventDetailEditorProps {
   editingField: MilestoneDetailEditableField | null;
   isDeletingMilestone: boolean;
   isSavingMilestone: boolean;
-  milestoneDraft: TimelineMilestoneDraft;
+  milestoneDraft: MilestoneDraft;
   milestoneError: string | null;
   onClose: () => void;
   onDelete: () => void;
   onSubmit: (milestone: FormEvent<HTMLFormElement>) => void;
   setEditingField: Dispatch<SetStateAction<MilestoneDetailEditableField | null>>;
-  setMilestoneDraft: Dispatch<SetStateAction<TimelineMilestoneDraft>>;
+  setMilestoneDraft: Dispatch<SetStateAction<MilestoneDraft>>;
 }
 
 const MILESTONE_TYPE_OPTIONS: DropdownOption[] = EVENT_TYPE_OPTIONS.map((option) => ({

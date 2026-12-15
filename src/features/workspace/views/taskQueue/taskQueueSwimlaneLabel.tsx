@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 import { Workflow } from "lucide-react";
 import { IconSubsystems } from "@/components/shared/Icons";
-import { getTaskQueueDisciplineIcon } from "./taskQueueDisciplineBadge";
-import type { TaskQueueLaneLabel } from "./taskQueueSwimlanes";
+import { TeamIcon } from "../../shared/team/TeamIcon";
+import type { TaskGroupLabel } from "@/features/workspace/shared/task/taskGroups";
 
-export function TaskQueueSwimlaneLabel({ name, kind, code, accentColor }: TaskQueueLaneLabel) {
-  const icon = kind === "team" ? getTaskQueueDisciplineIcon(code)
+export function TaskQueueSwimlaneLabel({ name, kind, team, accentColor }: TaskGroupLabel) {
+  const icon = kind === "team" ? <TeamIcon team={team} />
     : kind === "subsystem" ? <IconSubsystems /> : <Workflow size={14} />;
   return (
     <span className="task-queue-lane-label">

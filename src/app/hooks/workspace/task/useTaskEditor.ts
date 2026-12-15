@@ -1,38 +1,25 @@
+import { robotManufacturingProject } from "@/lib/taskDisciplines";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { toErrorMessage } from "@/lib/appUtils/common";
 import { createTask, updateTaskRecord, deleteTaskRecord } from "@/lib/auth/records/task";
-import {
-  createTaskDependencyRecord,
-  deleteTaskDependencyRecord,
-  updateTaskDependencyRecord,
-} from "@/lib/auth/records/taskRelations";
-import {
-  normalizeTaskPayload, buildTaskDependencyPayload,
-} from "@/features/workspace/tasks/domain/taskPayloadNormalization";
-import {
-  syncTaskDependencies,
-  type TaskRelationPersistence,
-} from "@/features/workspace/tasks/services/taskRelationsSync";
-import type { TaskDependencyRecord, TaskRecord } from "@/types/recordsExecution";
+import { shouldHandleLocally } from "@/lib/localWorkspace/session";
+import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
+import { normalizeTaskPayload, taskChanges, type TaskOpening } from "@/lib/appUtils/taskTargets/commands";
+import type { TaskRecord } from "@/types/recordsExecution";
 import { buildTaskEditSuccessNotice } from "@/features/workspace/workspaceEditToastNotice";
 
-import { buildEmptyTaskPayload, taskToPayload } from "@/lib/appUtils/taskTargets";
+import { buildEmptyTaskPayload } from "@/lib/appUtils/taskTargets/payloadDefaults";
+import { taskToPayload } from "@/lib/appUtils/taskTargets/conversions";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { useCatalogEditorLifecycle } from "@/app/workspaceCatalog/useCatalogEditorLifecycle";
-import { applyTaskEditIntentToDraft } from "./taskEditIntentDraft";
+import { newTaskDependency } from "@/lib/appUtils/taskTargets/dependencies";
 import type { BootstrapPayload } from "@/types/bootstrap";
-import type { TaskEditCommand, TaskPayload } from "@/types/payloads/task";
+import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskWorkflowStatus } from "@/types/common";
 import type { OpenEditTaskModalOptions } from "@/types/taskEditIntent";
 import type { WorkspaceLoader } from "@/app/hooks/workspace/loader/useAppWorkspaceLoaderWorkspaceTypes";
 import type { WorkspaceEditToastNotice } from "@/features/workspace/workspaceEditToastNotice";
-
-const TASK_RELATION_PERSISTENCE: TaskRelationPersistence = {
-  createTaskDependencyRecord,
-  updateTaskDependencyRecord,
-  deleteTaskDependencyRecord,
-};
 
 export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, selectedSeasonId,
   setBootstrap, handleUnauthorized, loadWorkspace, setDataMessage, enqueueTaskEditNotice,
@@ -51,7 +38,9 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [activeTimelineTaskDetailId, setActiveTimelineTaskDetailId] = useState<string | null>(null);
   const [taskDraft, setTaskDraft] = useState<TaskPayload>(() => buildEmptyTaskPayload(EMPTY_BOOTSTRAP));
-  const opening = useRef<{ record: TaskRecord; draft: TaskPayload } | null>(null);
+  const opening = useRef<TaskOpening | null>(null);
+  const pendingEdit = useRef<TaskPayload | null>(null);
+  const pendingCreate = useRef<{ operationId: string; payload: TaskPayload } | null>(null);
   const [taskSaveError, setTaskSaveError] = useState<string | null>(null);
   const [showTimelineCreateToggleInTaskModal, setShowTimelineCreateToggleInTaskModal] = useState(false);
   const [timelineMilestoneCreateSignal, setTimelineMilestoneCreateSignal] = useState(0);
@@ -60,14 +49,20 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
   const activeTask = scopedBootstrap.tasks.find((task) => task.id === activeTaskId) ?? null;
   const activeTimelineTaskDetail = scopedBootstrap.tasks.find((task) => task.id === activeTimelineTaskDetailId) ?? null;
 
-  const closeTaskModal = useCallback(() => {
+  const resetTaskEditor = useCallback(() => {
     resetEditor();
     opening.current = null;
+    pendingEdit.current = null;
+    pendingCreate.current = null;
     setTaskSaveError(null);
+  }, [resetEditor]);
+
+  const closeTaskModal = useCallback(() => {
+    resetTaskEditor();
     setTaskModalMode(null);
     setActiveTaskId(null);
     setShowTimelineCreateToggleInTaskModal(false);
-  }, [resetEditor]);
+  }, [resetTaskEditor]);
 
   useEffect(() => closeTaskModal(), [closeTaskModal, selectedProjectId, selectedSeasonId]);
   useEffect(() => {
@@ -76,25 +71,23 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
   }, [activeTaskId, activeTimelineTaskDetail, activeTimelineTaskDetailId, bootstrap, closeTaskModal, taskModalMode]);
 
   function openCreateTaskModal(options: { memberId?: string; fromTimeline?: boolean } = {}) {
-    resetEditor();
-    opening.current = null;
-    setTaskSaveError(null);
+    resetTaskEditor();
     setActiveTimelineTaskDetailId(null);
     setActiveTaskId(null);
-    const draft = buildEmptyTaskPayload(scopedBootstrap, selectedProjectId);
-    setTaskDraft(options.memberId ? { ...draft, assigneeIds: [options.memberId], ownerId: options.memberId } : draft);
+    setTaskDraft(buildEmptyTaskPayload(scopedBootstrap, selectedProjectId, options.memberId));
     setShowTimelineCreateToggleInTaskModal(options.fromTimeline ?? false);
     setTaskModalMode("create");
   }
   function openEditTaskModal(task: TaskRecord, options?: OpenEditTaskModalOptions) {
-    resetEditor();
-    opening.current = null;
-    setTaskSaveError(null);
+    resetTaskEditor();
     setActiveTimelineTaskDetailId(null);
     setActiveTaskId(task.id);
-    const draft = taskToPayload(task, scopedBootstrap);
-    opening.current = { record: task, draft: normalizeTaskPayload(draft) };
-    setTaskDraft(applyTaskEditIntentToDraft(draft, options));
+    // Dependency edits compare the complete opening set, including hidden targets.
+    const draft = taskToPayload(task, bootstrap);
+    opening.current = { taskId: task.id, original: task, draft: normalizeTaskPayload(draft) };
+    setTaskDraft(options?.intentState === "waiting-on-dependency"
+      ? { ...draft, taskDependencies: [...(draft.taskDependencies ?? []), newTaskDependency("task")] }
+      : draft);
     setShowTimelineCreateToggleInTaskModal(false);
     setTaskModalMode("edit");
   }
@@ -112,9 +105,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     setTimelineMilestoneCreateSignal((current) => current + 1);
   }
 
-  const isRobotManufacturing = taskModalMode &&
-    bootstrap.projects.some((project) => project.id === taskDraft.projectId && project.projectType === "robot") &&
-    bootstrap.workTypes.some((type) => type.id === taskDraft.workTypeId && type.code === "manufacturing");
+  const isRobotManufacturing = taskModalMode && robotManufacturingProject(bootstrap, taskDraft);
   let manufacturingError: string | null = null;
   if (isRobotManufacturing && !taskDraft.manufacturingDetails) {
     manufacturingError = "Open Advanced and add manufacturing details before saving this task.";
@@ -128,57 +119,55 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     const operation = beginOperation();
     if (!operation) return;
     const workspace = captureWorkspace();
-    const publish = (update: (current: BootstrapPayload) => BootstrapPayload) =>
-      setBootstrap((current) => workspace.isCurrent() ? update(current) : current);
+    const publish = (record: TaskRecord) => setBootstrap(current => workspace.isCurrent()
+      ? { ...current, tasks: [...current.tasks.filter(task => task.id !== record.id), record] }
+      : current);
     setTaskSaveError(null);
 
     try {
       const payload = normalizeTaskPayload(taskDraft);
+      if (payload.taskDependencies?.some(edge => !edge.refId)) {
+        throw new Error("Choose a target for each dependency or remove the unfinished dependency.");
+      }
       const isEdit = taskModalMode === "edit";
-      const initial = opening.current;
-      let savedTask: TaskRecord;
-
-      if (taskModalMode === "create") {
-        savedTask = await createTask(payload, handleUnauthorized);
-      } else if (taskModalMode === "edit" && activeTaskId) {
-        const { status, taskDependencies, ...withoutStatus } = payload;
-        const fields = status === "unrecorded" ? withoutStatus : { ...withoutStatus, status };
-        let patch: TaskEditCommand = fields;
-        if (initial) {
-          const changed = Object.entries(fields).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(initial.draft[key as keyof TaskPayload]));
-          const expected = Object.fromEntries(changed.map(([key]) => [key, initial.record[key as keyof TaskRecord] ?? (key === "photoUrl" ? "" : null)]));
-          const edges = (rows: TaskPayload["taskDependencies"]) => (rows ?? []).filter(edge => edge.refId).map(edge => buildTaskDependencyPayload(activeTaskId, edge));
-          const before = edges(initial.draft.taskDependencies), after = edges(taskDependencies);
-          patch = { ...Object.fromEntries(changed), expected, ...(JSON.stringify(before) === JSON.stringify(after) ? {} : { dependencyEdit: { before, after } }) };
+      let initial = opening.current;
+      if (!isEdit) {
+        // Replay the exact POST after an ambiguous response. New edits belong in the conditional PATCH.
+        const pending = pendingCreate.current ?? { operationId: createClientOperationId(), payload };
+        if (!shouldHandleLocally("/tasks")) pendingCreate.current = pending;
+        const record = await createTask(pending.payload, pending.operationId, handleUnauthorized);
+        if (!workspace.isCurrent()) return;
+        publish(record);
+        // A replay may return a newer record. Only the submitted fields are safe expectations.
+        initial = {
+          taskId: record.id,
+          original: pending.payload,
+          draft: { ...pending.payload, taskDependencies: [] },
+        };
+        if (operation.isCurrent()) {
+          pendingCreate.current = null;
+          opening.current = initial;
+          setActiveTaskId(record.id);
+          setTaskModalMode("edit");
         }
-        savedTask = await updateTaskRecord(activeTaskId, patch, handleUnauthorized);
-      } else {
-        return;
       }
-      if (!workspace.isCurrent()) return;
-
-      publish((current) => ({ ...current, tasks: [...current.tasks.filter((task) => task.id !== savedTask.id), savedTask] }));
-      if (operation.isCurrent()) {
-        setActiveTaskId(savedTask.id);
-        setTaskModalMode("edit");
+      if (!initial) return;
+      // A lost acknowledgement can make a later revert look unchanged. Resolve the earlier
+      // command first, then compare the current draft against what was actually submitted.
+      const attempts = isEdit && pendingEdit.current ? [pendingEdit.current, payload] : [payload];
+      for (const draft of attempts) {
+        const change = taskChanges(initial, draft);
+        if (!change) continue;
+        if (operation.isCurrent() && !shouldHandleLocally("/tasks")) pendingEdit.current = draft;
+        const saved = await updateTaskRecord(initial.taskId, change.command, handleUnauthorized);
+        if (!workspace.isCurrent()) return;
+        publish(saved);
+        initial = change.nextOpening;
+        if (operation.isCurrent()) {
+          pendingEdit.current = null;
+          opening.current = initial;
+        }
       }
-
-      if (!initial && !await syncTaskDependencies({
-        taskId: savedTask.id,
-        canPersist: workspace.isCurrent,
-        desiredDependencies: taskDraft.taskDependencies,
-        existingDependencies: (bootstrap.taskDependencies ?? []).filter(
-          (dependency): dependency is TaskDependencyRecord => dependency.taskId === savedTask.id,
-        ),
-        handleUnauthorized,
-        onPersisted: (draft, record) => {
-          if (!workspace.isCurrent()) return;
-          if (operation.isCurrent()) setTaskDraft((current) => operation.isCurrent() ? ({ ...current, taskDependencies: current.taskDependencies?.map((item) => item === draft || (draft.id && item.id === draft.id) ? { ...item, id: record.id } : item) }) : current);
-          publish((current) => ({ ...current, taskDependencies: [...(current.taskDependencies ?? []).filter((item) => item.id !== record.id), record] }));
-        },
-        onDeleted: (id) => { if (workspace.isCurrent()) publish((current) => ({ ...current, taskDependencies: (current.taskDependencies ?? []).filter((item) => item.id !== id) })); },
-      }, TASK_RELATION_PERSISTENCE)) return;
-      if (!workspace.isCurrent()) return;
       const refreshed = await operation.refresh();
       if (operation.isCurrent()) {
         if (isEdit && refreshed) enqueueTaskEditNotice(buildTaskEditSuccessNotice());
@@ -186,8 +175,11 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
       }
     } catch (error) {
       if (operation.isCurrent()) {
+        const status = error instanceof Error && "statusCode" in error ? error.statusCode : null;
+        if (status === 400 || status === 409) pendingEdit.current = null;
+        if (status === 400) pendingCreate.current = null;
         setTaskSaveError(toErrorMessage(error));
-        if (error instanceof Error && "statusCode" in error && error.statusCode === 409) await operation.refresh();
+        if (status === 409) await operation.refresh();
       }
     } finally {
       operation.finish();

@@ -1,14 +1,15 @@
+import { isBlockingRisk } from "@/lib/taskWorkload";
 import type { BootstrapPayload } from "@/types/bootstrap";
-import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
+import { isTaskDependencySatisfied } from "@/lib/taskDependencies";
 
 function hasLocalBlockingRisk(snapshot: BootstrapPayload, task: BootstrapPayload["tasks"][number]) {
-  return snapshot.risks.some((risk) => risk.projectId === task.projectId && risk.blocksWork && risk.status !== "resolved" &&
+  return snapshot.risks.some((risk) => risk.projectId === task.projectId && isBlockingRisk(risk) &&
     risk.relatedTargets.some((target) => target.kind === "task" && target.id === task.id));
 }
 
 function hasUnfinishedHardDependency(snapshot: BootstrapPayload, taskId: string) {
   return snapshot.taskDependencies.some((dependency) =>
-    dependency.taskId === taskId && dependency.dependencyType === "hard" && !isTaskDependencySatisfied(dependency, snapshot),
+    dependency.taskId === taskId && !isTaskDependencySatisfied(dependency, snapshot),
   );
 }
 

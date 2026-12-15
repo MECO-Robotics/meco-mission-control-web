@@ -122,8 +122,6 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           canReviewQa={canReviewQa}
           canCreateQaReport={canCreateQaReport}
           localActorMemberId={localActorMemberId}
-          allMembers={c.bootstrap.members}
-          artifacts={c.scopedArtifacts}
           availabilityBootstrap={c.bootstrap}
           bootstrap={c.scopedBootstrap}
           canReceivePurchases={c.signedInMember?.role === "mentor" || c.signedInMember?.role === "admin"}

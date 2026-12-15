@@ -1,32 +1,16 @@
+import { isStudentRole } from "@/lib/appUtils/common";
+import { rosterBadge } from "./rosterDirectoryViewModel";
 import React from "react";
 
 import { IconEdit } from "@/components/shared/Icons";
-import type { MemberRecord } from "@/types/recordsOrganization";
-import type { ResponsibleGroupRecord } from "@/types/recordsOrganization";
+import type { MemberRecord, ResponsibleGroupRecord } from "@/types/recordsOrganization";
 
 interface RosterMemberRowProps {
   member: MemberRecord;
   selectedMemberId: string | null;
-  responsibleGroups: ResponsibleGroupRecord[];
-  onSelectMember: (id: string) => void;
+  memberGroups: ResponsibleGroupRecord[];
   onEditMember: (id: string) => void;
 }
-
-const isLeadStudent = (member: MemberRecord) =>
-  member.role === "lead" || (member.role === "student" && member.elevated);
-
-const isAdminMentor = (member: MemberRecord) =>
-  member.role === "admin" || (member.role === "mentor" && member.elevated);
-
-const getRoleBadge = (member: MemberRecord): { label: "L" | "C"; title: string } | null => {
-  if (isLeadStudent(member)) {
-    return { label: "L", title: "Lead student" };
-  }
-  if (isAdminMentor(member)) {
-    return { label: "C", title: "Core mentor" };
-  }
-  return null;
-};
 
 const getInitials = (name: string): string => {
   const initials = name
@@ -41,13 +25,11 @@ const getInitials = (name: string): string => {
 export const RosterMemberRow: React.FC<RosterMemberRowProps> = ({
   member,
   selectedMemberId,
-  responsibleGroups,
-  onSelectMember,
+  memberGroups,
   onEditMember,
 }) => {
-  const roleBadge = getRoleBadge(member);
-  const memberGroups = responsibleGroups.filter((group) => group.memberIds.includes(member.id));
-  const primaryGroup = (member.role === "student" || member.role === "lead") ? memberGroups.find((group) => group.primaryMemberIds.includes(member.id)) : undefined;
+  const roleBadge = rosterBadge(member);
+  const primaryGroup = isStudentRole(member.role) ? memberGroups.find((group) => group.primaryMemberIds.includes(member.id)) : undefined;
   const groupNames = [
     ...(primaryGroup ? [`${primaryGroup.name} · Primary`] : []),
     ...memberGroups.filter((group) => group.id !== primaryGroup?.id).map((group) => group.name),
@@ -57,7 +39,7 @@ export const RosterMemberRow: React.FC<RosterMemberRowProps> = ({
 
   return (
     <div className={rowClassName} key={member.id}>
-      <button className="member-row-main" onClick={() => onSelectMember(member.id)} type="button">
+      <button className="member-row-main" onClick={() => onEditMember(member.id)} type="button">
         {member.photoUrl ? (
           <img alt={`${member.name} profile picture`} className="profile-avatar" loading="lazy" src={member.photoUrl} />
         ) : (

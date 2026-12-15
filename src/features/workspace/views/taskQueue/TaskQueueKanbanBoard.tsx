@@ -1,3 +1,5 @@
+import { formatTaskStatusLabel } from "../../shared/model/workspaceOptions";
+import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -9,45 +11,22 @@ import { ModalDialog } from "@/components/ModalDialog";
 import { getStatusPillClassName } from "@/features/workspace/shared/model/workspaceUtils";
 import { KanbanProjectGroup } from "@/features/workspace/views/kanban/KanbanProjectGroup";
 import { KanbanSwimlane } from "@/features/workspace/views/kanban/KanbanSwimlane";
-import { TASK_QUEUE_BOARD_COLUMNS } from "./taskQueueBoardColumns";
+import { TASK_STATUS_ORDER } from "../../shared/task/taskStatusOrder";
 import { KanbanColumns } from "@/features/workspace/views/kanban/KanbanColumns";
-import { TimelineTaskStatusLogo } from "@/features/workspace/views/timeline/TimelineTaskStatusLogo";
-import type { TimelineTaskStatusSignal } from "@/features/workspace/views/timeline/timelineGridBodyUtils";
+import { TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
 import {
-  formatTaskQueueBoardState,
-  getTaskQueueBoardState,
   groupTasksByBoardState,
   type TaskQueueBoardState,
 } from "./taskQueueKanbanBoardState";
 import { TaskQueueCard } from "./state/taskQueueKanbanCardView";
-import { groupTaskQueueSwimlanes, type TaskQueueGroupBy } from "./taskQueueSwimlanes";
+import { groupTasksByProject, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 import { TaskQueueSwimlaneLabel } from "./taskQueueSwimlaneLabel";
 import { getProjectIconColor } from "@/components/layout/sidebarProjectIcons";
 
 const TASK_QUEUE_TASKS_PREVIEW_LIMIT = 5;
 
-const TASK_QUEUE_BOARD_STATE_LOGO_SPECS: Record<
-  TaskQueueBoardState,
-  { signal: TimelineTaskStatusSignal; status: TaskRecord["status"] }
-> = {
-  unrecorded: { signal: "unrecorded", status: "unrecorded" },
-  "not-started": { signal: "not-started", status: "not-started" },
-  "in-progress": { signal: "in-progress", status: "in-progress" },
-  blocked: { signal: "blocked", status: "not-started" },
-  "waiting-on-dependency": { signal: "waiting-on-dependency", status: "not-started" },
-  "waiting-for-qa": { signal: "waiting-for-qa", status: "waiting-for-qa" },
-  complete: { signal: "complete", status: "complete" },
-};
-
-const TASK_QUEUE_DIRECT_STATUS_STATES: readonly TaskWorkflowStatus[] = [
-  "not-started",
-  "in-progress",
-  "waiting-for-qa",
-  "complete",
-];
-
 function isTaskQueueDirectStatusState(state: TaskQueueBoardState): state is TaskWorkflowStatus {
-  return TASK_QUEUE_DIRECT_STATUS_STATES.includes(state as TaskWorkflowStatus);
+  return state !== "unrecorded" && !isTaskQueueEditIntentState(state);
 }
 
 function isTaskQueueEditIntentState(state: TaskQueueBoardState): state is TaskEditIntentState {
@@ -55,7 +34,7 @@ function isTaskQueueEditIntentState(state: TaskQueueBoardState): state is TaskEd
 }
 
 interface TaskQueueKanbanBoardProps {
-  groupBy: TaskQueueGroupBy;
+  groupBy: TaskGroupBy;
   bootstrap: BootstrapPayload;
   membersById: Record<string, BootstrapPayload["members"][number]>;
   openEditTaskModal: (task: TaskRecord, options?: OpenEditTaskModalOptions) => void;
@@ -83,50 +62,38 @@ export function TaskQueueKanbanBoard({
     () => new Set(),
   );
   const [tasksDialog, setTasksDialog] = useState<{
-    laneLabel: string;
+    projectId: string;
+    laneId: string;
     state: TaskQueueBoardState;
-    tasks: TaskRecord[];
   } | null>(null);
   const tasksByState = useMemo(
     () => groupTasksByBoardState(tasks, cardProps.bootstrap),
     [cardProps.bootstrap, tasks],
   );
 
-  const focusedTasks = useMemo(
-    () => (focusedState === null ? [] : tasksByState[focusedState]),
-    [focusedState, tasksByState],
-  );
-
-  const swimlanes = useMemo(
-    () => groupTaskQueueSwimlanes(focusedState === null ? tasks : focusedTasks, cardProps.bootstrap, groupBy),
-    [cardProps.bootstrap, focusedState, focusedTasks, groupBy, tasks],
-  );
+  const visibleTasks = focusedState === null ? tasks : tasksByState[focusedState];
   const boardSwimlanes = useMemo(
-    () => swimlanes.map((project) => ({
+    () => groupTasksByProject(visibleTasks, cardProps.bootstrap, groupBy).map((project) => ({
       id: project.id,
-      label: project.projectName,
+      label: project.name,
       accentColor: getProjectIconColor(cardProps.projectsById[project.id] ?? null),
-      lanes: project.lanes.map((lane) => {
+      lanes: project.groups.map((lane) => {
         const itemsByState = groupTasksByBoardState(lane.tasks, cardProps.bootstrap);
         const visibleItemsByState: Record<TaskQueueBoardState, TaskRecord[]> = { ...itemsByState };
         const footerByState: Partial<Record<TaskQueueBoardState, ReactNode>> = {};
 
-        for (const { state } of TASK_QUEUE_BOARD_COLUMNS) {
+        for (const state of TASK_STATUS_ORDER) {
           const stateTasks = itemsByState[state];
           visibleItemsByState[state] = stateTasks.slice(0, TASK_QUEUE_TASKS_PREVIEW_LIMIT);
           if (stateTasks.length <= TASK_QUEUE_TASKS_PREVIEW_LIMIT) continue;
 
           footerByState[state] = (
             <button
-              aria-label={`Show more — all ${stateTasks.length} ${formatTaskQueueBoardState(state).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
+              aria-label={`Show more — all ${stateTasks.length} ${formatTaskStatusLabel(state).toLowerCase()} tasks in ${project.name}, ${lane.label.name}`}
               className="secondary-action task-queue-board-show-more"
               onClick={(event) => {
                 event.stopPropagation();
-                setTasksDialog({
-                  laneLabel: `${project.projectName} · ${lane.label.name}`,
-                  state,
-                  tasks: stateTasks,
-                });
+                setTasksDialog({ projectId: project.id, laneId: lane.id, state });
               }}
               type="button"
             >
@@ -137,6 +104,7 @@ export function TaskQueueKanbanBoard({
 
         return {
           id: lane.id,
+          name: lane.label.name,
           header: <TaskQueueSwimlaneLabel {...lane.label} />,
           itemsByState,
           visibleItemsByState,
@@ -144,34 +112,34 @@ export function TaskQueueKanbanBoard({
         };
       }),
     })),
-    [cardProps.bootstrap, cardProps.projectsById, swimlanes],
+    [cardProps.bootstrap, cardProps.projectsById, groupBy, visibleTasks],
   );
   const boardColumns = useMemo(
     () =>
-      TASK_QUEUE_BOARD_COLUMNS.map(({ state }) => ({
+      TASK_STATUS_ORDER.map((state) => ({
         state,
         count: tasksByState[state].length,
         header: (
           <span className="task-queue-board-state-label">
             <span aria-hidden="true" className="task-queue-board-column-header-icon">
-              <TimelineTaskStatusLogo
-                compact
-                signal={TASK_QUEUE_BOARD_STATE_LOGO_SPECS[state].signal}
-                status={TASK_QUEUE_BOARD_STATE_LOGO_SPECS[state].status}
-              />
+              <TaskStatusLogo compact signal={state} />
             </span>
             <span className="task-queue-board-column-header-label">
-              {formatTaskQueueBoardState(state)}
+              {formatTaskStatusLabel(state)}
             </span>
           </span>
         ),
       })),
     [tasksByState],
   );
-  const tasksDialogTitle = tasksDialog
-    ? `${formatTaskQueueBoardState(tasksDialog.state)} tasks · ${tasksDialog.laneLabel}`
+  const dialogProject = tasksDialog && boardSwimlanes.find(project => project.id === tasksDialog.projectId);
+  const dialogLane = dialogProject && dialogProject.lanes.find(lane => lane.id === tasksDialog?.laneId);
+  const dialogTasks = tasksDialog && dialogLane?.itemsByState[tasksDialog.state];
+  if (tasksDialog && !dialogTasks?.length) setTasksDialog(null);
+  const tasksDialogTitle = tasksDialog && dialogProject && dialogLane
+    ? `${formatTaskStatusLabel(tasksDialog.state)} tasks · ${dialogProject.label} · ${dialogLane.name}`
     : "";
-  const tasksDialogView = tasksDialog ? (
+  const tasksDialogView = dialogTasks?.length ? (
     <ModalDialog
       label={tasksDialogTitle}
       onClose={() => setTasksDialog(null)}
@@ -181,7 +149,7 @@ export function TaskQueueKanbanBoard({
         <div className="panel-header compact-header">
           <div>
             <h2>{tasksDialogTitle}</h2>
-            <span>{tasksDialog.tasks.length} tasks</span>
+            <span>{dialogTasks.length} tasks</span>
           </div>
           <button
             aria-label={`Close ${tasksDialogTitle}`}
@@ -193,7 +161,7 @@ export function TaskQueueKanbanBoard({
           </button>
         </div>
         <div className="task-queue-completed-dialog-list">
-          {tasksDialog.tasks.map((task) => (
+          {dialogTasks.map((task) => (
             <TaskQueueCard
               {...cardProps}
               key={task.id}
@@ -243,18 +211,14 @@ export function TaskQueueKanbanBoard({
               <h2 className="task-queue-board-focused-title">
                 <span className={getStatusPillClassName(focusedState)}>
                   <span aria-hidden="true" className="task-queue-board-focused-title-icon">
-                    <TimelineTaskStatusLogo
-                      compact
-                      signal={TASK_QUEUE_BOARD_STATE_LOGO_SPECS[focusedState].signal}
-                      status={TASK_QUEUE_BOARD_STATE_LOGO_SPECS[focusedState].status}
-                    />
+                    <TaskStatusLogo compact signal={focusedState} />
                   </span>
                   <span className="task-queue-board-focused-title-label">
-                    {formatTaskQueueBoardState(focusedState)}
+                    {formatTaskStatusLabel(focusedState)}
                   </span>
                 </span>
               </h2>
-              <span className="task-queue-board-focused-count">{focusedTasks.length}</span>
+              <span className="task-queue-board-focused-count">{visibleTasks.length}</span>
             </div>
             <button
               aria-label="Exit focused column view"
@@ -267,39 +231,26 @@ export function TaskQueueKanbanBoard({
           </header>
 
           <div className="task-queue-board-focused-groups">
-            {swimlanes.length > 0 ? (
-              swimlanes.map((project) => (
-                <KanbanProjectGroup heading="h3" key={project.id} label={project.projectName} accentColor={getProjectIconColor(cardProps.projectsById[project.id] ?? null)}>
+            {boardSwimlanes.length > 0 ? (
+              boardSwimlanes.map((project) => (
+                <KanbanProjectGroup heading="h3" key={project.id} label={project.label} accentColor={project.accentColor}>
                   {(isCompact) => project.lanes.map((lane) => (
                     <KanbanSwimlane
                       header={
                         <>
-                          <span className="kanban-swimlane-count">{lane.tasks.length}</span>
-                          <TaskQueueSwimlaneLabel {...lane.label} />
+                          <span className="kanban-swimlane-count">{lane.itemsByState[focusedState].length}</span>
+                          {lane.header}
                         </>
                       }
                       isCompact={isCompact}
                       key={lane.id}
                     >
                       <div className="task-queue-board-focused-lane-grid">
-                        {lane.tasks.slice(0, TASK_QUEUE_TASKS_PREVIEW_LIMIT).map((task) => (
+                        {lane.visibleItemsByState[focusedState].map((task) => (
                           <TaskQueueCard {...cardProps} key={task.id} task={task} />
                         ))}
                       </div>
-                      {lane.tasks.length > TASK_QUEUE_TASKS_PREVIEW_LIMIT ? (
-                        <button
-                          aria-label={`Show more — all ${lane.tasks.length} ${formatTaskQueueBoardState(focusedState).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
-                          className="secondary-action task-queue-board-show-more"
-                          onClick={() => setTasksDialog({
-                            laneLabel: `${project.projectName} · ${lane.label.name}`,
-                            state: focusedState,
-                            tasks: lane.tasks,
-                          })}
-                          type="button"
-                        >
-                          Show more
-                        </button>
-                      ) : null}
+                      {lane.footerByState[focusedState]}
                     </KanbanSwimlane>
                   ))}
                 </KanbanProjectGroup>
@@ -333,7 +284,7 @@ export function TaskQueueKanbanBoard({
           );
         }
 
-        return getTaskQueueBoardState(task, cardProps.bootstrap) !== state;
+        return getTaskStatusSignal(task, cardProps.bootstrap) !== state;
       }}
       canDropState={() => true}
       columnBodyClassName="task-queue-board-column-body"

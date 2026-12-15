@@ -1,3 +1,4 @@
+import { blockedTaskIds, getRemainingHours } from "@/lib/taskWorkload";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { RosterInsightsMember, RosterInsightsResponse } from "@/types/rosterInsights";
 import { isMemberActiveInSeason } from "@/lib/appUtils/common";
@@ -23,9 +24,7 @@ export function buildRosterInsightsFromBootstrap(bootstrap: BootstrapPayload, sc
   const scopedMembers = bootstrap.members.filter(member => !scopedSeasonId || isMemberActiveInSeason(member, scopedSeasonId));
   const season = bootstrap.seasons.find(item => item.id === scope.seasonId);
   const attendance = rosterAttendance(bootstrap.attendanceRecords ?? [], new Set(scopedMembers.map(member => member.id)), today, season);
-  const openTaskBlockerIds = new Set(bootstrap.risks
-    .filter((risk) => risk.blocksWork && risk.status !== "resolved")
-    .flatMap((risk) => risk.relatedTargets.filter((target) => target.kind === "task").map((target) => target.id)));
+  const openTaskBlockerIds = blockedTaskIds(bootstrap.risks);
   const openTasks = bootstrap.tasks.filter(task => task.status !== "complete" && (
     selectedProject ? task.projectId === selectedProject.id : projectsById.has(task.projectId)
   ));
@@ -71,7 +70,7 @@ export function buildRosterInsightsFromBootstrap(bootstrap: BootstrapPayload, sc
       ).length;
       const estimatedOpenHours = assignedTasks.reduce((sum, task) => sum + task.estimatedHours, 0);
       const remainingOpenHours = assignedTasks.reduce(
-        (sum, task) => sum + Math.max(0, task.estimatedHours - task.actualHours),
+        (sum, task) => sum + getRemainingHours(task),
         0,
       );
 

@@ -1,14 +1,14 @@
+import { applyTaskSelection } from "../../applyTaskSelection";
 import type { ChangeEvent, CSSProperties, Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { getWorkspaceFilterToneClassName } from "@/features/workspace/shared/filters/workspaceFilterTone";
 import { getTaskDisciplineColor } from "@/features/workspace/shared/task/taskDisciplineColors";
-import {
-  getTaskPartInstanceLabel,
-  getTaskSelectedMechanismIds,
-  getTaskSelectedPartInstanceIds,
-} from "../../../../shared/task/taskTargeting";
+import { getTaskPartInstanceLabel } from "../../../../shared/task/taskTargeting";
+import { normalizeTaskTargetPayload } from "@/lib/appUtils/taskTargets/normalization";
+import { removeTaskMechanism, taskSubsystemChildren } from "@/lib/appUtils/taskTargets/selection";
+import { indexRecordsById } from "@/lib/recordIds";
 import { formatIterationVersion } from "@/lib/appUtils/common";
 import { getWorkTypesForProject } from "@/lib/taskDisciplines";
 import type { TaskDetailsEditableField } from "../../taskModalTypes";
@@ -32,31 +32,14 @@ export function useTaskDetailsAdvancedSectionModel({
   const selectedProject =
     bootstrap.projects.find((project) => project.id === editableTask.projectId) ?? null;
   const availableDisciplines = getWorkTypesForProject(bootstrap, selectedProject);
-  const mechanismsById = Object.fromEntries(
-    bootstrap.mechanisms.map((mechanism) => [mechanism.id, mechanism] as const),
-  ) as Record<string, BootstrapPayload["mechanisms"][number]>;
-  const partInstancesById = Object.fromEntries(
-    bootstrap.partInstances.map((partInstance) => [partInstance.id, partInstance] as const),
-  ) as Record<string, BootstrapPayload["partInstances"][number]>;
-  const partDefinitionsById = Object.fromEntries(
-    bootstrap.partDefinitions.map((partDefinition) => [partDefinition.id, partDefinition] as const),
-  ) as Record<string, BootstrapPayload["partDefinitions"][number]>;
-  const workTypesById = Object.fromEntries(
-    bootstrap.workTypes.map((discipline) => [discipline.id, discipline] as const),
-  ) as Record<string, BootstrapPayload["workTypes"][number]>;
-  const selectedPrimaryTargetId = editableTask.subsystemIds[0] ?? "";
-  const projectMechanisms = bootstrap.mechanisms.filter(
-    (mechanism) => mechanism.subsystemId === selectedPrimaryTargetId,
-  );
-  const projectPartInstances = bootstrap.partInstances.filter(
-    (partInstance) => partInstance.intendedSubsystemId === selectedPrimaryTargetId,
-  );
-  const selectedMechanismIds = getTaskSelectedMechanismIds(editableTask);
-  const selectedPartInstanceIds = getTaskSelectedPartInstanceIds(editableTask);
+  const mechanismsById = indexRecordsById(bootstrap.mechanisms);
+  const partInstancesById = indexRecordsById(bootstrap.partInstances);
+  const partDefinitionsById = indexRecordsById(bootstrap.partDefinitions);
+  const workTypesById = indexRecordsById(bootstrap.workTypes);
   const getMechanismLabel = (mechanism: BootstrapPayload["mechanisms"][number]) =>
     `${mechanism.name} (${formatIterationVersion(mechanism.iteration)})`;
   const getPartInstanceLabel = (partInstance: BootstrapPayload["partInstances"][number]) =>
-    getTaskPartInstanceLabel(partInstance, partDefinitionsById, formatIterationVersion);
+    getTaskPartInstanceLabel(partInstance, partDefinitionsById);
   const disciplineText = editableTask.workTypeId
     ? availableDisciplines.find((discipline) => discipline.id === editableTask.workTypeId)?.name ??
       "Not set"
@@ -69,51 +52,19 @@ export function useTaskDetailsAdvancedSectionModel({
   } as CSSProperties;
   const getDisciplineOptionToneClassName = (option: { id: string }) =>
     getWorkspaceFilterToneClassName(option.id);
-  const getSubsystemOptionToneClassName = (option: { id: string }) =>
-    getWorkspaceFilterToneClassName(option.id);
   const disciplinePillClassName = "pill task-detail-discipline-pill";
-  const mechanismNames = selectedMechanismIds
-    .map((mechanismId) => mechanismsById[mechanismId])
-    .filter((mechanism): mechanism is BootstrapPayload["mechanisms"][number] => Boolean(mechanism))
-    .map(getMechanismLabel);
-  const mechanismRows = selectedMechanismIds
-    .map((mechanismId) => {
-      const mechanism = mechanismsById[mechanismId];
-      if (!mechanism) {
-        return null;
-      }
-
-      return {
-        id: mechanismId,
-        label: getMechanismLabel(mechanism),
-      };
-    })
-    .filter((mechanism): mechanism is { id: string; label: string } => Boolean(mechanism));
-  const partLabels = selectedPartInstanceIds
-    .map((partInstanceId) => partInstancesById[partInstanceId])
-    .filter((partInstance): partInstance is BootstrapPayload["partInstances"][number] =>
-      Boolean(partInstance),
-    )
-    .map(getPartInstanceLabel);
-  const partRows = selectedPartInstanceIds
-    .map((partInstanceId) => {
-      const partInstance = partInstancesById[partInstanceId];
-      if (!partInstance) {
-        return null;
-      }
-
-      return {
-        id: partInstanceId,
-        label: getPartInstanceLabel(partInstance),
-      };
-    })
-    .filter((partInstance): partInstance is { id: string; label: string } => Boolean(partInstance));
-  const partsText = partLabels.length > 0 ? partLabels.join(", ") : "No part linked";
+  const mechanismRows = editableTask.mechanismIds.flatMap(id => {
+    const mechanism = mechanismsById[id];
+    return mechanism ? [{ id, label: getMechanismLabel(mechanism) }] : [];
+  });
+  const partRows = editableTask.partInstanceIds.flatMap(id => {
+    const part = partInstancesById[id];
+    return part ? [{ id, label: getPartInstanceLabel(part) }] : [];
+  });
   const handleDisciplineChange = (selection: string[]) => {
-    setTaskDraft?.((current) => ({
-      ...current,
-      workTypeId: selection[0] ?? "",
-    }));
+    const workTypeId = selection[0];
+    if (!taskDraft || !setTaskDraft || !workTypeId) return;
+    applyTaskSelection(bootstrap, { ...taskDraft, workTypeId }, setTaskDraft);
     setEditingField(null);
   };
 
@@ -122,83 +73,21 @@ export function useTaskDetailsAdvancedSectionModel({
     setEditingField(null);
   };
 
-  const handleMechanismChange = (selection: string[]) => {
-    setTaskDraft?.((current) => ({
-      ...current,
-      mechanismIds: selection,
-    }));
-  };
-
-  const addMechanismSelection = (mechanismId: string) => {
-    if (!mechanismId) {
-      return;
-    }
-
-    setTaskDraft?.((current) => {
-      const nextMechanismIds = getTaskSelectedMechanismIds(current);
-      if (nextMechanismIds.includes(mechanismId)) {
-        return current;
-      }
-
-      const updatedMechanismIds = [...nextMechanismIds, mechanismId];
-      return {
-        ...current,
-        mechanismIds: updatedMechanismIds,
-      };
-    });
-  };
-
-  const removeMechanismSelection = (mechanismId: string) => {
-    setTaskDraft?.((current) => {
-      const nextMechanismIds = getTaskSelectedMechanismIds(current).filter(
-        (currentMechanismId) => currentMechanismId !== mechanismId,
-      );
-
-      return {
-        ...current,
-        mechanismIds: nextMechanismIds,
-      };
-    });
-  };
-
-  const handlePartsChange = (selection: string[]) => {
-    setTaskDraft?.((current) => ({
-      ...current,
-      partInstanceIds: selection,
-    }));
-  };
-
-  const addPartInstanceSelection = (partInstanceId: string) => {
-    if (!partInstanceId) {
-      return;
-    }
-
-    setTaskDraft?.((current) => {
-      const nextPartInstanceIds = getTaskSelectedPartInstanceIds(current);
-      if (nextPartInstanceIds.includes(partInstanceId)) {
-        return current;
-      }
-
-      const updatedPartInstanceIds = [...nextPartInstanceIds, partInstanceId];
-      return {
-        ...current,
-        partInstanceIds: updatedPartInstanceIds,
-      };
-    });
-  };
-
-  const removePartInstanceSelection = (partInstanceId: string) => {
-    setTaskDraft?.((current) => {
-      const nextPartInstanceIds = getTaskSelectedPartInstanceIds(current).filter(
-        (currentPartInstanceId) => currentPartInstanceId !== partInstanceId,
-      );
-
-      return {
-        ...current,
-        partInstanceIds: nextPartInstanceIds,
-      };
-    });
-  };
+  function linkedTargets(field: "mechanismIds" | "partInstanceIds") {
+    return {
+      add(id: string) {
+        if (!id) return;
+        setTaskDraft?.(current => current[field].includes(id)
+          ? current
+          : normalizeTaskTargetPayload(current, bootstrap, { ...current, [field]: [...current[field], id] }));
+      },
+      remove(id: string) {
+        setTaskDraft?.(current => field === "mechanismIds"
+          ? removeTaskMechanism(current, id, partInstancesById)
+          : { ...current, partInstanceIds: current.partInstanceIds.filter(item => item !== id) });
+      },
+    };
+  }
 
   return {
     availableDisciplines,
@@ -207,23 +96,13 @@ export function useTaskDetailsAdvancedSectionModel({
     disciplineText,
     editableTask,
     getDisciplineOptionToneClassName,
-    getSubsystemOptionToneClassName,
     handleDisciplineChange,
-    addMechanismSelection,
-    addPartInstanceSelection,
-    handleMechanismChange,
-    handlePartsChange,
     handleStartDateChange,
-    mechanismNames,
+    mechanisms: linkedTargets("mechanismIds"),
+    parts: linkedTargets("partInstanceIds"),
     mechanismRows,
-    partsText,
     partRows,
-    removeMechanismSelection,
-    removePartInstanceSelection,
-    projectMechanisms,
-    projectPartInstances,
+    ...taskSubsystemChildren(bootstrap, editableTask.subsystemIds),
     getPartInstanceLabel,
-    selectedMechanismIds,
-    selectedPartInstanceIds,
   };
 }

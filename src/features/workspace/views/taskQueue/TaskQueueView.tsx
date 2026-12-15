@@ -63,19 +63,15 @@ export function TaskQueueView({
     setSortOrder,
     setStatusFilter,
     setSubsystemFilter,
-    setSubsystemIterationFilter,
     sortField,
     sortOrder,
     statusFilter,
     subsystemFilter,
     subsystemFilterOptions,
-    subsystemIterationFilter,
-    subsystemIterationOptions,
     taskQueueZoom,
     taskFilterMotionClass,
     taskSortIsDefault,
     workstreamsById,
-    showSubsystemIterationFilter,
   } = useTaskQueueViewState({
     activePersonFilter,
     bootstrap,
@@ -112,16 +108,12 @@ export function TaskQueueView({
             setSortOrder={setSortOrder}
             setStatusFilter={setStatusFilter}
             setSubsystemFilter={setSubsystemFilter}
-            setSubsystemIterationFilter={setSubsystemIterationFilter}
             setTaskQueueZoom={setTaskQueueZoom}
-            showSubsystemIterationFilter={showSubsystemIterationFilter}
             sortField={sortField}
             sortOrder={sortOrder}
             statusFilter={statusFilter}
             subsystemFilter={subsystemFilter}
             subsystemFilterOptions={subsystemFilterOptions}
-            subsystemIterationFilter={subsystemIterationFilter}
-            subsystemIterationOptions={subsystemIterationOptions}
             taskSortIsDefault={taskSortIsDefault}
             taskQueueZoom={taskQueueZoom}
           />

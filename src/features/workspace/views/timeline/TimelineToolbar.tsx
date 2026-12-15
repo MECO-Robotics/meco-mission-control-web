@@ -10,13 +10,13 @@ import { formatTimelineZoomLabel, TIMELINE_ZOOM_MAX, TIMELINE_ZOOM_MIN } from "@
 import type { TimelineViewInterval } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { SchedulePeriodControls } from "@/features/workspace/views/taskCalendar/SchedulePeriodControls";
 import { WorkspaceTopbarZoom } from "@/features/workspace/shared/topbar";
-import { TimelineCompactFilterMenu } from "./components/TimelineCompactFilterMenu";
-import type { GroupBy } from "./model/productTimelineModel";
+import { TaskFilterMenu } from "@/features/workspace/shared/task/TaskFilterMenu";
+import { TASK_GROUP_OPTIONS, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface TimelineToolbarProps {
   activeFilterCount: number;
-  groupBy: GroupBy;
-  onGroupByChange: (value: GroupBy) => void;
+  groupBy: TaskGroupBy;
+  onGroupByChange: (value: TaskGroupBy) => void;
   activePersonFilter: FilterSelection;
   bootstrap: BootstrapPayload;
   workTypeFilter: FilterSelection;
@@ -83,7 +83,7 @@ export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
       actionCount={2}
       actions={
         <>
-          <TimelineCompactFilterMenu
+          <TaskFilterMenu view="timeline"
             activeFilterCount={activeFilterCount}
             activePersonFilter={activePersonFilter}
             bootstrap={bootstrap}
@@ -118,7 +118,7 @@ export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
                 ariaLabel="Group schedule by"
                 className="task-queue-filter-menu-submenu"
                 onChange={(selection) => onGroupByChange(selection[0] === "subsystem" ? "subsystem" : "team")}
-                options={[{ id: "team", name: "Team" }, { id: "subsystem", name: "Subsystem" }]}
+                options={TASK_GROUP_OPTIONS}
                 showAllOption={false}
                 singleSelect
                 value={[groupBy]}

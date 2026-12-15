@@ -1,3 +1,4 @@
+import { robotManufacturingProject } from "@/lib/taskDisciplines";
 import { isMemberActiveInSeason } from "@/lib/appUtils/common";
 import { FabricationReleases } from "./FabricationReleases";
 import { MachinePairing } from "@/features/workspace/shared/machineTraining/MachinePairing";
@@ -40,10 +41,8 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
   const [isSavingProcess, setIsSavingProcess] = useState(false);
   useEffect(() => setProcesses(bootstrap.manufacturingProcesses), [bootstrap.manufacturingProcesses]);
   const task = taskDraft ?? activeTask;
-  const project = bootstrap.projects.find((item) => item.id === task.projectId);
-  const workType = bootstrap.workTypes.find((item) => item.id === task.workTypeId);
-  const isManufacturing = project?.projectType === "robot" && workType?.code === "manufacturing";
-  if (!isManufacturing) return null;
+  const project = robotManufacturingProject(bootstrap, task);
+  if (!project) return null;
 
   const details = task.manufacturingDetails;
   const update = (patch: Partial<ManufacturingDetailsRecord>) => setTaskDraft?.((current) => ({

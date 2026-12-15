@@ -31,7 +31,7 @@ export function TaskDetailsOverviewAssignedField({
             buttonContent={assignedContent}
             icon={<IconPerson />}
             onChange={model.handleAssignedChange}
-            options={model.editableMemberOptions}
+            options={model.assigneeOptions}
             value={model.selectedAssigneeIds}
           />
         ) : (

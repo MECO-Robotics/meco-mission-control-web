@@ -1,29 +1,16 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import type { BootstrapPayload } from "@/types/bootstrap";
-import type { TaskPayload } from "@/types/payloads/task";
-import type { TaskRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "../../../../shared/table/workspaceTableChrome";
 import { FilterDropdown } from "../../../../shared/filters/FilterDropdown";
 import { IconManufacturing, IconPlus } from "@/components/shared/Icons";
-import type { TaskDetailsEditableField } from "../../taskModalTypes";
+import type { TaskDetailsSectionProps } from "../../taskModalTypes";
 import { TaskDetailReveal } from "../TaskDetailReveal";
 import { TaskDetailsLinkedEntitySection } from "./TaskDetailsLinkedEntitySection";
 import { TaskManufacturingDetailsFields } from "./TaskManufacturingDetailsFields";
 import { useTaskDetailsAdvancedSectionModel } from "./useTaskDetailsAdvancedSectionModel";
 
-interface TaskDetailsAdvancedSectionViewProps {
-  activeTask: TaskRecord;
-  bootstrap: BootstrapPayload;
+interface TaskDetailsAdvancedSectionViewProps extends TaskDetailsSectionProps {
   advancedSectionOpen: boolean;
-  canInlineEdit: boolean;
-  collapsibleOpen?: boolean;
-  onCollapsibleToggle?: (open: boolean) => void;
-  editingField: TaskDetailsEditableField | null;
-  openTaskEditModal: () => void;
   setAdvancedSectionOpen: Dispatch<SetStateAction<boolean>>;
-  setEditingField: Dispatch<SetStateAction<TaskDetailsEditableField | null>>;
-  setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
-  taskDraft?: TaskPayload;
 }
 
 export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSectionViewProps) {
@@ -32,8 +19,6 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
     bootstrap,
     advancedSectionOpen,
     canInlineEdit,
-    collapsibleOpen,
-    onCollapsibleToggle,
     editingField,
     openTaskEditModal,
     setAdvancedSectionOpen,
@@ -49,17 +34,19 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
     taskDraft,
   });
   const editableTask = model.editableTask;
+  const showRobotTargets = bootstrap.projects.some(project => project.id === editableTask.projectId && project.projectType === "robot") ||
+    editableTask.mechanismIds.length > 0 || editableTask.partInstanceIds.length > 0;
   const [mechanismAddMenuKey, setMechanismAddMenuKey] = useState(0);
   const [partAddMenuKey, setPartAddMenuKey] = useState(0);
   const [linkedDetailsOpen, setLinkedDetailsOpen] = useState(true);
   const mechanismAddOptions = model.projectMechanisms
-    .filter((mechanism) => !model.selectedMechanismIds.includes(mechanism.id))
+    .filter((mechanism) => !editableTask.mechanismIds.includes(mechanism.id))
     .map((mechanism) => ({
       id: mechanism.id,
       name: `${mechanism.name} (${mechanism.iteration})`,
     }));
   const partAddOptions = model.projectPartInstances
-    .filter((partInstance) => !model.selectedPartInstanceIds.includes(partInstance.id))
+    .filter((partInstance) => !editableTask.partInstanceIds.includes(partInstance.id))
     .map((partInstance) => ({
       id: partInstance.id,
       name: model.getPartInstanceLabel(partInstance),
@@ -100,12 +87,6 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
     setLinkedDetailsOpen(true);
   }, [activeTask.id]);
 
-  const isMechanismAndPartsOpen = collapsibleOpen ?? linkedDetailsOpen;
-  const handleLinkedDetailsToggle = (nextOpen: boolean) => {
-    setLinkedDetailsOpen(nextOpen);
-    onCollapsibleToggle?.(nextOpen);
-  };
-
   return (
     <details
       className="task-details-section-collapse modal-wide"
@@ -133,6 +114,7 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
                     : undefined
                 }
                 singleSelect
+                showAllOption={false}
                 onChange={model.handleDisciplineChange}
                 options={model.availableDisciplines}
                 value={editableTask.workTypeId ? [editableTask.workTypeId] : []}
@@ -204,60 +186,62 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
             </p>
           )}
         </label>
-        <TaskDetailsLinkedEntitySection
-          addControl={renderAddControl(
-            "mechanism",
-            "mechanism-add",
-            mechanismAddMenuKey,
-            setMechanismAddMenuKey,
-            mechanismAddOptions,
-            model.addMechanismSelection,
-          )}
-          canInlineEdit={canInlineEdit}
-          emptyText="No mechanism linked"
-          onDoubleClick={openTaskEditModal}
-          onRemove={model.removeMechanismSelection}
-          onToggle={handleLinkedDetailsToggle}
-          open={isMechanismAndPartsOpen}
-          readOnlyContent={
-            <div className="task-details-mechanism-list">
-              {model.mechanismNames.map((mechanismName, index) => (
-                <div className="task-details-mechanism-item" key={`${mechanismName}-${index}`}>
-                  <TaskDetailReveal className="task-detail-ellipsis-reveal" text={mechanismName} />
-                </div>
-              ))}
-            </div>
-          }
-          removeEntityLabel="mechanism"
-          rowButtonClassName="task-details-mechanism-row-button"
-          rows={model.mechanismRows}
-          title={canInlineEdit ? "Mechanism" : "Mechanisms"}
-        />
-        <TaskDetailsLinkedEntitySection
-          addControl={renderAddControl(
-            "part",
-            "parts-add",
-            partAddMenuKey,
-            setPartAddMenuKey,
-            partAddOptions,
-            model.addPartInstanceSelection,
-          )}
-          canInlineEdit={canInlineEdit}
-          emptyText="No part linked"
-          onDoubleClick={openTaskEditModal}
-          onRemove={model.removePartInstanceSelection}
-          onToggle={handleLinkedDetailsToggle}
-          open={isMechanismAndPartsOpen}
-          readOnlyContent={
-            <p className="task-detail-copy">
-              <TaskDetailReveal className="task-detail-ellipsis-reveal" text={model.partsText} />
-            </p>
-          }
-          removeEntityLabel="part"
-          rowButtonClassName="task-details-parts-row-button"
-          rows={model.partRows}
-          title="Parts"
-        />
+        {showRobotTargets && <>
+          <TaskDetailsLinkedEntitySection
+            addControl={renderAddControl(
+              "mechanism",
+              "mechanism-add",
+              mechanismAddMenuKey,
+              setMechanismAddMenuKey,
+              mechanismAddOptions,
+              model.mechanisms.add,
+            )}
+            canInlineEdit={canInlineEdit}
+            emptyText="No mechanism linked"
+            onDoubleClick={openTaskEditModal}
+            onRemove={model.mechanisms.remove}
+            onToggle={setLinkedDetailsOpen}
+            open={linkedDetailsOpen}
+            readOnlyContent={
+              <div className="task-details-mechanism-list">
+                {model.mechanismRows.map(({ id, label }) => (
+                  <div className="task-details-mechanism-item" key={id}>
+                    <TaskDetailReveal className="task-detail-ellipsis-reveal" text={label} />
+                  </div>
+                ))}
+              </div>
+            }
+            removeEntityLabel="mechanism"
+            rowButtonClassName="task-details-mechanism-row-button"
+            rows={model.mechanismRows}
+            title={canInlineEdit ? "Mechanism" : "Mechanisms"}
+          />
+          <TaskDetailsLinkedEntitySection
+            addControl={renderAddControl(
+              "part",
+              "parts-add",
+              partAddMenuKey,
+              setPartAddMenuKey,
+              partAddOptions,
+              model.parts.add,
+            )}
+            canInlineEdit={canInlineEdit}
+            emptyText="No part linked"
+            onDoubleClick={openTaskEditModal}
+            onRemove={model.parts.remove}
+            onToggle={setLinkedDetailsOpen}
+            open={linkedDetailsOpen}
+            readOnlyContent={
+              <p className="task-detail-copy">
+                <TaskDetailReveal className="task-detail-ellipsis-reveal" text={model.partRows.map(row => row.label).join(", ") || "No part linked"} />
+              </p>
+            }
+            removeEntityLabel="part"
+            rowButtonClassName="task-details-parts-row-button"
+            rows={model.partRows}
+            title="Parts"
+          />
+        </>}
       </div>
     </details>
   );

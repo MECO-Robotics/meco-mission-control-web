@@ -1,3 +1,5 @@
+import { isInProjectScope } from "@/lib/projectScope";
+import { isTaskDependencySatisfied } from "@/lib/taskDependencies";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { isMemberActiveInSeason, isPartDefinitionActiveInSeason } from "@/lib/appUtils/common";
 import { scopeBootstrapRisks } from "./workspaceBootstrapRiskScope";
@@ -36,19 +38,11 @@ export function scopeBootstrapBySelection(
       (!part.location.mechanismId || mechanismIds.has(part.location.mechanismId));
   });
   const partInstanceIds = new Set(partInstances.map(({ id }) => id));
-  const milestones = payload.milestones.filter((item) =>
-    (!selectedSeasonId || item.seasonId === selectedSeasonId) &&
-    (item.projectIds.length === 0 || item.projectIds.some((id) => projectIds.has(id))),
-  );
+  const inScope = (item: { seasonId: string; projectIds: string[] }) =>
+    (!selectedSeasonId || item.seasonId === selectedSeasonId) && isInProjectScope(item, projectIds);
+  const milestones = payload.milestones.filter(inScope);
   const milestoneIds = new Set(milestones.map(({ id }) => id));
-  const meetings = payload.meetings.filter((item) =>
-    (!selectedSeasonId || item.seasonId === selectedSeasonId) &&
-    (item.projectIds.length === 0 || item.projectIds.some((id) => projectIds.has(id))),
-  );
-  const events = payload.events.filter((item) =>
-    (!selectedSeasonId || item.seasonId === selectedSeasonId) &&
-    (item.projectIds.length === 0 || item.projectIds.some((id) => projectIds.has(id))),
-  );
+  const targetIds = { task: taskIds, milestone: milestoneIds, "part-instance": partInstanceIds };
   const reports = payload.reports.filter(({ projectId }) => projectIds.has(projectId));
   const qaRequests = payload.qaRequests.filter(({ projectId }) => projectIds.has(projectId));
   const qaFindings = payload.qaFindings.filter(({ projectId }) => projectIds.has(projectId));
@@ -70,10 +64,7 @@ export function scopeBootstrapBySelection(
     seasons,
     projects,
     workTypes: payload.workTypes.filter(({ projectType }) => projectTypes.has(projectType)),
-    responsibleGroups: payload.responsibleGroups.filter((group) =>
-      (!selectedSeasonId || group.seasonId === selectedSeasonId) &&
-      (group.projectIds.length === 0 || group.projectIds.some((id) => projectIds.has(id))),
-    ),
+    responsibleGroups: payload.responsibleGroups.filter(inScope),
     workstreams,
     vendors: payload.vendors.filter(({ id }) => neededVendorIds.has(id)),
     members: selectedSeasonId ? payload.members.filter((member) => isMemberActiveInSeason(member, selectedSeasonId)) : payload.members,
@@ -82,16 +73,15 @@ export function scopeBootstrapBySelection(
     partDefinitions,
     partInstances,
     tasks,
-    taskDependencies: payload.taskDependencies.filter((dependency) => {
-      if (!taskIds.has(dependency.taskId)) return false;
-      if (dependency.kind === "task") return taskIds.has(dependency.refId);
-      if (dependency.kind === "milestone") return milestoneIds.has(dependency.refId);
-      return partInstanceIds.has(dependency.refId);
-    }),
+    // Keep unresolved prerequisites even when the target is unavailable in this view.
+    taskDependencies: payload.taskDependencies.filter(edge =>
+      taskIds.has(edge.taskId) &&
+      (targetIds[edge.kind].has(edge.refId) || !isTaskDependencySatisfied(edge, payload)),
+    ),
     materials: payload.materials,
     purchaseItems,
-    meetings,
-    events,
+    meetings: payload.meetings.filter(inScope),
+    events: payload.events.filter(inScope),
     milestones,
     milestoneRequirements: payload.milestoneRequirements.filter(({ milestoneId }) => milestoneIds.has(milestoneId)),
     reports,

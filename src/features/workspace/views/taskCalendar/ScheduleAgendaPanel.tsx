@@ -3,7 +3,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { ModalDialog } from "@/components/ModalDialog";
 import { formatLocalDate } from "@/lib/dateUtils";
-import { indexRecordsById } from "@/features/workspace/shared/model/indexRecordsById";
+import { indexRecordsById } from "@/lib/recordIds";
 import type { MeetingPayload, MilestonePayload } from "@/types/payloads";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { toErrorMessage } from "@/lib/appUtils/common";

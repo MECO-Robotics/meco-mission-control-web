@@ -5,7 +5,6 @@ import type { WorkspaceContentPanelsViewProps } from "../workspaceContentPanelsV
 
 export function WorkspaceSubsystemsSection(props: WorkspaceContentPanelsViewProps) {
   const {
-    artifacts,
     bootstrap,
     disablePanelAnimations = false,
     membersById,
@@ -27,7 +26,6 @@ export function WorkspaceSubsystemsSection(props: WorkspaceContentPanelsViewProp
       <WorkspaceSubPanel disableAnimations={disablePanelAnimations} isActive>
         {props.isNonRobotProject ? (
           <WorkflowView
-            artifacts={artifacts}
             bootstrap={bootstrap}
             membersById={membersById}
             openCreateWorkstreamModal={props.openCreateWorkstreamModal}

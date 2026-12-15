@@ -3,7 +3,7 @@ import type { FilterSelection } from "@/features/workspace/shared/filters/worksp
 import {
   filterSelectionMatchesTaskPeople,
 } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-import { isMeetingVisibleInProjectScope } from "@/features/workspace/shared/events";
+import { isInProjectScope, projectContextLabel } from "@/lib/projectScope";
 import { getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
 import { parseLocalDate } from "@/lib/dateUtils";
 
@@ -56,39 +56,6 @@ function hasTime(value: string) {
   return value.includes("T");
 }
 
-function buildProjectContextLabel({
-  allProjectIds,
-  isAllProjectsView,
-  projectIds,
-  projectsById,
-}: {
-  allProjectIds?: string[];
-  isAllProjectsView: boolean;
-  projectIds: string[];
-  projectsById: Record<string, BootstrapPayload["projects"][number]>;
-}) {
-  if (!isAllProjectsView) {
-    return null;
-  }
-
-  const isAllProjectsSelection =
-    projectIds.length === 0 ||
-    (allProjectIds !== undefined &&
-      projectIds.length === allProjectIds.length &&
-      projectIds.every((projectId) => allProjectIds.includes(projectId)));
-
-  if (isAllProjectsSelection) {
-    return "All projects";
-  }
-
-  if (projectIds.length === 1) {
-    return projectsById[projectIds[0]]?.name ?? "Unknown project";
-  }
-
-  const firstProjectName = projectsById[projectIds[0]]?.name ?? "Multiple projects";
-  return `${firstProjectName} +${projectIds.length - 1}`;
-}
-
 function prependContextLabel(title: string, contextLabel: string | null) {
   return contextLabel ? `${contextLabel} | ${title}` : title;
 }
@@ -99,8 +66,9 @@ export function buildTaskCalendarEvents({
   isAllProjectsView,
   projectsById,
 }: BuildTaskCalendarEventsArgs) {
-  const activeProjectIdList = bootstrap.projects.map((project) => project.id);
-  const activeProjectIds = new Set(activeProjectIdList);
+  const activeProjectIds = new Set(bootstrap.projects.map(project => project.id));
+  const context = (ids: string[], allIds?: ReadonlySet<string>) =>
+    isAllProjectsView ? projectContextLabel(ids, projectsById, allIds) : null;
   const taskEvents: TaskCalendarEvent[] = bootstrap.tasks
     .filter(
       (task) =>
@@ -110,11 +78,7 @@ export function buildTaskCalendarEvents({
     )
     .map((task) => {
       const type = task.status === "waiting-for-qa" ? "qa-due" : "task-due";
-      const contextLabel = buildProjectContextLabel({
-        isAllProjectsView,
-        projectIds: task.projectId ? [task.projectId] : [],
-        projectsById,
-      });
+      const contextLabel = context(task.projectId ? [task.projectId] : []);
 
       return {
         extendedProps: {
@@ -141,12 +105,7 @@ export function buildTaskCalendarEvents({
       return relatedTasks.some((task) => filterSelectionMatchesTaskPeople(activePersonFilter, task));
     })
     .map((milestone) => {
-      const contextLabel = buildProjectContextLabel({
-        allProjectIds: activeProjectIdList,
-        isAllProjectsView,
-        projectIds: milestone.projectIds,
-        projectsById,
-      });
+      const contextLabel = context(milestone.projectIds, activeProjectIds);
 
       return {
         extendedProps: {
@@ -163,14 +122,10 @@ export function buildTaskCalendarEvents({
 
   const meetingEvents: TaskCalendarEvent[] = (bootstrap.meetings ?? [])
     .filter((meeting) => Boolean(meeting.startAt ?? meeting.date))
-    .filter((meeting) => isMeetingVisibleInProjectScope(meeting, activeProjectIds))
+    .filter((meeting) => isInProjectScope(meeting, activeProjectIds))
     .map((meeting) => {
       const meetingStart = meeting.startAt ?? meeting.date!;
-      const contextLabel = buildProjectContextLabel({
-        isAllProjectsView,
-        projectIds: meeting.projectIds ?? [],
-        projectsById,
-      });
+      const contextLabel = context(meeting.projectIds);
 
       return {
         extendedProps: {
@@ -187,13 +142,9 @@ export function buildTaskCalendarEvents({
 
   const eventEvents: TaskCalendarEvent[] = bootstrap.events
     .filter((event) => Boolean(event.startAt ?? event.date))
-    .filter((event) => isMeetingVisibleInProjectScope(event, activeProjectIds))
+    .filter((event) => isInProjectScope(event, activeProjectIds))
     .map((event) => {
-      const contextLabel = buildProjectContextLabel({
-        isAllProjectsView,
-        projectIds: event.projectIds,
-        projectsById,
-      });
+      const contextLabel = context(event.projectIds);
       return {
         extendedProps: { contextLabel, recordId: event.id, status: event.eventType, type: "event" },
         id: `event:${event.id}`,

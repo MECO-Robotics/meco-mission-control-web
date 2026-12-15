@@ -1,16 +1,23 @@
+import type { TaskStatusSignal } from "../task/taskPlanning";
 import type { DropdownOption } from "./workspaceTypes";
-import { MATERIAL_CATEGORIES, type TaskStatus } from "@/types/common";
+import { MATERIAL_CATEGORIES } from "@/types/common";
 
-const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+const TASK_STATUS_LABELS: Record<TaskStatusSignal, string> = {
   unrecorded: "Unrecorded",
   "not-started": "Not started",
   "in-progress": "In progress",
   "waiting-for-qa": "QA",
   complete: "Complete",
+  blocked: "Blocked",
+  "waiting-on-dependency": "Waiting on dependency",
 };
 
-export function formatTaskStatusLabel(status: TaskStatus) {
+export function formatTaskStatusLabel(status: TaskStatusSignal) {
   return TASK_STATUS_LABELS[status];
+}
+
+export function formatTaskDetailStatus(status: TaskStatusSignal) {
+  return status === "waiting-for-qa" ? "Waiting for QA" : formatTaskStatusLabel(status);
 }
 
 export const TASK_STATUS_OPTIONS: DropdownOption[] = [

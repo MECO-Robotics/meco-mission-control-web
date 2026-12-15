@@ -16,10 +16,10 @@ import {
 } from "./taskQueueViewState";
 import type { TaskQueueBoardState } from "./taskQueueKanbanBoardState";
 
-import type { TaskQueueGroupBy } from "./taskQueueSwimlanes";
+import type { TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface TaskQueueBoardSectionProps {
-  groupBy: TaskQueueGroupBy;
+  groupBy: TaskGroupBy;
   bootstrap: BootstrapPayload;
   focusedBoardState: TaskQueueBoardState | null;
   membersById: Record<string, BootstrapPayload["members"][number]>;

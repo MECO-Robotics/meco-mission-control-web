@@ -33,6 +33,8 @@ The app uses the original sidebar implementation: Home shortcut, expandable Work
 
 Use the sidebar scope selector to switch seasons and projects. Kanban is the task queue in Work. Robot-only Parts and Manufacturing require a robot project. Structure uses the robot map in a selected robot project or all-project scope, where it shows only robot projects from the active season; non-robot projects use the workflow view. All-project Resources exposes Materials and Purchases. Non-robot projects use Documents and Purchases. Home remains available without a season; other collections require season data. Help and account controls remain utilities.
 
+Retrying a task save in the same open editor reuses the original creation request after a lost response. Once the task exists, its dependency list is saved in a conditional edit. If someone changes that list concurrently, refresh and reopen the task before replacing their changes.
+
 Task details use a drawer on desktop and fill the narrow viewport. Logging work and submitting QA open from the task; milestone results open from the milestone. The originating detail returns after save or cancel, and editors protect unsaved changes. Collection filters survive destination changes within the current season/project; changing scope resets these local filters. URLs retain canonical destination, presentation and scope. Task details support Back, Forward and refresh; browser Back restores page scroll.
 
 The former Dashboard, Readiness, Config and Reports destinations, the work-log status board, the separate part-mapping page and the standalone People workload/availability pages have been removed. Their retained behavior is owned by the views above.
@@ -103,6 +105,8 @@ Milestones occupy a compact lane above work, opening the same milestone detail/e
 
 ## Implementation Guardrails
 
+When creating a team from All seasons, choose a season if more than one is available. Projects and members follow that season. Team capacity counts students and leads on their primary team and other members on each team. The task chart counts each open task once, including undated work. Blocked tasks take precedence over overdue tasks in the chart and can appear in both detail lists.
+
 Teams store an explicit icon and six-character hex color, editable in the existing team editor with a live preview. The Teams list and Gantt task metadata use the same stored identity, including archived teams. Names and task disciplines do not select a team's icon. Missing teams retain a neutral fallback and an unavailable-team label; unassigned work has no team icon.
 
 Local demo snapshots use schema 4. The demo archives incompatible or incomplete snapshots under `meco.local-demo.v1.incompatible.<version>` and starts from the current examples. If quota prevents archival, it discards the incompatible snapshot. Reset demo reloads the current examples. When the browser denies access to saved data, the demo opens read-only.
@@ -167,7 +171,7 @@ npm run test:ci -- PurchaseReceiving
 
 Purchases show received and remaining quantities with receipt locations and history. Mentor/admin users can record partial receipts for ordered, shipped or delivered purchases. Receiving records quantity and stock destination; it does not mark work or parts ready. An acknowledged receipt stays pending reconciliation if the following refresh fails, so the same action cannot be accidentally retried.
 
-New task drafts use the selected project and a subsystem from that project. Owner defaults and choices use leads/students; mentor defaults use mentors. Missing eligible people remain unassigned. Existing advanced and manufacturing details remain available and retain saved values when collapsed.
+New tasks require a title and summary of at least three characters each. They can be unassigned. Completion is available only after creation. Robot tasks use a subsystem from the selected project. Other projects allow optional workstreams. The milestone picker supports multiple links and preserves meeting and event links. Owners must be students or leads active in the project's season. Mentors active in that season may be assigned work or selected as mentors. Changing projects retains eligible assignments. Missing eligible people remain unassigned. Existing advanced and manufacturing details remain available and retain saved values when collapsed.
 
 Part readiness uses reviewed, revision-matched evidence. Historical results remain stored; stale results do not verify a changed part revision. Required milestone criteria must exist before readiness can be established.
 

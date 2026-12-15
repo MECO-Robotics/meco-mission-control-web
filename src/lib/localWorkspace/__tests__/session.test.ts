@@ -1,3 +1,4 @@
+import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { requestApi } from "@/lib/auth/core/request";
 import { enterLocalDemo, getLocalWorkspaceMode, leaveLocalWorkspace, resetLocalDemo } from "../session";
@@ -23,13 +24,34 @@ beforeEach(() => {
 });
 afterEach(() => { leaveLocalWorkspace(); globalThis.fetch = originalFetch; });
 
-it("saves demo edits locally across reopening and never sends mutation or refresh requests", async () => {
+it("keeps linked tasks and parts after deleting a mechanism and reopening the offline demo", async () => {
+  const robot = createBootstrap();
+  const [mechanism] = robot.mechanisms;
+  const [part] = robot.partInstances;
+  const [task] = robot.tasks;
+  task.mechanismIds = [mechanism.id];
+  task.partInstanceIds = [part.id];
+  robot.testResults.push({
+    id: "bench", title: "Bench check", status: "pass", projectId: task.projectId,
+    targetRefs: [{ kind: "part-instance", id: part.id }],
+  });
+  jest.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify(robot)));
   await read();
   const calls = jest.mocked(fetch).mock.calls.length;
-  await write("Local edit");
-  expect((await read()).materials[0].name).toBe("Local edit");
+  for (const path of [`/part-instances/${part.id}`, `/part-definitions/${part.partDefinitionId}`, `/subsystems/${mechanism.subsystemId}`]) {
+    await expect(requestApi(path, { method: "DELETE" })).rejects.toThrow(/evidence/);
+  }
+  await requestApi(`/mechanisms/${mechanism.id}`, { method: "DELETE" });
+  expect((await read()).mechanisms.some(row => row.id === mechanism.id)).toBe(false);
   leaveLocalWorkspace(); enterLocalDemo();
-  expect((await read()).materials[0].name).toBe("Local edit");
+  const reopened = await read();
+  expect(reopened.mechanisms).not.toContainEqual(expect.objectContaining({ id: mechanism.id }));
+  expect(reopened.tasks.find(row => row.id === task.id)).toMatchObject({
+    mechanismIds: [], partInstanceIds: [part.id], subsystemIds: task.subsystemIds,
+  });
+  expect(reopened.partInstances.find(row => row.id === part.id)).toMatchObject({
+    intendedMechanismId: null, location: { kind: "installed", subsystemId: mechanism.subsystemId, mechanismId: null },
+  });
   expect(fetch).toHaveBeenCalledTimes(calls);
   expect(jest.mocked(fetch).mock.calls.every(([, options]) => !options?.method || options.method === "GET")).toBe(true);
 });
