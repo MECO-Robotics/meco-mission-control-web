@@ -38,6 +38,11 @@ export function assertDependenciesRemovable(snapshot: BootstrapPayload, removed:
 }
 
 function assertLocalTaskCanBeDeleted(snapshot: BootstrapPayload, id: string) {
+  if (snapshot.risks.some(risk => risk.mitigationTaskId === id) ||
+      snapshot.reports.some(report => report.followUpTaskId === id) ||
+      [...snapshot.qaFindings, ...snapshot.testFindings].some(finding => finding.correctiveTaskId === id)) {
+    throw localCommandError("Retarget linked corrective work before deleting this task.", 409);
+  }
   if (snapshot.materialTransactions.some(entry => entry.taskId === id)) throw localCommandError("Tasks referenced in material history cannot be deleted.", 409);
   if (snapshot.purchaseItems.some(item => item.taskId === id)) throw localCommandError("A linked purchase must be retargeted before deleting its task.", 409);
 }
@@ -146,11 +151,21 @@ function clearReferences(snapshot: BootstrapPayload, resource: string, id: strin
   const matches = (ref: { kind: string; id?: string }) =>
     ref.id === id && (ref.kind === kind || (kind === "task" && ref.kind === "manufacturing-details"));
   if (kind === "mechanism" || kind === "subsystem" || kind === "part-instance" || kind === "part-definition" || kind === "task") {
+    if (snapshot.risks.some(risk => risk.source.kind !== "manual" && matches(risk.source))) {
+      throw localCommandError("Retarget the linked risk source before deleting this record.", 409);
+    }
     const evidence = [snapshot.testResults, snapshot.qaFindings, snapshot.testFindings, snapshot.designIterations,
       snapshot.reports.filter(report => report.status === "reviewed")];
     if (evidence.some(rows => rows.some(row => row.targetRefs.some(matches)))) {
       throw localCommandError("Records linked to evidence cannot be deleted.", 409);
     }
+  }
+  if (kind === "part-instance" && snapshot.purchaseItems.some(item =>
+    item.receipts?.some(receipt => receipt.partInstanceIds.includes(id)))) {
+    throw localCommandError("Part instances recorded in purchase receipt history cannot be deleted.", 409);
+  }
+  if (kind === "part-definition" && snapshot.purchaseItems.some(item => item.partDefinitionId === id)) {
+    throw localCommandError("Retarget or remove linked purchases before deleting this part definition.", 409);
   }
   if (resource === "mechanisms") updateMechanismPlacements(snapshot, id, null);
   if (resource === "responsible-groups") {
@@ -160,7 +175,6 @@ function clearReferences(snapshot: BootstrapPayload, resource: string, id: strin
   if (resource === "tasks") {
     assertLocalTaskCanBeDeleted(snapshot, id);
     snapshot.workLogs = snapshot.workLogs.filter((log) => log.taskId !== id);
-    for (const risk of snapshot.risks) if (risk.mitigationTaskId === id) risk.mitigationTaskId = null;
   }
   if (resource === "members") {
     snapshot.attendanceRecords = snapshot.attendanceRecords.filter((record) => record.memberId !== id);
