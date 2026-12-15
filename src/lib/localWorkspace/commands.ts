@@ -19,7 +19,7 @@ type Row = Record<string, unknown> & { id: string };
 const collections: Record<string, CollectionKey> = {
   seasons: "seasons", projects: "projects", "work-types": "workTypes", "responsible-groups": "responsibleGroups",
   subsystems: "subsystems", mechanisms: "mechanisms", workstreams: "workstreams", vendors: "vendors", members: "members", tasks: "tasks",
-  "task-dependencies": "taskDependencies", "manufacturing/processes": "manufacturingProcesses",
+  "manufacturing/processes": "manufacturingProcesses",
   purchases: "purchaseItems", materials: "materials", "part-definitions": "partDefinitions",
   "part-instances": "partInstances", meetings: "meetings", events: "events", milestones: "milestones",
   risks: "risks", reports: "reports", "qa-requests": "qaRequests", "qa-findings": "qaFindings",
@@ -43,7 +43,6 @@ function defaults(resource: string, snapshot: BootstrapPayload): Record<string, 
       startDate: today, dueDate: today, priority: "medium", status: "not-started", checklistItems: [], manufacturingDetails: null,
       estimatedHours: 0, actualHours: 0, requiresDocumentation: false,
     };
-    case "task-dependencies": return { createdAt: new Date().toISOString() };
     case "meetings": case "events": return { projectIds: [], endAt: null, location: "", description: "" };
     case "milestones": return { projectIds: [], endAt: null, status: "planned", description: "" };
     default: return {};
@@ -135,6 +134,8 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   if (method === "GET") return id ? { item: rows[index] } : { items: rows };
   if (!((method === "POST" && !id) || ((method === "PATCH" || method === "DELETE") && id))) throw new Error(`This local workspace does not support ${method} /${pathname}; nothing was synced.`);
 
+  // Local creation commits in the same browser transaction and has no network response to replay.
+  if (resource === "tasks" && method === "POST") delete body.operationId;
   if (resource === "tasks" && id && method === "PATCH" && (body.expected || body.dependencyEdit)) {
     body = applyLocalTaskEdit(snapshot, id, rows[index], body);
   }
@@ -232,7 +233,6 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     if (!snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("The work log Task no longer exists.");
     if (typeof item.hours !== "number" || !Number.isFinite(item.hours) || item.hours <= 0) throw new Error("Work log hours must be a positive number.");
   }
-  if (resource === "task-dependencies" && !snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("Dependency Task does not exist.");
   if (resource === "purchases" && item.taskId !== null && !snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("Purchasing records must link to a procurement or manufacturing Task.");
   if (resource === "purchases" && item.taskId === null && !item.sourceReference) throw new Error("Purchasing records must link to a procurement Task or a source record.");
   if (method === "POST") rows.push(item); else rows[index] = item;

@@ -1,5 +1,5 @@
 import { localCommandError, newLocalId } from "./commandValues";
-import { buildTaskDependencyPayload } from "@/features/workspace/tasks/domain/taskPayloadNormalization";
+import { buildTaskDependencyPayload } from "@/lib/appUtils/taskTargets/commands";
 import { resolveTaskTargetIds } from "@/lib/appUtils/taskTargets/normalization";
 import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
 import { isTaskDependencySatisfied } from "@/lib/taskDependencies";

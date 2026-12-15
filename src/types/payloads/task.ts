@@ -56,7 +56,7 @@ export interface TaskDependencyPayload {
   dependencyType: TaskDependencyType;
 }
 
-export type TaskEditCommand = Partial<TaskPatchPayload> & {
+export type TaskEditCommand = Partial<Omit<TaskPatchPayload, "taskDependencies">> & {
   expected?: Record<string, unknown>;
   dependencyEdit?: { before: TaskDependencyPayload[]; after: TaskDependencyPayload[] };
 };

@@ -33,6 +33,8 @@ The app uses the original sidebar implementation: Home shortcut, expandable Work
 
 Use the sidebar scope selector to switch seasons and projects. Kanban is the task queue in Work. Robot-only Parts and Manufacturing require a robot project. Structure uses the robot map in a selected robot project or all-project scope, where it shows only robot projects from the active season; non-robot projects use the workflow view. All-project Resources exposes Materials and Purchases. Non-robot projects use Documents and Purchases. Home remains available without a season; other collections require season data. Help and account controls remain utilities.
 
+Retrying a task save in the same open editor reuses the original creation request after a lost response. Once the task exists, its dependency list is saved in a conditional edit. If someone changes that list concurrently, refresh and reopen the task before replacing their changes.
+
 Task details use a drawer on desktop and fill the narrow viewport. Logging work and submitting QA open from the task; milestone results open from the milestone. The originating detail returns after save or cancel, and editors protect unsaved changes. Collection filters survive destination changes within the current season/project; changing scope resets these local filters. URLs retain canonical destination, presentation and scope. Task details support Back, Forward and refresh; browser Back restores page scroll.
 
 The former Dashboard, Readiness, Config and Reports destinations, the work-log status board, the separate part-mapping page and the standalone People workload/availability pages have been removed. Their retained behavior is owned by the views above.

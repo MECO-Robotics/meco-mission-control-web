@@ -1,9 +1,9 @@
 import type {
+  TaskEditCommand,
   TaskDependencyDraft,
   TaskDependencyPayload,
   TaskPayload,
 } from "@/types/payloads/task";
-import type { TaskDependencyRecord } from "@/types/recordsExecution";
 
 export function normalizeTaskPayload(taskDraft: TaskPayload): TaskPayload {
   return {
@@ -38,15 +38,29 @@ export function buildTaskDependencyPayload(
   };
 }
 
-export function isTaskDependencyPayloadChanged(
-  existingDependency: TaskDependencyRecord,
-  payload: TaskDependencyPayload,
-) {
-  return (
-    existingDependency.kind !== payload.kind ||
-    existingDependency.refId !== payload.refId ||
-    existingDependency.requiredState !== payload.requiredState ||
-    JSON.stringify(existingDependency.requiredCondition) !== JSON.stringify(payload.requiredCondition) ||
-    existingDependency.dependencyType !== payload.dependencyType
+export interface TaskOpening {
+  taskId: string;
+  original: Partial<TaskPayload>;
+  draft: TaskPayload;
+}
+
+function dependencies(taskId: string, rows: TaskPayload["taskDependencies"]) {
+  return (rows ?? []).filter(edge => edge.refId).map(edge => buildTaskDependencyPayload(taskId, edge));
+}
+
+// Creation starts with no edges. The same conditional edit handles initial links and later retries.
+export function taskChanges({ taskId, original, draft }: TaskOpening, payload: TaskPayload): TaskEditCommand | null {
+  const { status, taskDependencies, ...fields } = payload;
+  const editable = status === "unrecorded" ? fields : { ...fields, status };
+  const changed = Object.entries(editable).filter(([name, value]) =>
+    JSON.stringify(value) !== JSON.stringify(draft[name as keyof TaskPayload]),
   );
+  const before = dependencies(taskId, draft.taskDependencies);
+  const after = dependencies(taskId, taskDependencies);
+  const sameLinks = JSON.stringify(before) === JSON.stringify(after);
+  if (!changed.length && sameLinks) return null;
+  const expected = Object.fromEntries(changed.map(([name]) => [
+    name, original[name as keyof TaskPayload] ?? (name === "photoUrl" ? "" : null),
+  ]));
+  return { ...Object.fromEntries(changed), expected, ...(sameLinks ? {} : { dependencyEdit: { before, after } }) };
 }
