@@ -1,3 +1,4 @@
+import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import type { CSSProperties } from "react";
 
 import { WorkspaceEmptyState } from "@/features/workspace/shared/ui";
@@ -15,8 +16,8 @@ import { PART_DEFINITION_GRID_TEMPLATE } from "./partsViewTypes";
 interface PartsDefinitionSectionProps {
   bootstrap: BootstrapPayload;
   filteredPartDefinitions: BootstrapPayload["partDefinitions"];
-  hasActiveFilters: boolean;
-  hasHiddenArchivedPartDefinitions: boolean;
+  onClearResults?: () => void;
+  onShowArchived: () => void;
   onEditPartDefinition: (partDefinition: PartDefinitionRecord) => void;
   partDefinitionFilterMotionClass: string;
   pageChangeHandlers: {
@@ -41,8 +42,8 @@ interface PartsDefinitionSectionProps {
 export function PartsDefinitionSection({
   bootstrap,
   filteredPartDefinitions,
-  hasActiveFilters,
-  hasHiddenArchivedPartDefinitions,
+  onClearResults,
+  onShowArchived,
   onEditPartDefinition,
   partDefinitionFilterMotionClass,
   pageChangeHandlers,
@@ -98,24 +99,19 @@ export function PartsDefinitionSection({
             </button>
           );
         })}
-        {filteredPartDefinitions.length === 0 ? (
-          <WorkspaceEmptyState
-            reason={
-              hasHiddenArchivedPartDefinitions
-                ? "Archived part definitions are hidden. Turn on Show archived to review existing definitions."
-                : hasActiveFilters
-                  ? "The current search, subsystem, or status filters hide every reusable part definition."
-                  : "No reusable parts have been defined for fabrication, purchasing, or subsystem traceability yet."
-            }
-            title={
-              hasHiddenArchivedPartDefinitions
-                ? "Archived part definitions are hidden"
-                : hasActiveFilters
-                  ? "No part definitions match these filters"
-                  : "Catalog reusable part definitions here"
-            }
-          />
-        ) : null}
+        {filteredPartDefinitions.length === 0 && (
+          !bootstrap.partDefinitions.length ? (
+            <WorkspaceEmptyState title="Catalog reusable part definitions here" reason="No reusable parts have been defined for fabrication, purchasing, or subsystem traceability yet." />
+          ) : onClearResults ? (
+            <WorkspaceEmptyState title="No part definitions match these filters" reason="Check the search, part filters and column selections.">
+              <ClearResultsButton onClick={onClearResults} />
+            </WorkspaceEmptyState>
+          ) : (
+            <WorkspaceEmptyState title="Archived part definitions are hidden" reason="All existing part definitions are archived.">
+              <button className="ghost-button" type="button" onClick={onShowArchived}>Show archived definitions</button>
+            </WorkspaceEmptyState>
+          )
+        )}
         <PaginationControls {...pageChangeHandlers} label="part definitions" />
       </div>
     </div>

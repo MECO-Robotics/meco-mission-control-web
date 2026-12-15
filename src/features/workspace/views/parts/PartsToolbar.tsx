@@ -24,10 +24,11 @@ interface PartsToolbarProps {
   setShowArchivedPartDefinitions: (value: boolean) => void;
   showArchivedPartDefinitions: boolean;
   sortMenu?: ReactNode;
-  activeColumnFilterCount?: number;
-  columnFilters?: PartDefinitionColumnFilters;
-  columnOptions?: Record<PartDefinitionSortField, Array<{ id: string; name: string }>>;
-  setColumnFilter?: (field: PartDefinitionSortField, value: FilterSelection) => void;
+  activeFilterCount: number;
+  onClearFilters: () => void;
+  columnFilters: PartDefinitionColumnFilters;
+  columnOptions: Record<PartDefinitionSortField, Array<{ id: string; name: string }>>;
+  setColumnFilter: (field: PartDefinitionSortField, value: FilterSelection) => void;
 }
 
 export function PartsToolbar({
@@ -43,10 +44,11 @@ export function PartsToolbar({
   setShowArchivedPartDefinitions,
   showArchivedPartDefinitions,
   sortMenu,
-  activeColumnFilterCount = 0,
-  columnFilters = { name: [], number: [], revision: [], iteration: [], type: [], material: [] },
-  columnOptions = { name: [], number: [], revision: [], iteration: [], type: [], material: [] },
-  setColumnFilter = () => undefined,
+  activeFilterCount,
+  onClearFilters,
+  columnFilters,
+  columnOptions,
+  setColumnFilter,
 }: PartsToolbarProps) {
   return (
     <div className="panel-actions filter-toolbar part-manager-toolbar">
@@ -54,7 +56,8 @@ export function PartsToolbar({
         actions={
           <>
             <CompactFilterMenu
-              activeCount={[partSubsystem, partStatus].filter((value) => value.length > 0).length + Number(mapping !== "all") + Number(showArchivedPartDefinitions) + activeColumnFilterCount}
+              activeCount={activeFilterCount}
+              onClearFilters={onClearFilters}
               ariaLabel="Part filters"
               buttonLabel="Filters"
               className="materials-filter-menu"
