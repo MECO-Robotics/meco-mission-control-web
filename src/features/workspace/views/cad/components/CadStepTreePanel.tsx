@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { IconChevronRight } from "@/components/shared/Icons";
 import type {
@@ -25,24 +25,29 @@ function pluralize(count: number, singular: string, plural: string) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-type TreeCounts = {
+interface CountedNode extends CadStepTreeNode {
   assemblies: number;
   parts: number;
-};
+  children: CountedNode[];
+}
 
-function treeCounts(node: CadStepTreeNode): TreeCounts {
-  return node.children.reduce(
-    (counts, child) => {
-      const childCounts = treeCounts(child);
-      return {
-        assemblies: counts.assemblies + 1 + childCounts.assemblies,
-        parts: counts.parts + childCounts.parts,
-      };
-    },
-    {
-      assemblies: 0,
-      parts: node.partInstances.reduce((total, instance) => total + Math.max(instance.quantity, 1), 0),
-    },
+function withCounts(node: CadStepTreeNode): CountedNode {
+  const children = node.children.map(withCounts);
+  let assemblies = children.length;
+  let parts = node.partInstances.reduce((sum, instance) => sum + Math.max(instance.quantity, 1), 0);
+  for (const child of children) {
+    assemblies += child.assemblies;
+    parts += child.parts;
+  }
+  return { ...node, assemblies, parts, children };
+}
+
+function TreeToggle({ expanded, label, onToggle }: { expanded: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button aria-expanded={expanded} aria-label={label} className="cad-tree-fold-button"
+      onClick={onToggle} title={label} type="button">
+      <span data-expanded={expanded}><IconChevronRight /></span>
+    </button>
   );
 }
 
@@ -76,18 +81,7 @@ function PartInstanceRow({ instance }: { instance: CadStepTreePartInstanceRecord
   return (
     <li data-mapping={mappingTone(instance.mapping)} data-grouped="true">
       <div className="cad-tree-part-group-row">
-        <button
-          aria-expanded={isExpanded}
-          aria-label={toggleLabel}
-          className="cad-tree-fold-button"
-          onClick={() => setIsExpanded(!isExpanded)}
-          title={toggleLabel}
-          type="button"
-        >
-          <span data-expanded={isExpanded}>
-            <IconChevronRight />
-          </span>
-        </button>
+        <TreeToggle expanded={isExpanded} label={toggleLabel} onToggle={() => setIsExpanded(!isExpanded)} />
         <span>{instance.displayName}</span>
         <small>{"\u00d7"}{instance.quantity}</small>
       </div>
@@ -109,9 +103,8 @@ function PartInstanceRow({ instance }: { instance: CadStepTreePartInstanceRecord
   );
 }
 
-function TreeNode({ node }: { node: CadStepTreeNode }) {
+function TreeNode({ node }: { node: CountedNode }) {
   const [isExpanded, setIsExpanded] = useState(node.depth === 0);
-  const counts = treeCounts(node);
   const hasNestedItems = node.children.length > 0 || node.partInstances.length > 0;
   const toggleLabel = `${isExpanded ? "Collapse" : "Expand"} ${node.name} branch`;
 
@@ -120,24 +113,13 @@ function TreeNode({ node }: { node: CadStepTreeNode }) {
       <div className="cad-tree-node-main">
         <div className="cad-tree-node-title-row">
           {hasNestedItems ? (
-            <button
-              aria-expanded={isExpanded}
-              aria-label={toggleLabel}
-              className="cad-tree-fold-button"
-              onClick={() => setIsExpanded(!isExpanded)}
-              title={toggleLabel}
-              type="button"
-            >
-              <span data-expanded={isExpanded}>
-                <IconChevronRight />
-              </span>
-            </button>
+            <TreeToggle expanded={isExpanded} label={toggleLabel} onToggle={() => setIsExpanded(!isExpanded)} />
           ) : <span className="cad-tree-fold-spacer" />}
           <strong>{node.name}</strong>
         </div>
         <div className="cad-tree-counts">
-          <span>{pluralize(counts.assemblies, "assembly", "assemblies")}</span>
-          <span>{pluralize(counts.parts, "part", "parts")}</span>
+          <span>{pluralize(node.assemblies, "assembly", "assemblies")}</span>
+          <span>{pluralize(node.parts, "part", "parts")}</span>
         </div>
         <span>{node.inferredType.replace(/_/g, " ").toLowerCase()}</span>
         <code>{node.instancePath}</code>
@@ -167,6 +149,7 @@ export function CadStepTreePanel({
   isViewingOlderSnapshot: boolean;
   tree: CadStepTreeNode[];
 }) {
+  const roots = useMemo(() => tree.map(withCounts), [tree]);
   return (
     <section className="cad-card">
       <div className="cad-section-heading">
@@ -183,7 +166,7 @@ export function CadStepTreePanel({
         <p className="cad-old-snapshot-alert" role="status">You are viewing an older CAD snapshot.</p>
       ) : null}
       {tree.length ? (
-        <ul className="cad-step-tree">{tree.map((node) => <TreeNode key={node.id} node={node} />)}</ul>
+        <ul className="cad-step-tree">{roots.map((node) => <TreeNode key={node.id} node={node} />)}</ul>
       ) : <p className="cad-empty-copy">Upload a STEP file to inspect the detected assembly tree.</p>}
     </section>
   );

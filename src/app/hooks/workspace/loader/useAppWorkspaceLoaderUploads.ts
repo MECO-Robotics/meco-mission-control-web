@@ -2,17 +2,14 @@ import type { AppWorkspaceState } from "@/app/hooks/useAppWorkspaceState";
 import { useCallback } from "react";
 
 import type { UnauthorizedHandler } from "@/app/hooks/workspace/loader/useAppWorkspaceLoaderWorkspaceTypes";
-import { requestImageUpload, requestVideoUpload } from "@/lib/auth/core/media";
+import { requestMediaUpload } from "@/lib/auth/core/request";
 
 export function useAppWorkspaceLoaderUploads(
   state: Pick<AppWorkspaceState, "bootstrap" | "selectedProjectId" | "selectedSeasonId">,
   handleUnauthorized: UnauthorizedHandler,
 ) {
   const requestPhotoUpload = useCallback(
-    (projectId: string, file: File) =>
-      file.type.startsWith("video/")
-        ? requestVideoUpload(projectId, file, handleUnauthorized)
-        : requestImageUpload(projectId, file, handleUnauthorized),
+    (projectId: string, file: File) => requestMediaUpload(projectId, file, handleUnauthorized),
     [handleUnauthorized],
   );
 

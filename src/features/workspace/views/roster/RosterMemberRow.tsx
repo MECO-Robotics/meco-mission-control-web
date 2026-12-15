@@ -3,8 +3,7 @@ import { rosterBadge } from "./rosterDirectoryViewModel";
 import React from "react";
 
 import { IconEdit } from "@/components/shared/Icons";
-import type { MemberRecord } from "@/types/recordsOrganization";
-import type { ResponsibleGroupRecord } from "@/types/recordsOrganization";
+import type { MemberRecord, ResponsibleGroupRecord } from "@/types/recordsOrganization";
 
 interface RosterMemberRowProps {
   member: MemberRecord;

@@ -117,14 +117,14 @@ export function postJson<T>(path: string, body: unknown) {
   ).then((response) => readJson<T>(response));
 }
 
-export async function requestUpload(
-  endpoint: string,
-  failureMessage: string,
+export async function requestMediaUpload(
   projectId: string,
   file: File,
   onUnauthorized?: () => void,
 ) {
   if (getLocalWorkspaceMode()) return localMediaUrl(file);
+  const video = file.type.startsWith("video/");
+  const endpoint = video ? "/media/presign-video-upload" : "/media/presign-upload";
   const presignedUpload = await requestApi<MediaUploadResponse>(
     endpoint,
     {
@@ -148,7 +148,7 @@ export async function requestUpload(
   });
 
   if (!uploadResponse.ok) {
-    throw new ApiError(failureMessage, uploadResponse.status);
+    throw new ApiError(video ? "Video upload failed unexpectedly." : "Photo upload failed unexpectedly.", uploadResponse.status);
   }
 
   return presignedUpload.publicUrl;

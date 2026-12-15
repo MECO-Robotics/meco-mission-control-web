@@ -1,8 +1,7 @@
 import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
 import type { DropdownOption } from "../../shared/model/workspaceTypes";
 import type { Dispatch, SetStateAction } from "react";
-import type { TaskDependencyKind, TaskDependencyType } from "@/types/common";
-import type { PartInstanceDependencyCondition } from "@/types/common";
+import type { TaskDependencyKind, TaskDependencyType, PartInstanceDependencyCondition } from "@/types/common";
 import type { TaskPayload } from "@/types/payloads/task";
 import { IconTasks, IconTrash } from "@/components/shared/Icons";
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";

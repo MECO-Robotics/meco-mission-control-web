@@ -4,7 +4,7 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/shared/model/workspaceTypes";
 import type { SubsystemLayoutFields } from "@/lib/appUtils/subsystemLayout";
 import type { NavigationTarget } from "@/lib/workspaceNavigation";
-import { makeAddMenuAction } from "@/features/workspace/shared/topbar";
+import { buildSingleAddMenuAction, makeAddMenuAction } from "@/features/workspace/shared/topbar";
 
 import { CadFileViewer } from "../cad/viewer/CadPartViewer";
 import { BatteryFleetDialog } from "./BatteryFleetDialog";
@@ -14,7 +14,6 @@ import { buildAutoArrangedLayouts, buildUnplacedLayout } from "./robotMapLayout"
 import { buildRobotConfigurationViewModel } from "./robotMapViewModel";
 import { SubsystemDetailPanel } from "./SubsystemDetailPanel";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
-import { buildSingleAddMenuAction } from "@/features/workspace/shared/topbar";
 
 interface RobotMapViewProps {
   onUnauthorized: () => void;
