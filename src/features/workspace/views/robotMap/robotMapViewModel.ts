@@ -50,10 +50,6 @@ export interface RobotConfigurationSubsystemModel {
   record: SubsystemRecord;
 }
 
-export interface RobotConfigurationViewModel {
-  subsystems: RobotConfigurationSubsystemModel[];
-}
-
 function sortSubsystemsByLayout(left: RobotConfigurationSubsystemModel, right: RobotConfigurationSubsystemModel) {
   const leftSortOrder = left.layout.sortOrder ?? Number.POSITIVE_INFINITY;
   const rightSortOrder = right.layout.sortOrder ?? Number.POSITIVE_INFINITY;
@@ -112,11 +108,10 @@ function buildPartModel(
   };
 }
 
-export function buildRobotConfigurationViewModel(
+export function buildRobotSubsystems(
   bootstrap: BootstrapPayload,
-  search = "",
   projectIds?: ReadonlySet<string>,
-): RobotConfigurationViewModel {
+): RobotConfigurationSubsystemModel[] {
   const partInstancesByMechanismId = bootstrap.partInstances.reduce<Record<string, BootstrapPayload["partInstances"]>>(
     (result, partInstance) => {
       if (!partInstance.intendedMechanismId) {
@@ -149,9 +144,7 @@ export function buildRobotConfigurationViewModel(
     ? bootstrap.risks.filter((risk) => projectIds.has(risk.projectId))
     : bootstrap.risks;
 
-  const normalizedSearch = search.trim().toLowerCase();
-
-  const models = subsystems
+  return subsystems
     .map<RobotConfigurationSubsystemModel>((subsystem) => {
       const subsystemMechanisms = (mechanismsBySubsystemId[subsystem.id] ?? [])
         .filter((mechanism) => !mechanism.isArchived)
@@ -245,27 +238,24 @@ export function buildRobotConfigurationViewModel(
         record: subsystem,
       };
     })
-    .filter((subsystem) => {
-      if (normalizedSearch.length === 0) {
-        return true;
-      }
-
-      const mechanismText = subsystem.mechanisms
-        .map((mechanism) => `${mechanism.name} ${mechanism.description}`)
-        .join(" ");
-      const partsText = subsystem.mechanisms
-        .flatMap((mechanism) => mechanism.parts)
-        .map((part) => part.name)
-        .join(" ");
-      const linkedPartsText = subsystem.linkedParts.map((part) => part.label).join(" ");
-
-      return `${subsystem.name} ${subsystem.description} ${mechanismText} ${partsText} ${linkedPartsText}`
-        .toLowerCase()
-        .includes(normalizedSearch);
-    })
     .sort(sortSubsystemsByLayout);
+}
 
-  return {
-    subsystems: models,
-  };
+export function filterRobotSubsystems(subsystems: readonly RobotConfigurationSubsystemModel[], search: string) {
+  const normalizedSearch = search.trim().toLowerCase();
+  if (!normalizedSearch) return [...subsystems];
+
+  return subsystems.filter((subsystem) => {
+    const mechanismText = subsystem.mechanisms
+      .map((mechanism) => `${mechanism.name} ${mechanism.description}`)
+      .join(" ");
+    const partsText = subsystem.mechanisms
+      .flatMap((mechanism) => mechanism.parts)
+      .map((part) => part.name)
+      .join(" ");
+    const linkedPartsText = subsystem.linkedParts.map((part) => part.label).join(" ");
+    return `${subsystem.name} ${subsystem.description} ${mechanismText} ${partsText} ${linkedPartsText}`
+      .toLowerCase()
+      .includes(normalizedSearch);
+  });
 }

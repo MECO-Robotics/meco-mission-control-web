@@ -4,6 +4,8 @@ import type { DropdownOption } from "../model/workspaceTypes";
 import { type FilterSelection } from "./workspaceFilterUtils";
 import { toggleFilterSelection } from "./workspaceFilterDropdownHooks";
 
+const OPTION_BATCH_SIZE = 100;
+
 export function FilterOptionMenu({
   allLabel,
   className,
@@ -58,6 +60,14 @@ export function FilterOptionMenu({
     });
   }, [options, queryText]);
 
+  // Search the full list, but mount more rows only as scrolling or keyboard focus reaches them.
+  const [limit, setLimit] = useState(OPTION_BATCH_SIZE);
+  const hasMore = filteredOptions.length > limit;
+  const visibleOptions = hasMore ? filteredOptions.slice(0, limit) : filteredOptions;
+  const showMore = () => setLimit(limit + OPTION_BATCH_SIZE);
+  const allCount = showAllOption ? 1 : 0;
+  const optionCount = filteredOptions.length + allCount;
+
   useLayoutEffect(() => {
     if (typeof window === "undefined") {
       return;
@@ -80,6 +90,10 @@ export function FilterOptionMenu({
       ref={menuRef}
       id={menuId}
       role="listbox"
+      onScroll={hasMore ? ({ currentTarget }) => {
+        const { scrollTop, scrollHeight, clientHeight } = currentTarget;
+        if (scrollTop + 2 * clientHeight >= scrollHeight) showMore();
+      } : undefined}
     >
       {headerContent ? <div role="presentation">{headerContent}</div> : null}
       {!hideSearchInput ? <div className="table-column-filter-search" role="presentation">
@@ -95,6 +109,8 @@ export function FilterOptionMenu({
       </div> : null}
       {showAllOption ? (
         <button
+          aria-posinset={1}
+          aria-setsize={optionCount}
           aria-selected={value.length === 0}
           className={`table-column-filter-option${value.length === 0 ? " is-selected" : ""}`}
           onClick={(milestone) => {
@@ -115,14 +131,17 @@ export function FilterOptionMenu({
           No matches
         </div>
       ) : null}
-      {filteredOptions.map((option) => {
+      {visibleOptions.map((option, index) => {
         const isSelected = value.includes(option.id);
         const hasIcon = Boolean(option.icon);
         const optionToneClassName = getOptionToneClassName?.(option);
 
         return (
           <button
+            aria-posinset={index + 1 + allCount}
+            aria-setsize={optionCount}
             aria-selected={isSelected}
+            onFocus={hasMore && index === limit - 1 ? showMore : undefined}
             className={`table-column-filter-option${isSelected ? " is-selected" : ""}${hasIcon ? " has-icon" : ""}${optionToneClassName ? ` ${optionToneClassName}` : ""}`}
             key={option.id}
             onClick={(milestone) => {

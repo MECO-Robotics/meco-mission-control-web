@@ -1,3 +1,4 @@
+import { indexRecordsById } from "@/lib/recordIds";
 import { requestApi } from "@/lib/auth/core/request";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSessionExpiry";
@@ -21,7 +22,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
     if (local) return;
     let live = true;
     requestApi<{ stock: { id: string; onHand: number | null; held: number }[] }>("/event-spares/stock", {}, expire)
-      .then(result => { if (live) setStock(Object.fromEntries(result.stock.map(row => [row.id, row]))); })
+      .then(result => { if (live) setStock(indexRecordsById(result.stock)); })
       .catch((e: Error) => { if (live) setStockError(e.message); });
     return () => { live = false; };
   }, [local, expire]);

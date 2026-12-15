@@ -67,7 +67,7 @@ export function useTaskQueueProcessedTasks({
   const processedTasks = useMemo(() => {
     const filtered = ownerFilter.length
       ? tasks.filter(task => taskAssigneeIds(task).some(id => ownerFilter.includes(id)))
-      : [...tasks];
+      : tasks;
     const sortValue = (task: TaskRecord): number | string => {
       if (sortField === "priority") return PRIORITY_VALUES.get(task.priority) ?? 0;
       if (sortField === "status") return TASK_STATUS_ORDER.indexOf(getTaskStatusSignal(task, bootstrap));
@@ -79,13 +79,14 @@ export function useTaskQueueProcessedTasks({
       return task.dueDate ?? "9999-99-99";
     };
 
-    return filtered.sort((left, right) => {
-      const leftValue = sortValue(left);
-      const rightValue = sortValue(right);
-      if (leftValue === rightValue) return 0;
-      const order = leftValue < rightValue ? -1 : 1;
-      return sortOrder === "asc" ? order : -order;
-    });
+    const direction = sortOrder === "asc" ? 1 : -1;
+    return filtered
+      .map(task => ({ task, value: sortValue(task) }))
+      .sort((left, right) => {
+        if (left.value === right.value) return 0;
+        return left.value < right.value ? -direction : direction;
+      })
+      .map(({ task }) => task);
   }, [
     bootstrap, membersById, ownerFilter, projectsById, sortField, sortOrder,
     subsystemsById, tasks, workstreamsById, workTypesById,

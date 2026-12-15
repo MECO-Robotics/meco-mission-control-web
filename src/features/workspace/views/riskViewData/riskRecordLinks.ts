@@ -10,6 +10,11 @@ export interface RiskRecordReference extends Reference {
   available: boolean;
 }
 
+export function riskReferenceLabel({ kind, id }: Reference, name?: string) {
+  const labelKind = kind === "manufacturing-details" ? "Manufacturing" : kind === "purchase-item" ? "Purchase" : kind;
+  return `${labelKind.charAt(0).toUpperCase() + labelKind.slice(1).replaceAll("-", " ")} · ${name || id}`;
+}
+
 // Follow stored associations only. The visited set also protects malformed cyclic references.
 export function getRiskRecordReference(ref: Reference, bootstrap: BootstrapPayload, visited = new Set<string>()): RiskRecordReference {
   const key = `${ref.kind}:${ref.id}`;
@@ -21,16 +26,15 @@ export function getRiskRecordReference(ref: Reference, bootstrap: BootstrapPaylo
   const taskIdsForParts = (partIds: string[]) => tasks.filter(task => task.partInstanceIds.some(id => partIds.includes(id))).map(task => task.id);
   let record: { id: string } | undefined;
   let name: string | undefined;
-  let labelKind = ref.kind;
   let taskIds: string[] = [];
   switch (ref.kind) {
     case "task": case "manufacturing-details": {
       const task = tasks.find(task => task.id === ref.id && (ref.kind === "task" || task.manufacturingDetails));
-      record = task; name = task?.title; labelKind = ref.kind === "task" ? "Task" : "Manufacturing"; taskIds = task ? [task.id] : []; break;
+      record = task; name = task?.title; taskIds = task ? [task.id] : []; break;
     }
     case "purchase-item": {
       const purchase = bootstrap.purchaseItems.find(item => item.id === ref.id);
-      record = purchase; name = purchase?.title; labelKind = "Purchase"; taskIds = purchase?.taskId ? [purchase.taskId] : []; break;
+      record = purchase; name = purchase?.title; taskIds = purchase?.taskId ? [purchase.taskId] : []; break;
     }
     case "project": record = bootstrap.projects.find(item => item.id === ref.id); name = bootstrap.projects.find(item => item.id === ref.id)?.name; taskIds = tasks.filter(task => task.projectId === ref.id).map(task => task.id); break;
     case "workstream": record = bootstrap.workstreams.find(item => item.id === ref.id); name = bootstrap.workstreams.find(item => item.id === ref.id)?.name; taskIds = tasks.filter(task => task.workstreamIds.includes(ref.id)).map(task => task.id); break;
@@ -83,7 +87,7 @@ export function getRiskRecordReference(ref: Reference, bootstrap: BootstrapPaylo
   }
   if (!record) return missing;
   const validTasks = new Set(tasks.map(task => task.id));
-  return { ...ref, key, label: `${labelKind.charAt(0).toUpperCase() + labelKind.slice(1).replaceAll("-", " ")} · ${name || ref.id}`, available: true, taskIds: [...new Set(taskIds)].filter(id => validTasks.has(id)) };
+  return { ...ref, key, label: riskReferenceLabel(ref, name), available: true, taskIds: [...new Set(taskIds)].filter(id => validTasks.has(id)) };
 }
 
 export function getRiskAffectedTaskIds(risk: RiskRecord, bootstrap: BootstrapPayload): string[] {

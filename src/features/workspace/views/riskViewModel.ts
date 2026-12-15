@@ -42,10 +42,12 @@ export function useRisksViewModel({
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const viewData = useMemo(() => {
+  const editing = editorMode === "edit" || editorMode === "create";
+  const editorOptions = useMemo(() => {
+    if (!editing) return null;
     const scopedTasks = bootstrap.tasks.filter(task => filterSelectionMatchesTaskPeople(activePersonFilter, task));
     return buildRiskViewLookups({ bootstrap, scopedTasks });
-  }, [activePersonFilter, bootstrap]);
+  }, [activePersonFilter, bootstrap, editing]);
 
   const [draft, setDraft] = useState<RiskPayload>({
     projectId: bootstrap.projects[0]?.id ?? "",
@@ -194,7 +196,7 @@ export function useRisksViewModel({
 
   return {
     activeRisk,
-    ...viewData,
+    editorOptions,
     closeEditor,
     draft,
     editorError,
