@@ -179,7 +179,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       parentId = parent.parentSubsystemId;
     }
   }
-  if (resource === "part-instances") validatePartReferences(snapshot, item);
+  if (resource === "part-instances") validatePartReferences(snapshot, item, snapshot.partInstances[index]);
   if (resource === "mechanisms") {
     const subsystem = snapshot.subsystems.find((record) => record.id === item.subsystemId);
     if (!subsystem) throw new Error("Mechanism Subsystem does not exist.");

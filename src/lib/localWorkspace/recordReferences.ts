@@ -42,7 +42,19 @@ function assertLocalTaskCanBeDeleted(snapshot: BootstrapPayload, id: string) {
   if (snapshot.purchaseItems.some(item => item.taskId === id)) throw localCommandError("A linked purchase must be retargeted before deleting its task.", 409);
 }
 
-export function validatePartReferences(snapshot: BootstrapPayload, part: Record<string, unknown>) {
+export function taskIncludesPlacement(
+  task: Pick<BootstrapPayload["tasks"][number], "subsystemIds" | "mechanismIds">,
+  placement: ReturnType<typeof taskPartPlacement>,
+) {
+  return task.subsystemIds.includes(placement.subsystemId ?? "") &&
+    (!placement.mechanismId || task.mechanismIds.includes(placement.mechanismId));
+}
+
+export function validatePartReferences(
+  snapshot: BootstrapPayload,
+  part: Record<string, unknown>,
+  previous?: BootstrapPayload["partInstances"][number],
+) {
   if (!snapshot.partDefinitions.some(definition => definition.id === part.partDefinitionId)) {
     throw localCommandError("Choose an existing part definition.", 400);
   }
@@ -60,6 +72,13 @@ export function validatePartReferences(snapshot: BootstrapPayload, part: Record<
   if (location.kind === "installed") {
     if (!location.subsystemId) throw localCommandError("Choose a subsystem for the installed part.", 400);
     validatePlacement(location.subsystemId, location.mechanismId);
+  }
+  if (!previous) return;
+  const before = taskPartPlacement(previous);
+  const after = taskPartPlacement({ ...previous, ...part, location });
+  if (before.subsystemId === after.subsystemId && before.mechanismId === after.mechanismId) return;
+  if (snapshot.tasks.some(task => task.partInstanceIds.includes(previous.id) && !taskIncludesPlacement(task, after))) {
+    throw localCommandError("Retarget linked tasks before changing this part placement.", 409);
   }
 }
 
@@ -123,6 +142,16 @@ function clearReferences(snapshot: BootstrapPayload, resource: string, id: strin
     snapshot.partInstances = snapshot.partInstances.filter(part => !removedIds.has(part.id));
     for (const part of removedParts) clearReferences(snapshot, "part-instances", part.id, removed);
   }
+  const kind = ({ "responsible-groups": "responsible-group", subsystems: "subsystem", mechanisms: "mechanism", tasks: "task", "part-instances": "part-instance", "part-definitions": "part-definition", materials: "material", artifacts: "artifact", milestones: "milestone", meetings: "meeting", events: "event", risks: "risk", "workstreams": "workstream", vendors: "vendor" } as Record<string, string>)[resource];
+  const matches = (ref: { kind: string; id?: string }) =>
+    ref.id === id && (ref.kind === kind || (kind === "task" && ref.kind === "manufacturing-details"));
+  if (kind === "mechanism" || kind === "subsystem" || kind === "part-instance" || kind === "part-definition" || kind === "task") {
+    const evidence = [snapshot.testResults, snapshot.qaFindings, snapshot.testFindings, snapshot.designIterations,
+      snapshot.reports.filter(report => report.status === "reviewed")];
+    if (evidence.some(rows => rows.some(row => row.targetRefs.some(matches)))) {
+      throw localCommandError("Records linked to evidence cannot be deleted.", 409);
+    }
+  }
   if (resource === "mechanisms") updateMechanismPlacements(snapshot, id, null);
   if (resource === "responsible-groups") {
     for (const task of snapshot.tasks) if (task.responsibleGroupId === id) task.responsibleGroupId = null;
@@ -143,14 +172,13 @@ function clearReferences(snapshot: BootstrapPayload, resource: string, id: strin
       }
     }
   }
-  const kind = ({ "responsible-groups": "responsible-group", subsystems: "subsystem", mechanisms: "mechanism", tasks: "task", "part-instances": "part-instance", "part-definitions": "part-definition", materials: "material", artifacts: "artifact", milestones: "milestone", meetings: "meeting", events: "event", risks: "risk", "workstreams": "workstream", vendors: "vendor" } as Record<string, string>)[resource];
   if (kind === "task" || kind === "milestone" || kind === "part-instance") removed[kind].add(id);
   if (kind) {
     for (const record of targetRecords(snapshot)) {
-      if (Array.isArray(record.targetRefs)) record.targetRefs = record.targetRefs.filter(target => target.kind !== kind || target.id !== id);
+      if (Array.isArray(record.targetRefs)) record.targetRefs = record.targetRefs.filter(target => !matches(target));
     }
     for (const risk of snapshot.risks) {
-      if (Array.isArray(risk.relatedTargets)) risk.relatedTargets = risk.relatedTargets.filter(target => target.kind !== kind || target.id !== id);
+      if (Array.isArray(risk.relatedTargets)) risk.relatedTargets = risk.relatedTargets.filter(target => !matches(target));
     }
     for (const task of snapshot.tasks) {
       if (kind === "workstream") task.workstreamIds = task.workstreamIds.filter(targetId => targetId !== id);

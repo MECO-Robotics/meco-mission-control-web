@@ -31,9 +31,16 @@ it("keeps linked tasks and parts after deleting a mechanism and reopening the of
   const [task] = robot.tasks;
   task.mechanismIds = [mechanism.id];
   task.partInstanceIds = [part.id];
+  robot.testResults.push({
+    id: "bench", title: "Bench check", status: "pass", projectId: task.projectId,
+    targetRefs: [{ kind: "part-instance", id: part.id }],
+  });
   jest.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify(robot)));
   await read();
   const calls = jest.mocked(fetch).mock.calls.length;
+  for (const path of [`/part-instances/${part.id}`, `/part-definitions/${part.partDefinitionId}`, `/subsystems/${mechanism.subsystemId}`]) {
+    await expect(requestApi(path, { method: "DELETE" })).rejects.toThrow(/evidence/);
+  }
   await requestApi(`/mechanisms/${mechanism.id}`, { method: "DELETE" });
   expect((await read()).mechanisms.some(row => row.id === mechanism.id)).toBe(false);
   leaveLocalWorkspace(); enterLocalDemo();

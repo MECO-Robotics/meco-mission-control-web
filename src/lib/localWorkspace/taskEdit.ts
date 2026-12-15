@@ -1,4 +1,4 @@
-import { assertDependenciesRemovable } from "./recordReferences";
+import { assertDependenciesRemovable, taskIncludesPlacement } from "./recordReferences";
 import { localCommandError, newLocalId, selectedIds } from "./commandValues";
 import { buildTaskDependencyPayload } from "@/lib/appUtils/taskTargets/commands";
 import { resolveTaskTargetIds, taskPartPlacement } from "@/lib/appUtils/taskTargets/normalization";
@@ -48,7 +48,7 @@ export function checkedTaskSelections(
       mechanismIds.some(id => !snapshot.mechanisms.some(row => row.id === id && subsystemIds.includes(row.subsystemId))) ||
       partInstanceIds.some(id => {
         const part = snapshot.partInstances.find(row => row.id === id);
-        return !part || !subsystemIds.includes(taskPartPlacement(part).subsystemId ?? "");
+        return !part || !taskIncludesPlacement(selection, taskPartPlacement(part));
       })) {
     throw localCommandError("Choose targets from the task's project.", 400);
   }
