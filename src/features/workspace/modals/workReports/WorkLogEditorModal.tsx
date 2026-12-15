@@ -1,3 +1,4 @@
+import { ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -31,14 +32,6 @@ export function WorkLogEditorModal({
     onClose();
   };
   const selectedTask = bootstrap.tasks.find((task) => task.id === workLogDraft.taskId);
-  const workLogPhotoProjectId = selectedTask?.projectId ?? bootstrap.projects[0]?.id ?? null;
-  const taskOptions = bootstrap.tasks.map((task) => {
-    const subsystemName = task.subsystemIds
-      .map((subsystemId) => bootstrap.subsystems.find((subsystem) => subsystem.id === subsystemId)?.name)
-      .filter(Boolean)
-      .join(", ") || "Unknown subsystem";
-    return { id: task.id, name: `${task.title} - ${subsystemName}` };
-  });
   const participantOptions = bootstrap.members.map((member) => ({ id: member.id, name: member.name }));
 
   return (
@@ -67,19 +60,15 @@ export function WorkLogEditorModal({
           onSubmit={handleWorkLogSubmit}
           style={{ color: "var(--text-copy)" }}
         >
-          <label className="field modal-wide">
-            <span>Task</span>
-            <FilterDropdown allLabel="Choose a task" ariaLabel="Task" portalMenu onChange={(selection) => {
-              const taskId = selection[0];
-              if (taskId) setWorkLogDraft((current) => ({ ...current, taskId }));
-            }} options={taskOptions} showAllOption={false} singleSelect buttonContent={<span>{taskOptions.find((option) => option.id === workLogDraft.taskId)?.name ?? "Choose a task"}</span>} value={workLogDraft.taskId ? [workLogDraft.taskId] : []} />
-            {bootstrap.tasks.length === 0 ? (
-              <small style={{ color: "var(--text-copy)" }}>
-                No tasks are available in this filtered workspace.
-              </small>
-            ) : null}
-            {selectedTask ? <small style={{ color: "var(--text-copy)" }}>{selectedTask.summary}</small> : null}
-          </label>
+          <ReportTaskField
+            bootstrap={bootstrap}
+            selectedTask={selectedTask}
+            taskId={workLogDraft.taskId}
+            photoUrl={workLogDraft.photoUrl}
+            onSelect={(task, photoUrl) => setWorkLogDraft((current) => ({
+              ...current, taskId: task.id, photoUrl,
+            }))}
+          />
           <label className="field">
             <span>Date</span>
             <input
@@ -129,20 +118,17 @@ export function WorkLogEditorModal({
               value={workLogDraft.notes}
             />
           </label>
-          <PhotoUploadField
-            currentUrl={workLogDraft.photoUrl}
-            label="Work log photo"
-            onChange={(value) => setWorkLogDraft((current) => ({ ...current, photoUrl: value }))}
-            onUpload={async (file) => {
-              if (!workLogPhotoProjectId) {
-                throw new Error("No project is available for photo upload.");
-              }
-
-              return requestPhotoUpload(workLogPhotoProjectId, file);
-            }}
-          />
+          {selectedTask && (
+            <PhotoUploadField
+              key={selectedTask.projectId}
+              currentUrl={workLogDraft.photoUrl ?? ""}
+              label="Work log photo"
+              onChange={(photoUrl) => setWorkLogDraft((current) => ({ ...current, photoUrl }))}
+              onUpload={(file) => requestPhotoUpload(selectedTask.projectId, file)}
+            />
+          )}
           <WorkReportEditorActions
-            disabled={isSavingWorkLog || bootstrap.tasks.length === 0 || bootstrap.members.length === 0}
+            disabled={isSavingWorkLog || !selectedTask || !workLogDraft.participantIds.length || !bootstrap.members.length}
             isSaving={isSavingWorkLog}
             onCancel={closeWorkLogModal}
             submitLabel="Add work log"

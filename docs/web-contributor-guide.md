@@ -50,6 +50,10 @@ Project scope, planning and local edits share dependency checks in `src/lib/task
 
 Task target selection and normalization share `taskPartPlacement` in `src/lib/appUtils/taskTargets`. Installed placement takes precedence over intended placement. Deselecting a mechanism in a task also deselects its linked parts so saving cannot silently restore the selection.
 
+Global work logs and QA reports start without a selected task. Only a task opened in the current scope can prefill the picker. Keep notes intact if the task disappears and require a valid selection before submission.
+
+Kanban and Schedule share task search across title, summary, project, subsystem, workstream, priority and status. Clearing menu filters keeps the query. Clearing from an empty result also removes the query. Keep workspace scope, sorting and grouping unchanged.
+
 Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.
 
 A task creation retry in the same editor reuses the original POST and operation ID. Once the server acknowledges creation, the editor sends changes and dependencies through the same conditional PATCH used for an existing task. The initial dependency list is empty. After a lost PATCH response, retry the submitted edit before applying further changes, including reverts. Every dependency needs a target until explicitly removed. Conflicting additions require a refresh and review.
@@ -271,6 +275,8 @@ Local demo part instances now also retain their supplied identities on reload, i
 `RisksView` coordinates build-review charts, one risk/task queue and a selected-record inspector. Charts expose area bottlenecks and recorded deadline exposure; chart selections filter the shared queue and can be cleared in the shared topbar. Home shares the queue derivation and urgency rules for its Action Required preview. The severity board, repeated action-count lists and old Project health/estimated-hours dashboard are retired. Keep search/filter/sort controls in the shared topbar and Add risk in its plus menu. `riskViewModel` owns risk detail/create/edit/delete sessions and per-record write locks; selecting details permits quick changes while a full editor prevents competing changes to its risk. `riskRecordLinks` owns reference labels and explicit affected-task associations for attachments, inspector diagrams and chart attribution. Purchase references use purchase identity and its stored task link; manufacturing references use the identity of a task with manufacturing details. Missing references remain visibly unavailable, and mitigation work stays separate from affected work unless explicitly attached. Report-generated risks, modal validation, cancellation and persisted edits remain supported.
 
 Risk writes belong to the editor session that started them. Closing, opening another risk or unmounting retires that session: a late success or failure cannot close a newer editor, replace its error, or clear its busy state. Save and delete share one pending guard; a current-session failure keeps its draft available for retry.
+
+Purchase search covers the item, procurement task, selected vendor, PO number and tracking number. The receipt summary shows identifiers even for read-only history. Search results remain subject to workspace and column filters.
 
 Purchasing saves commercial fields through the record command, approval through
 `PUT /purchases/:id/approval`, and order/cost/PO metadata through

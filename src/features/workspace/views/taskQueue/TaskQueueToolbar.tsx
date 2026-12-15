@@ -1,14 +1,10 @@
-import type { Dispatch, SetStateAction } from "react";
-import type { BootstrapPayload } from "@/types/bootstrap";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { IconSort } from "@/components/shared/Icons";
 import { WorkspaceTopbarZoom } from "@/features/workspace/shared/topbar";
 import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/TopbarResponsiveSearch";
 import { CompactFilterMenu } from "@/features/workspace/shared/filters/workspaceCompactFilterMenu";
-import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
 import { SortDirectionToggle } from "@/features/workspace/shared/filters/SortDirectionToggle";
 
-import { TaskFilterMenu } from "@/features/workspace/shared/task/TaskFilterMenu";
 import {
   clampTaskQueueZoom,
   formatTaskQueueZoomLabel,
@@ -22,63 +18,31 @@ import {
 import { TASK_GROUP_OPTIONS, DEFAULT_TASK_GROUP_BY, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface TaskQueueToolbarProps {
+  filterMenu: ReactNode;
   groupBy: TaskGroupBy;
   setGroupBy: Dispatch<SetStateAction<TaskGroupBy>>;
-  activeFilterCount: number;
-  bootstrap: BootstrapPayload;
-  disciplineFilter: FilterSelection;
-  disciplineOptions: DropdownOption[];
-  isAllProjectsView: boolean;
-  ownerFilter: FilterSelection;
-  priorityFilter: FilterSelection;
-  projectFilter: FilterSelection;
   searchFilter: string;
-  setDisciplineFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setOwnerFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setPriorityFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setProjectFilter: Dispatch<SetStateAction<FilterSelection>>;
   setSearchFilter: Dispatch<SetStateAction<string>>;
   setSortField: Dispatch<SetStateAction<TaskSortField>>;
   setSortOrder: Dispatch<SetStateAction<"asc" | "desc">>;
-  setStatusFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setSubsystemFilter: Dispatch<SetStateAction<FilterSelection>>;
   setTaskQueueZoom: Dispatch<SetStateAction<number>>;
   sortField: TaskSortField;
   sortOrder: "asc" | "desc";
-  statusFilter: FilterSelection;
-  subsystemFilter: FilterSelection;
-  subsystemFilterOptions: DropdownOption[];
   taskSortIsDefault: boolean;
   taskQueueZoom: number;
 }
 
 export function TaskQueueToolbar({
+  filterMenu,
   groupBy,
   setGroupBy,
-  activeFilterCount,
-  bootstrap,
-  disciplineFilter,
-  disciplineOptions,
-  isAllProjectsView,
-  ownerFilter,
-  priorityFilter,
-  projectFilter,
   searchFilter,
-  setDisciplineFilter,
-  setOwnerFilter,
-  setPriorityFilter,
-  setProjectFilter,
   setSearchFilter,
   setSortField,
   setSortOrder,
-  setStatusFilter,
-  setSubsystemFilter,
   setTaskQueueZoom,
   sortField,
   sortOrder,
-  statusFilter,
-  subsystemFilter,
-  subsystemFilterOptions,
   taskSortIsDefault,
   taskQueueZoom,
 }: TaskQueueToolbarProps) {
@@ -88,25 +52,7 @@ export function TaskQueueToolbar({
         actionCount={2}
         actions={
           <>
-            <TaskFilterMenu view="kanban"
-              activeFilterCount={activeFilterCount}
-              bootstrap={bootstrap}
-              workTypeFilter={disciplineFilter}
-              workTypeFilterOptions={disciplineOptions}
-              isAllProjectsView={isAllProjectsView}
-              ownerFilter={ownerFilter}
-              priorityFilter={priorityFilter}
-              projectFilter={projectFilter}
-              setWorkTypeFilter={setDisciplineFilter}
-              setOwnerFilter={setOwnerFilter}
-              setPriorityFilter={setPriorityFilter}
-              setProjectFilter={setProjectFilter}
-              setStatusFilter={setStatusFilter}
-              setSubsystemFilter={setSubsystemFilter}
-              statusFilter={statusFilter}
-              subsystemFilter={subsystemFilter}
-              subsystemFilterOptions={subsystemFilterOptions}
-            />
+            {filterMenu}
             <CompactFilterMenu
               activeCount={(taskSortIsDefault ? 0 : 1) + (groupBy === DEFAULT_TASK_GROUP_BY ? 0 : 1)}
               ariaLabel="Sort tasks"

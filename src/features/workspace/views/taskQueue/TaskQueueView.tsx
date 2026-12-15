@@ -1,3 +1,4 @@
+import { TaskFilterMenu } from "../../shared/task/TaskFilterMenu";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskWorkflowStatus } from "@/types/common";
 import type { OpenEditTaskModalOptions } from "@/types/taskEditIntent";
@@ -81,6 +82,41 @@ export function TaskQueueView({
     subsystemsById,
   });
 
+  const clearFilters = () => {
+    setDisciplineFilter([]);
+    setProjectFilter([]);
+    setOwnerFilter([]);
+    setPriorityFilter([]);
+    setSubsystemFilter([]);
+    setStatusFilter([]);
+  };
+  const filterMenu = (
+    <TaskFilterMenu
+      view="kanban"
+      onClearFilters={clearFilters}
+      activeFilterCount={activeFilterCount}
+      bootstrap={bootstrap}
+      workTypeFilter={disciplineFilter}
+      workTypeFilterOptions={disciplineOptions}
+      isAllProjectsView={isAllProjectsView}
+      ownerFilter={ownerFilter}
+      priorityFilter={priorityFilter}
+      projectFilter={projectFilter}
+      setWorkTypeFilter={setDisciplineFilter}
+      setOwnerFilter={setOwnerFilter}
+      setPriorityFilter={setPriorityFilter}
+      setProjectFilter={setProjectFilter}
+      setStatusFilter={setStatusFilter}
+      setSubsystemFilter={setSubsystemFilter}
+      statusFilter={statusFilter}
+      subsystemFilter={subsystemFilter}
+      subsystemFilterOptions={subsystemFilterOptions}
+    />
+  );
+  const clearResults = activeFilterCount || searchFilter.trim() ? () => {
+    clearFilters();
+    setSearchFilter("");
+  } : undefined;
   return (
     <section
       className={`panel dense-panel task-queue-view workspace-kanban-scroll-view ${WORKSPACE_PANEL_CLASS}`}
@@ -88,32 +124,16 @@ export function TaskQueueView({
       <AppTopbarSlotPortal slot="controls">
         <WorkspaceTopbarControls className="task-queue-toolbar">
           <TaskQueueToolbar
+            filterMenu={filterMenu}
             groupBy={groupBy}
             setGroupBy={setGroupBy}
-            activeFilterCount={activeFilterCount}
-            bootstrap={bootstrap}
-            disciplineFilter={disciplineFilter}
-            disciplineOptions={disciplineOptions}
-            isAllProjectsView={isAllProjectsView}
-            ownerFilter={ownerFilter}
-            priorityFilter={priorityFilter}
-            projectFilter={projectFilter}
             searchFilter={searchFilter}
-            setDisciplineFilter={setDisciplineFilter}
-            setOwnerFilter={setOwnerFilter}
-            setPriorityFilter={setPriorityFilter}
-            setProjectFilter={setProjectFilter}
             setSearchFilter={setSearchFilter}
             setSortField={setSortField}
             setSortOrder={setSortOrder}
-            setStatusFilter={setStatusFilter}
-            setSubsystemFilter={setSubsystemFilter}
             setTaskQueueZoom={setTaskQueueZoom}
             sortField={sortField}
             sortOrder={sortOrder}
-            statusFilter={statusFilter}
-            subsystemFilter={subsystemFilter}
-            subsystemFilterOptions={subsystemFilterOptions}
             taskSortIsDefault={taskSortIsDefault}
             taskQueueZoom={taskQueueZoom}
           />
@@ -130,6 +150,7 @@ export function TaskQueueView({
       </AppTopbarSlotPortal>
 
       <TaskQueueBoardSection
+        onClearResults={clearResults}
         groupBy={groupBy}
         bootstrap={bootstrap}
         focusedBoardState={focusedBoardState}
