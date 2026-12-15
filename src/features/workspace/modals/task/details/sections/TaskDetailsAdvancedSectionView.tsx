@@ -1,29 +1,16 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import type { BootstrapPayload } from "@/types/bootstrap";
-import type { TaskPayload } from "@/types/payloads/task";
-import type { TaskRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "../../../../shared/table/workspaceTableChrome";
 import { FilterDropdown } from "../../../../shared/filters/FilterDropdown";
 import { IconManufacturing, IconPlus } from "@/components/shared/Icons";
-import type { TaskDetailsEditableField } from "../../taskModalTypes";
+import type { TaskDetailsSectionProps } from "../../taskModalTypes";
 import { TaskDetailReveal } from "../TaskDetailReveal";
 import { TaskDetailsLinkedEntitySection } from "./TaskDetailsLinkedEntitySection";
 import { TaskManufacturingDetailsFields } from "./TaskManufacturingDetailsFields";
 import { useTaskDetailsAdvancedSectionModel } from "./useTaskDetailsAdvancedSectionModel";
 
-interface TaskDetailsAdvancedSectionViewProps {
-  activeTask: TaskRecord;
-  bootstrap: BootstrapPayload;
+interface TaskDetailsAdvancedSectionViewProps extends TaskDetailsSectionProps {
   advancedSectionOpen: boolean;
-  canInlineEdit: boolean;
-  collapsibleOpen?: boolean;
-  onCollapsibleToggle?: (open: boolean) => void;
-  editingField: TaskDetailsEditableField | null;
-  openTaskEditModal: () => void;
   setAdvancedSectionOpen: Dispatch<SetStateAction<boolean>>;
-  setEditingField: Dispatch<SetStateAction<TaskDetailsEditableField | null>>;
-  setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
-  taskDraft?: TaskPayload;
 }
 
 export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSectionViewProps) {
@@ -32,8 +19,6 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
     bootstrap,
     advancedSectionOpen,
     canInlineEdit,
-    collapsibleOpen,
-    onCollapsibleToggle,
     editingField,
     openTaskEditModal,
     setAdvancedSectionOpen,
@@ -99,12 +84,6 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
   useEffect(() => {
     setLinkedDetailsOpen(true);
   }, [activeTask.id]);
-
-  const isMechanismAndPartsOpen = collapsibleOpen ?? linkedDetailsOpen;
-  const handleLinkedDetailsToggle = (nextOpen: boolean) => {
-    setLinkedDetailsOpen(nextOpen);
-    onCollapsibleToggle?.(nextOpen);
-  };
 
   return (
     <details
@@ -217,8 +196,8 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
           emptyText="No mechanism linked"
           onDoubleClick={openTaskEditModal}
           onRemove={model.mechanisms.remove}
-          onToggle={handleLinkedDetailsToggle}
-          open={isMechanismAndPartsOpen}
+          onToggle={setLinkedDetailsOpen}
+          open={linkedDetailsOpen}
           readOnlyContent={
             <div className="task-details-mechanism-list">
               {model.mechanismRows.map(({ id, label }) => (
@@ -246,8 +225,8 @@ export function TaskDetailsAdvancedSectionView(props: TaskDetailsAdvancedSection
           emptyText="No part linked"
           onDoubleClick={openTaskEditModal}
           onRemove={model.parts.remove}
-          onToggle={handleLinkedDetailsToggle}
-          open={isMechanismAndPartsOpen}
+          onToggle={setLinkedDetailsOpen}
+          open={linkedDetailsOpen}
           readOnlyContent={
             <p className="task-detail-copy">
               <TaskDetailReveal className="task-detail-ellipsis-reveal" text={model.partRows.map(row => row.label).join(", ") || "No part linked"} />

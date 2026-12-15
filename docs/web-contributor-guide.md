@@ -123,8 +123,9 @@ Reselecting the current project keeps its targets. Switching projects clears
 workstreams, mechanisms and parts, chooses the project's default subsystem for
 robots, and retains only eligible work types and active responsible groups.
 The task editor, schedule and home view resolve dependency labels through
-`shared/task/taskTargeting.ts`. Project filters apply to new choices while
-saved links keep their labels when the records are available.
+`shared/task/taskTargeting.ts`. The dependency picker uses the
+workspace snapshot when editing an existing task. New task drafts do not show
+the picker.
 
 For new edit flows:
 

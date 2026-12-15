@@ -1,4 +1,4 @@
-import type { TaskDetailsOverviewSectionProps } from "./TaskDetailsOverviewTypes";
+import type { TaskDetailsSectionProps } from "../../taskModalTypes";
 import { TaskDetailsOverviewAssignedField } from "./TaskDetailsOverviewAssignedField";
 import { TaskDetailsOverviewPersonField } from "./TaskDetailsOverviewPersonField";
 import { TaskDetailsOverviewPriorityField } from "./TaskDetailsOverviewPriorityField";
@@ -6,7 +6,7 @@ import { TaskDetailsOverviewSubsystemField } from "./TaskDetailsOverviewSubsyste
 import { TaskDetailsOverviewSummaryField } from "./TaskDetailsOverviewSummaryField";
 import { useTaskDetailsOverviewModel } from "./useTaskDetailsOverviewModel";
 
-export function TaskDetailsOverviewSectionView(props: TaskDetailsOverviewSectionProps) {
+export function TaskDetailsOverviewSectionView(props: TaskDetailsSectionProps) {
   const {
     activeTask,
     canInlineEdit,

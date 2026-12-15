@@ -12,10 +12,7 @@ interface TaskDetailsDependenciesSectionProps {
   activeTask: TaskRecord;
   bootstrap: BootstrapPayload;
   canInlineEdit: boolean;
-  collapsibleOpen: boolean;
-  onCollapsibleToggle: (open: boolean) => void;
   setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
-  targetProjectId?: string | null;
   taskDraft?: TaskPayload;
 }
 
@@ -35,10 +32,7 @@ export function TaskDetailsDependenciesSection({
   activeTask,
   bootstrap,
   canInlineEdit,
-  collapsibleOpen,
-  onCollapsibleToggle,
   setTaskDraft,
-  targetProjectId,
   taskDraft,
 }: TaskDetailsDependenciesSectionProps) {
   const [editingDependencyKey, setEditingDependencyKey] = useState<string | null>(null);
@@ -69,8 +63,6 @@ export function TaskDetailsDependenciesSection({
     key: getDependencyKey(dependency, index),
     name: targets.name(dependency.kind, dependency.refId),
   }));
-  const getDependencyTargetOptions = (kind: TaskDependencyKind) => targets.options(kind, targetProjectId);
-
   const updateDependencyDraft = (
     dependencyKey: string,
     updates: Partial<NonNullable<TaskPayload["taskDependencies"]>[number]>,
@@ -141,14 +133,7 @@ export function TaskDetailsDependenciesSection({
 
   return (
     <div className="task-detail-blocker-split-column task-detail-collapsible-field">
-      <details
-        className="task-detail-collapsible"
-        open={collapsibleOpen}
-        onToggle={(milestone) => {
-          const nextOpen = milestone.currentTarget.open;
-          onCollapsibleToggle(nextOpen);
-        }}
-      >
+      <details className="task-detail-collapsible" open>
         <summary className="task-detail-collapsible-summary task-detail-collapsible-summary-inline">
           <span className="task-detail-collapsible-summary-main">
             <span className="task-detail-collapsible-icon" aria-hidden="true"></span>
@@ -157,7 +142,7 @@ export function TaskDetailsDependenciesSection({
           {canInlineEdit ? (
             <TaskDetailsDependencyAddMenu
               className="task-details-section-add-menu task-details-dependency-kind-menu"
-              getTargetOptions={getDependencyTargetOptions}
+              getTargetOptions={targets.options}
               menuClassName="task-details-dependency-menu-popup"
               onAddDependency={addDependencyDraft}
             />
@@ -170,7 +155,7 @@ export function TaskDetailsDependenciesSection({
               dependencyRows={dependencyRows}
               editingDependencyKey={editingDependencyKey}
               getDependencyDefaultState={getDependencyDefaultState}
-              getDependencyTargetOptions={getDependencyTargetOptions}
+              getDependencyTargetOptions={targets.options}
               removeDependencyDraft={removeDependencyDraft}
               setEditingDependencyKey={setEditingDependencyKey}
               setTaskDraft={setTaskDraft}

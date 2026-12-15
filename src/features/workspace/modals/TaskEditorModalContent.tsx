@@ -190,7 +190,6 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
             </>)}
             {taskSaveError && <p className="modal-wide" role="alert">{taskSaveError}</p>}
           </>}
-          dependencyTargetProjectId={isCreateTaskModal ? taskDraft.projectId : undefined}
           eyebrowLabel={isCreateTaskModal ? "Create Task Details" : undefined}
           footerActions={
             <TaskEditorFooterActions

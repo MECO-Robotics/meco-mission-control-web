@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetSta
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { TaskDetailsAdvancedSection } from "./task/TaskDetailsAdvancedSection";
+import { TaskDetailsAdvancedSectionView } from "./task/details/sections/TaskDetailsAdvancedSectionView";
 import { TaskDetailsDependencyBlockersSection } from "./task/TaskDetailsDependencyBlockersSection";
 import { TaskDetailsHeaderSection } from "./task/TaskDetailsHeaderSection";
 import { TaskDetailsOverviewSectionView } from "./task/details/overview/TaskDetailsOverviewSectionView";
 import type { TaskDetailsEditableField } from "./task/taskModalTypes";
 import { WorkspaceAuditActionList } from "../shared/WorkspaceAuditActionList";
-import { getTaskQaRequestBlockReason } from "./task/taskQaRequest";
+import { getTaskQaRequestState } from "./task/taskQaRequest";
 
 interface TaskDetailsModalProps {
   activeTask: TaskRecord;
@@ -19,7 +19,6 @@ interface TaskDetailsModalProps {
   advancedSectionOpen: boolean;
   beforeOverviewContent?: ReactNode;
   beforeFooterContent?: ReactNode;
-  dependencyTargetProjectId?: string | null;
   eyebrowLabel?: string;
   footerActions?: ReactNode;
   headerTitle?: ReactNode;
@@ -44,7 +43,6 @@ export function TaskDetailsModal({
   advancedSectionOpen,
   beforeOverviewContent,
   beforeFooterContent,
-  dependencyTargetProjectId,
   eyebrowLabel,
   footerActions,
   headerTitle,
@@ -64,13 +62,15 @@ export function TaskDetailsModal({
   const [editingField, setEditingField] = useState<TaskDetailsEditableField | null>(null);
   const [isRequestingQa, setIsRequestingQa] = useState(false);
   const requestLock = useRef(false);
-  const qaRequestBlockReason = getTaskQaRequestBlockReason(activeTask, signedInMemberId, bootstrap, acknowledgedQaTaskIds);
-  const signedInMember = bootstrap.members.find((member) => member.id === signedInMemberId);
-  const isAssignedStudentOrLead = Boolean(signedInMember && (signedInMember.role === "student" || signedInMember.role === "lead") && (activeTask.ownerId === signedInMember.id || activeTask.assigneeIds.includes(signedInMember.id)));
+  const qa = onRequestQa ? getTaskQaRequestState(activeTask, signedInMemberId, bootstrap, acknowledgedQaTaskIds) : null;
   const canInlineEdit = Boolean(taskDraft && setTaskDraft);
-  const linkedRiskIds = new Set(bootstrap.risks.filter((risk) => risk.relatedTargets.some(
+  const workHistory = canInlineEdit ? [] : bootstrap.workLogs
+    .filter(log => log.taskId === activeTask.id)
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const taskRisks = bootstrap.risks.filter((risk) => risk.relatedTargets.some(
     (target) => target.kind === "task" && target.id === activeTask.id,
-  )).map((risk) => risk.id));
+  ));
+  const linkedRiskIds = new Set(taskRisks.map(risk => risk.id));
   const taskAuditActions = bootstrap.actions.filter(
     (action) =>
       action.taskId === activeTask.id ||
@@ -85,7 +85,7 @@ export function TaskDetailsModal({
   }, [activeTask.id]);
 
   const requestQa = async () => {
-    if (!onRequestQa || qaRequestBlockReason || requestLock.current) return;
+    if (!onRequestQa || qa?.status !== "available" || requestLock.current) return;
     requestLock.current = true;
     setIsRequestingQa(true);
     try {
@@ -96,7 +96,10 @@ export function TaskDetailsModal({
     }
   };
 
-  const openTaskEditModal = () => onEditTask(activeTask);
+  const sectionProps = {
+    activeTask, bootstrap, canInlineEdit, editingField, setEditingField, setTaskDraft, taskDraft,
+    openTaskEditModal: () => onEditTask(activeTask),
+  };
 
   return (
     <ModalDialog label={typeof headerTitle === "string" ? headerTitle : activeTask.title} onClose={closeTaskDetailsModal}>
@@ -104,59 +107,49 @@ export function TaskDetailsModal({
         className={`modal-card task-details-modal${modalClassName ? ` ${modalClassName}` : ""} modal-panel-surface`}
       >
         <TaskDetailsHeaderSection
-          activeTask={activeTask}
-          bootstrap={bootstrap}
-          canInlineEdit={canInlineEdit}
+          {...sectionProps}
           closeTaskDetailsModal={closeTaskDetailsModal}
           eyebrowLabel={eyebrowLabel}
-          editingField={editingField}
           headerTitle={headerTitle}
-          openTaskEditModal={openTaskEditModal}
-          setEditingField={setEditingField}
-          setTaskDraft={setTaskDraft}
-          taskDraft={taskDraft}
         />
 
         <div className="modal-form task-details-grid" style={{ color: "var(--text-copy)" }}>
           {beforeOverviewContent}
 
-          <TaskDetailsOverviewSectionView
-            activeTask={activeTask}
-            bootstrap={bootstrap}
-            canInlineEdit={canInlineEdit}
-            editingField={editingField}
-            openTaskEditModal={openTaskEditModal}
-            setEditingField={setEditingField}
-            setTaskDraft={setTaskDraft}
-            taskDraft={taskDraft}
-          />
+          <TaskDetailsOverviewSectionView {...sectionProps} />
 
           {showDependencyBlockersSection ? (
             <TaskDetailsDependencyBlockersSection
               activeTask={activeTask}
               bootstrap={bootstrap}
               canInlineEdit={canInlineEdit}
-              dependencyTargetProjectId={dependencyTargetProjectId}
+              taskRisks={taskRisks}
               setTaskDraft={setTaskDraft}
               taskDraft={taskDraft}
             />
           ) : null}
 
-          <TaskDetailsAdvancedSection
-            activeTask={activeTask}
-            bootstrap={bootstrap}
+          <TaskDetailsAdvancedSectionView
+            {...sectionProps}
             advancedSectionOpen={advancedSectionOpen}
-            canInlineEdit={canInlineEdit}
-            editingField={editingField}
-            openTaskEditModal={openTaskEditModal}
             setAdvancedSectionOpen={setAdvancedSectionOpen}
-            setEditingField={setEditingField}
-            setTaskDraft={setTaskDraft}
-            taskDraft={taskDraft}
           />
 
           {!canInlineEdit ? <section className="modal-wide"><h3>Work history</h3>
-            {bootstrap.workLogs.filter((log) => log.taskId === activeTask.id).length ? <ul>{bootstrap.workLogs.filter((log) => log.taskId === activeTask.id).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).map((log) => <li key={log.id}><details><summary>{log.date || "date not recorded"} · {log.recordType === "reconstructed" ? "reconstructed coverage, no time recorded" : log.hours === null ? "time not recorded" : `${log.hours}h`} · {log.participantIds.map((id) => bootstrap.members.find((member) => member.id === id)?.name ?? "Unknown member").join(", ") || "participants unknown"}</summary><p>{log.notes || "No notes."}</p>{log.sourceReference && /^https?:\/\//i.test(log.sourceReference) ? <a href={log.sourceReference} target="_blank" rel="noreferrer">Open source</a> : log.sourceReference ? <p>Source: {log.sourceReference}</p> : null}{log.photoUrl ? <a href={log.photoUrl} target="_blank" rel="noreferrer">View work evidence</a> : null}</details></li>)}</ul> : <p className="muted-copy">No work logged yet.</p>}
+            {workHistory.length ? <ul>{workHistory.map(log => (
+              <li key={log.id}>
+                <details>
+                  <summary>
+                    {log.date || "date not recorded"} · {log.recordType === "reconstructed" ? "reconstructed coverage, no time recorded" : log.hours === null ? "time not recorded" : `${log.hours}h`} · {log.participantIds.map(id => bootstrap.members.find(member => member.id === id)?.name ?? "Unknown member").join(", ") || "participants unknown"}
+                  </summary>
+                  <p>{log.notes || "No notes."}</p>
+                  {log.sourceReference && /^https?:\/\//i.test(log.sourceReference)
+                    ? <a href={log.sourceReference} target="_blank" rel="noreferrer">Open source</a>
+                    : log.sourceReference ? <p>Source: {log.sourceReference}</p> : null}
+                  {log.photoUrl && <a href={log.photoUrl} target="_blank" rel="noreferrer">View work evidence</a>}
+                </details>
+              </li>
+            ))}</ul> : <p className="muted-copy">No work logged yet.</p>}
           </section> : null}
           {!canInlineEdit ? <section className="modal-wide"><h3>QA history</h3><ReportHistoryList reports={bootstrap.reports.filter((report) => report.reportType === "qa" && report.targetRefs.some((ref) => ref.kind === "task" && ref.id === activeTask.id))} bootstrap={bootstrap} /></section> : null}
 
@@ -171,8 +164,18 @@ export function TaskDetailsModal({
             {footerActions}
             {onLogWork ? <button className="secondary-action" type="button" onClick={() => onLogWork(activeTask.id)}>Log work</button> : null}
             {onSubmitQa ? <button className="secondary-action" type="button" onClick={() => onSubmitQa(activeTask.id)}>Submit QA</button> : null}
-            {onRequestQa && isAssignedStudentOrLead ? <button className="secondary-action" type="button" disabled={Boolean(qaRequestBlockReason) || isRequestingQa} title={qaRequestBlockReason ?? undefined} onClick={() => void requestQa()}>{isRequestingQa ? "Requesting QA…" : qaRequestBlockReason?.startsWith("QA has already") ? "QA requested" : "Request QA"}</button> : null}
-            {onRequestQa && isAssignedStudentOrLead && qaRequestBlockReason && !qaRequestBlockReason.startsWith("QA has already") ? <small className="muted-copy" role="status">{qaRequestBlockReason}</small> : null}
+            {qa && (
+              <button
+                className="secondary-action"
+                type="button"
+                disabled={qa.status !== "available" || isRequestingQa}
+                title={qa.reason}
+                onClick={() => void requestQa()}
+              >
+                {isRequestingQa ? "Requesting QA…" : qa.status === "requested" ? "QA requested" : "Request QA"}
+              </button>
+            )}
+            {qa?.status === "blocked" && <small className="muted-copy" role="status">{qa.reason}</small>}
             {showEditButton ? (
               <button
                 className="primary-action task-details-edit-button"

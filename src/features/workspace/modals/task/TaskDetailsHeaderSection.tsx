@@ -1,28 +1,18 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
-import type { BootstrapPayload } from "@/types/bootstrap";
-import type { TaskPayload } from "@/types/payloads/task";
+import type { ReactNode } from "react";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "../../shared/table/workspaceTableChrome";
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";
 import { formatTaskStatusLabel } from "../../shared/model/workspaceOptions";
 import { getTaskOpenBlockersForTask } from "../../shared/task/taskPlanning";
-import type { TaskDetailsEditableField } from "./taskModalTypes";
+import type { TaskDetailsSectionProps } from "./taskModalTypes";
 import { getTimelineTaskStatusSignal } from "../../views/timeline/timelineGridBodyUtils";
 import { TimelineTaskStatusLogo } from "../../views/timeline/TimelineTaskStatusLogo";
 import { IconTasks } from "@/components/shared/Icons";
 
-interface TaskDetailsHeaderSectionProps {
-  activeTask: TaskRecord;
-  bootstrap: BootstrapPayload;
+interface TaskDetailsHeaderSectionProps extends TaskDetailsSectionProps {
   closeTaskDetailsModal: () => void;
-  editingField: TaskDetailsEditableField | null;
   eyebrowLabel?: string;
   headerTitle?: ReactNode;
-  openTaskEditModal: () => void;
-  setEditingField: Dispatch<SetStateAction<TaskDetailsEditableField | null>>;
-  setTaskDraft?: Dispatch<SetStateAction<TaskPayload>>;
-  taskDraft?: TaskPayload;
-  canInlineEdit: boolean;
 }
 
 function getTaskDetailDatePresentation(dateValue: string) {
