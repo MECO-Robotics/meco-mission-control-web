@@ -19,14 +19,14 @@ import type { TaskStatusSignal } from "@/features/workspace/shared/task/taskPlan
 import { ProductTimelineDependencies } from "./ProductTimelineDependencies";
 import { getProductTimelineTaskLinks } from "./model/productTimelineDependencies";
 import { buildProductTimelineProjects, getProductTimelineInspection, getProductTimelineTaskContext, getProductTimelineTaskSpan, timelineHandoffIds } from "./model/productTimelineModel";
-import type { GroupBy } from "./model/productTimelineModel";
+import type { TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface ProductTimelineGridProps {
   bootstrap: BootstrapPayload;
   handoffBootstrap: BootstrapPayload;
   tasks: TaskRecord[];
   days: string[];
-  groupBy: GroupBy;
+  groupBy: TaskGroupBy;
   zoom?: number;
   selectedDate: string | null;
   onSelectDate: (day: string) => void;
@@ -166,7 +166,7 @@ export function ProductTimelineGrid({ bootstrap, handoffBootstrap, tasks, days, 
         const useHorizontalProjectName = projectContentHeight < 72;
         const groups = project.groups.map((group) => {
             const groupKey = `${project.id}:${group.id}`;
-            return <React.Fragment key={groupKey}>{summary(group.name, group.tasks, groupKey)}{!collapsed.has(groupKey) && group.tasks.map((task) => renderTask(task, groupKey))}</React.Fragment>;
+            return <React.Fragment key={groupKey}>{summary(group.label.name, group.tasks, groupKey)}{!collapsed.has(groupKey) && group.tasks.map((task) => renderTask(task, groupKey))}</React.Fragment>;
         });
         if (!isAllProjectsView) return <React.Fragment key={project.id}>{groups}</React.Fragment>;
         return <div className="product-timeline-project-section" key={project.id}>

@@ -15,7 +15,7 @@ import {
 } from "./state/taskQueueViewStateLogic";
 import type { TaskQueueBoardState } from "./taskQueueKanbanBoardState";
 
-import { DEFAULT_TASK_QUEUE_GROUP_BY, type TaskQueueGroupBy } from "./taskQueueSwimlanes";
+import { DEFAULT_TASK_GROUP_BY, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 export type TaskSortField =
   | "disciplineId"
@@ -31,7 +31,7 @@ export const TASK_SORT_OPTIONS: DropdownOption[] = [
   { id: "projectId", name: "Project" },
   { id: "title", name: "Task" },
   { id: "disciplineId", name: "Discipline" },
-  { id: "subsystemId", name: "Subsystem" },
+  { id: "subsystemId", name: "Subsystem or workstream" },
   { id: "ownerId", name: "Assigned" },
   { id: "status", name: "Status" },
   { id: "dueDate", name: "Due" },
@@ -64,8 +64,8 @@ export interface TaskQueueViewStateArgs {
 }
 
 export interface TaskQueueViewState {
-  groupBy: TaskQueueGroupBy;
-  setGroupBy: Dispatch<SetStateAction<TaskQueueGroupBy>>;
+  groupBy: TaskGroupBy;
+  setGroupBy: Dispatch<SetStateAction<TaskGroupBy>>;
   activeFilterCount: number;
   disciplineFilter: FilterSelection;
   disciplineOptions: DropdownOption[];
@@ -110,7 +110,7 @@ export function useTaskQueueViewState({
   membersById,
   subsystemsById,
 }: TaskQueueViewStateArgs): TaskQueueViewState {
-  const [groupBy, setGroupBy] = useRememberedViewState<TaskQueueGroupBy>("tasks.groupBy", DEFAULT_TASK_QUEUE_GROUP_BY);
+  const [groupBy, setGroupBy] = useRememberedViewState<TaskGroupBy>("tasks.groupBy", DEFAULT_TASK_GROUP_BY);
   const [sortField, setSortField] = useRememberedViewState<TaskSortField>("tasks.sortField", "dueDate");
   const [sortOrder, setSortOrder] = useRememberedViewState<"asc" | "desc">("tasks.sortOrder", "asc");
   const [projectFilter, setProjectFilter] = useRememberedViewState<FilterSelection>("tasks.projectFilter", []);

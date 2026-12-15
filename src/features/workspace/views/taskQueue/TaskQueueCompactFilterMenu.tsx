@@ -91,9 +91,9 @@ export function TaskQueueCompactFilterMenu({
           value: disciplineFilter,
         }),
         compactFilterDropdownMenuItem({
-          allLabel: "All subsystems",
-          ariaLabel: "Filter tasks by subsystem",
-          label: "Subsystem",
+          allLabel: "All subsystems and workstreams",
+          ariaLabel: "Filter tasks by subsystem or workstream",
+          label: "Subsystem or workstream",
           icon: <IconManufacturing />,
           getOptionToneClassName: (option) => getTaskQueueFilterToneClassName(option.id),
           getSelectedToneClassName: (selection) =>

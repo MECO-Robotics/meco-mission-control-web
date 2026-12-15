@@ -19,7 +19,7 @@ import {
   type TaskQueueBoardState,
 } from "./taskQueueKanbanBoardState";
 import { TaskQueueCard } from "./state/taskQueueKanbanCardView";
-import { groupTaskQueueSwimlanes, type TaskQueueGroupBy } from "./taskQueueSwimlanes";
+import { groupTasksByProject, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 import { TaskQueueSwimlaneLabel } from "./taskQueueSwimlaneLabel";
 import { getProjectIconColor } from "@/components/layout/sidebarProjectIcons";
 
@@ -34,7 +34,7 @@ function isTaskQueueEditIntentState(state: TaskQueueBoardState): state is TaskEd
 }
 
 interface TaskQueueKanbanBoardProps {
-  groupBy: TaskQueueGroupBy;
+  groupBy: TaskGroupBy;
   bootstrap: BootstrapPayload;
   membersById: Record<string, BootstrapPayload["members"][number]>;
   openEditTaskModal: (task: TaskRecord, options?: OpenEditTaskModalOptions) => void;
@@ -77,15 +77,15 @@ export function TaskQueueKanbanBoard({
   );
 
   const swimlanes = useMemo(
-    () => groupTaskQueueSwimlanes(focusedState === null ? tasks : focusedTasks, cardProps.bootstrap, groupBy),
+    () => groupTasksByProject(focusedState === null ? tasks : focusedTasks, cardProps.bootstrap, groupBy),
     [cardProps.bootstrap, focusedState, focusedTasks, groupBy, tasks],
   );
   const boardSwimlanes = useMemo(
     () => swimlanes.map((project) => ({
       id: project.id,
-      label: project.projectName,
+      label: project.name,
       accentColor: getProjectIconColor(cardProps.projectsById[project.id] ?? null),
-      lanes: project.lanes.map((lane) => {
+      lanes: project.groups.map((lane) => {
         const itemsByState = groupTasksByBoardState(lane.tasks, cardProps.bootstrap);
         const visibleItemsByState: Record<TaskQueueBoardState, TaskRecord[]> = { ...itemsByState };
         const footerByState: Partial<Record<TaskQueueBoardState, ReactNode>> = {};
@@ -97,12 +97,12 @@ export function TaskQueueKanbanBoard({
 
           footerByState[state] = (
             <button
-              aria-label={`Show more — all ${stateTasks.length} ${formatTaskStatusLabel(state).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
+              aria-label={`Show more — all ${stateTasks.length} ${formatTaskStatusLabel(state).toLowerCase()} tasks in ${project.name}, ${lane.label.name}`}
               className="secondary-action task-queue-board-show-more"
               onClick={(event) => {
                 event.stopPropagation();
                 setTasksDialog({
-                  laneLabel: `${project.projectName} · ${lane.label.name}`,
+                  laneLabel: `${project.name} · ${lane.label.name}`,
                   state,
                   tasks: stateTasks,
                 });
@@ -240,8 +240,8 @@ export function TaskQueueKanbanBoard({
           <div className="task-queue-board-focused-groups">
             {swimlanes.length > 0 ? (
               swimlanes.map((project) => (
-                <KanbanProjectGroup heading="h3" key={project.id} label={project.projectName} accentColor={getProjectIconColor(cardProps.projectsById[project.id] ?? null)}>
-                  {(isCompact) => project.lanes.map((lane) => (
+                <KanbanProjectGroup heading="h3" key={project.id} label={project.name} accentColor={getProjectIconColor(cardProps.projectsById[project.id] ?? null)}>
+                  {(isCompact) => project.groups.map((lane) => (
                     <KanbanSwimlane
                       header={
                         <>
@@ -259,10 +259,10 @@ export function TaskQueueKanbanBoard({
                       </div>
                       {lane.tasks.length > TASK_QUEUE_TASKS_PREVIEW_LIMIT ? (
                         <button
-                          aria-label={`Show more — all ${lane.tasks.length} ${formatTaskStatusLabel(focusedState).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
+                          aria-label={`Show more — all ${lane.tasks.length} ${formatTaskStatusLabel(focusedState).toLowerCase()} tasks in ${project.name}, ${lane.label.name}`}
                           className="secondary-action task-queue-board-show-more"
                           onClick={() => setTasksDialog({
-                            laneLabel: `${project.projectName} · ${lane.label.name}`,
+                            laneLabel: `${project.name} · ${lane.label.name}`,
                             state: focusedState,
                             tasks: lane.tasks,
                           })}

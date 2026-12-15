@@ -10,7 +10,7 @@ import { WorkspaceTopbarControls, buildSingleAddMenuAction, buildTopbarAddMenuAc
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 import { ScheduleAgendaPanel, type ScheduleAgendaHandle } from "../taskCalendar/ScheduleAgendaPanel";
 import { ProductTimelineGrid } from "./ProductTimelineGrid";
-import type { GroupBy } from "./model/productTimelineModel";
+import { DEFAULT_TASK_GROUP_BY, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 import { TimelineMilestoneLane } from "./TimelineMilestoneLane";
 import { TimelineToolbar } from "./TimelineToolbar";
 import { useTimelineViewData } from "./hooks/useTimelineViewData";
@@ -48,7 +48,7 @@ export function TimelineView({
   const agendaRef = useRef<ScheduleAgendaHandle>(null);
   const agendaId = useId();
   const [localSearchFilter, setLocalSearchFilter] = useState("");
-  const [groupBy, setGroupBy] = useState<GroupBy>("team");
+  const [groupBy, setGroupBy] = useState<TaskGroupBy>(DEFAULT_TASK_GROUP_BY);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [showAgenda, setShowAgenda] = useState(true);
   const [mobileAgendaOpen, setMobileAgendaOpen] = useState(false);

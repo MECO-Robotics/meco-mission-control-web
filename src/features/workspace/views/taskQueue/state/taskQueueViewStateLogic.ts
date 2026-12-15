@@ -6,7 +6,6 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { useFilterChangeMotionClass } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 
-import { readTaskSubsystemIds } from "../taskQueueKanbanCard";
 import type { TaskQueueBoardState } from "../taskQueueKanbanBoardState";
 import type { TaskSortField } from "../taskQueueViewState";
 import { useTaskQueueProcessedTasks } from "./useTaskQueueProcessedTasks";
@@ -76,7 +75,7 @@ export function useTaskQueueViewStateLogic({
 
       return (
         Boolean(disciplineCode && SUBSYSTEM_ITERATION_DISCIPLINE_CODES.has(disciplineCode)) &&
-        readTaskSubsystemIds(task).includes(selectedSubsystemId)
+        task.subsystemIds.includes(selectedSubsystemId)
       );
     });
 

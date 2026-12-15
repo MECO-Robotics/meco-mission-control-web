@@ -1,3 +1,4 @@
+import { taskTargetOptions, type TaskFilters } from "@/features/workspace/shared/task/taskFilters";
 import { useEffect, useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -10,11 +11,9 @@ import {
 
 import {
   buildTimelineWorkTypeFilterOptions,
-  buildTimelineSubsystemFilterOptions,
   countActiveTimelineFilters,
   TIMELINE_TASK_PRIORITY_OPTIONS,
   TIMELINE_TASK_STATUS_OPTIONS,
-  type TimelineTaskFilters,
 } from "../model/timelineViewFilters";
 
 interface UseTimelineViewFiltersArgs {
@@ -26,7 +25,7 @@ interface UseTimelineViewFiltersArgs {
 export interface TimelineViewFilterControls {
   activeFilterCount: number;
   workTypeFilterOptions: DropdownOption[];
-  filters: TimelineTaskFilters;
+  filters: TaskFilters;
   setWorkTypeFilter: Dispatch<SetStateAction<FilterSelection>>;
   setPriorityFilter: Dispatch<SetStateAction<FilterSelection>>;
   setProjectFilter: Dispatch<SetStateAction<FilterSelection>>;
@@ -50,7 +49,7 @@ function pruneStableFilterSelection(selection: FilterSelection, options: Dropdow
 }
 
 export function pruneTimelineFilterSelections(
-  filters: TimelineTaskFilters,
+  filters: TaskFilters,
   {
     workTypeFilterOptions,
     isAllProjectsView,
@@ -64,7 +63,7 @@ export function pruneTimelineFilterSelections(
     subsystemFilterOptions: DropdownOption[];
     responsibleGroupFilterOptions?: DropdownOption[];
   },
-): TimelineTaskFilters {
+): TaskFilters {
   return {
     workTypeFilter: pruneStableFilterSelection(
       filters.workTypeFilter,
@@ -103,7 +102,7 @@ export function useTimelineViewFilters({
     [bootstrap],
   );
   const subsystemFilterOptions = useMemo(
-    () => buildTimelineSubsystemFilterOptions(bootstrap),
+    () => taskTargetOptions(bootstrap),
     [bootstrap],
   );
   const projectFilterOptions = useMemo(() => bootstrap.projects, [bootstrap.projects]);

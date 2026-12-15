@@ -19,11 +19,11 @@ import {
   type TaskSortField,
 } from "./taskQueueViewState";
 
-import { TASK_QUEUE_GROUP_OPTIONS, DEFAULT_TASK_QUEUE_GROUP_BY, type TaskQueueGroupBy } from "./taskQueueSwimlanes";
+import { TASK_GROUP_OPTIONS, DEFAULT_TASK_GROUP_BY, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface TaskQueueToolbarProps {
-  groupBy: TaskQueueGroupBy;
-  setGroupBy: Dispatch<SetStateAction<TaskQueueGroupBy>>;
+  groupBy: TaskGroupBy;
+  setGroupBy: Dispatch<SetStateAction<TaskGroupBy>>;
   activeFilterCount: number;
   bootstrap: BootstrapPayload;
   disciplineFilter: FilterSelection;
@@ -120,7 +120,7 @@ export function TaskQueueToolbar({
               subsystemIterationOptions={subsystemIterationOptions}
             />
             <CompactFilterMenu
-              activeCount={(taskSortIsDefault ? 0 : 1) + (groupBy === DEFAULT_TASK_QUEUE_GROUP_BY ? 0 : 1)}
+              activeCount={(taskSortIsDefault ? 0 : 1) + (groupBy === DEFAULT_TASK_GROUP_BY ? 0 : 1)}
               ariaLabel="Sort tasks"
               buttonLabel="Sort"
               className="task-queue-sort-menu task-queue-group-sort-menu"
@@ -132,10 +132,10 @@ export function TaskQueueToolbar({
                     <select
                       aria-label="Group tasks by"
                       className="task-queue-sort-menu-select"
-                      onChange={(event) => setGroupBy(event.target.value as TaskQueueGroupBy)}
+                      onChange={(event) => setGroupBy(event.target.value as TaskGroupBy)}
                       value={groupBy}
                     >
-                      {TASK_QUEUE_GROUP_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                      {TASK_GROUP_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
                     </select>
                   ),
                 },

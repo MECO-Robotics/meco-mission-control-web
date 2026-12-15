@@ -1,17 +1,15 @@
+import { filterWorkspaceTasks, type TaskFilters } from "@/features/workspace/shared/task/taskFilters";
 import { useMemo } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { indexRecordsById } from "@/lib/recordIds";
 import { isInProjectScope } from "@/lib/projectScope";
-import { filterSelectionMatchesTaskPeople, type FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
+import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 
 import {
   filterTimelineMilestonesByTaskSelection,
   filterTimelineMilestonesByProjectSelection,
-  filterTimelineTasks,
-  readTimelineTaskSubsystemIds,
   resolveTimelineFilteredProjectIds,
-  type TimelineTaskFilters,
 } from "../model/timelineViewFilters";
 
 interface UseTimelineViewScopeArgs {
@@ -19,7 +17,7 @@ interface UseTimelineViewScopeArgs {
   bootstrap: BootstrapPayload;
   isAllProjectsView: boolean;
   searchFilter: string;
-  timelineFilters: TimelineTaskFilters;
+  timelineFilters: TaskFilters;
 }
 
 export function useTimelineViewScope({
@@ -44,22 +42,9 @@ export function useTimelineViewScope({
   const filteredProjectIdSet = useMemo(() => new Set(filteredProjectIds), [filteredProjectIds]);
   const workstreamsById = useMemo(() => indexRecordsById(bootstrap.workstreams), [bootstrap.workstreams]);
   const normalizedSearch = searchFilter.trim().toLowerCase();
-  const scopedTasksByPerson = useMemo(
-    () =>
-      activePersonFilter.length > 0
-        ? bootstrap.tasks.filter((task) => filterSelectionMatchesTaskPeople(activePersonFilter, task))
-        : bootstrap.tasks,
-    [activePersonFilter, bootstrap.tasks],
-  );
   const scopedTasksByFilters = useMemo(
-    () =>
-      filterTimelineTasks({
-        bootstrap,
-        isAllProjectsView,
-        tasks: scopedTasksByPerson,
-        ...timelineFilters,
-      }),
-    [bootstrap, isAllProjectsView, scopedTasksByPerson, timelineFilters],
+    () => filterWorkspaceTasks(bootstrap, { activePersonFilter, isAllProjectsView, ...timelineFilters }),
+    [activePersonFilter, bootstrap, isAllProjectsView, timelineFilters],
   );
   const scopedTasks = useMemo(() => {
     if (normalizedSearch.length === 0) {
@@ -67,8 +52,7 @@ export function useTimelineViewScope({
     }
 
     return scopedTasksByFilters.filter((task) => {
-      const subsystemIds = readTimelineTaskSubsystemIds(task);
-      const subsystemLabels = subsystemIds.map((subsystemId) => subsystemsById[subsystemId]?.name ?? "");
+      const subsystemLabels = task.subsystemIds.map((subsystemId) => subsystemsById[subsystemId]?.name ?? "");
       const projectLabel = projectsById[task.projectId]?.name ?? "";
       const workstreamLabels = task.workstreamIds.map((id) => workstreamsById[id]?.name ?? "");
 

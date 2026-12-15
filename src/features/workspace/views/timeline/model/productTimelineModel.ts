@@ -6,59 +6,13 @@ import { dateDiffInDays } from "@/lib/appUtils/common";
 import { taskDependencyTargets } from "@/features/workspace/shared/task/taskTargeting";
 import { getOpenTaskBlockers, getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { isTaskDependencySatisfied } from "@/lib/taskDependencies";
-import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
+import { uniqueIds } from "@/lib/recordIds";
+import { groupTasksByProject, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
-export type GroupBy = "team" | "subsystem";
-
-export interface ProductTimelineGroup {
-  id: string;
-  name: string;
-  tasks: TaskRecord[];
-}
-
-export interface ProductTimelineProject {
-  id: string;
-  name: string;
-  groups: ProductTimelineGroup[];
-}
-
-export function buildProductTimelineProjects(bootstrap: BootstrapPayload, tasks: TaskRecord[], days: string[], groupBy: GroupBy): ProductTimelineProject[] {
-  const projects = new Map<string, ProductTimelineProject>();
+export function buildProductTimelineProjects(bootstrap: BootstrapPayload, tasks: TaskRecord[], days: string[], groupBy: TaskGroupBy) {
   const uniqueTasks = new Map(tasks.filter((task) => getProductTimelineTaskSpan(task, days)).map((task) => [task.id, task]));
   const sortedTasks = Array.from(uniqueTasks.values()).sort((left, right) => (left.startDate ?? "").localeCompare(right.startDate ?? "") || (left.dueDate ?? "").localeCompare(right.dueDate ?? "") || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
-  for (const task of sortedTasks) {
-    const record = bootstrap.projects.find((project) => project.id === task.projectId);
-    let project = projects.get(task.projectId);
-    if (!project) {
-      project = { id: task.projectId, name: record?.name ?? "Unavailable project", groups: [] };
-      projects.set(task.projectId, project);
-    }
-    const isRobot = record?.projectType === "robot";
-    const targets = isRobot ? bootstrap.subsystems : bootstrap.workstreams;
-    const ids = normalizeTaskTargetIds(isRobot ? task.subsystemIds : task.workstreamIds).filter((id) => targets.some((candidate) => candidate.id === id && candidate.projectId === task.projectId));
-    const team = task.responsibleGroupId ? bootstrap.responsibleGroups.find((candidate) => candidate.id === task.responsibleGroupId) : undefined;
-    const groups = groupBy === "team"
-      ? [{ id: task.responsibleGroupId ? `team:${task.responsibleGroupId}` : "unassigned-team", name: task.responsibleGroupId ? team?.name ?? `Unavailable team (${task.responsibleGroupId})` : "Unassigned team" }]
-      : ids.length ? ids.map((id) => ({ id: `target:${id}`, name: targets.find((candidate) => candidate.id === id && candidate.projectId === task.projectId)!.name })) : [{ id: "general", name: "General" }];
-    for (const { id, name } of groups) {
-      let group = project.groups.find((candidate) => candidate.id === id);
-      if (!group) {
-        group = { id, name, tasks: [] };
-        project.groups.push(group);
-      }
-      group.tasks.push(task);
-    }
-  }
-  const projectOrder = new Map(bootstrap.projects.map((project, index) => [project.id, index]));
-  return Array.from(projects.values()).sort((left, right) => (projectOrder.get(left.id) ?? Infinity) - (projectOrder.get(right.id) ?? Infinity)).map((project) => {
-    const isRobot = bootstrap.projects.find((record) => record.id === project.id)?.projectType === "robot";
-    const groupOrder = new Map<string, number>(groupBy === "team"
-      ? bootstrap.responsibleGroups.map((team, index) => [`team:${team.id}`, index] as const)
-      : (isRobot ? bootstrap.subsystems : bootstrap.workstreams).filter((target) => target.projectId === project.id).map((target, index) => [`target:${target.id}`, index] as const));
-    const order = (id: string) => id === "unassigned-team" ? Infinity : groupOrder.get(id) ?? Number.MAX_SAFE_INTEGER;
-    project.groups.sort((left, right) => order(left.id) - order(right.id));
-    return project;
-  });
+  return groupTasksByProject(sortedTasks, bootstrap, groupBy);
 }
 
 export function getProductTimelineTaskSpan(task: TaskRecord, days: string[]) {
@@ -90,7 +44,7 @@ export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: Boots
   const overdueLabel = overdueDays ? `Overdue · ${overdueDays} ${overdueDays === 1 ? "day" : "days"}` : "";
   const isRobot = bootstrap.projects.find((project) => project.id === task.projectId)?.projectType === "robot";
   const targets = isRobot ? bootstrap.subsystems : bootstrap.workstreams;
-  const unavailableTargets = normalizeTaskTargetIds(isRobot ? task.subsystemIds : task.workstreamIds).filter((id) => !targets.some((target) => target.id === id && target.projectId === task.projectId));
+  const unavailableTargets = uniqueIds(isRobot ? task.subsystemIds : task.workstreamIds).filter((id) => !targets.some((target) => target.id === id && target.projectId === task.projectId));
   return {
     team: task.responsibleGroupId ? bootstrap.responsibleGroups.find((group) => group.id === task.responsibleGroupId) : undefined,
     state, signal, overdueLabel,

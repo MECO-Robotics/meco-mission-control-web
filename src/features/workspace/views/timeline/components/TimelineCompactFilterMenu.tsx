@@ -97,9 +97,9 @@ export function TimelineCompactFilterMenu({
           value: workTypeFilter,
         }),
         compactFilterDropdownMenuItem({
-          allLabel: "All subsystems",
-          ariaLabel: "Filter timeline by subsystem",
-          label: "Subsystem",
+          allLabel: "All subsystems and workstreams",
+          ariaLabel: "Filter timeline by subsystem or workstream",
+          label: "Subsystem or workstream",
           icon: <IconSubsystems />,
           getOptionToneClassName: (option) => getTimelineFilterToneClassName(option.id),
           getSelectedToneClassName: (selection) =>
