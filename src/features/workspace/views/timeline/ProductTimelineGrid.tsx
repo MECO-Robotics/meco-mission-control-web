@@ -20,7 +20,7 @@ import { TASK_STATUS_ORDER } from "../../shared/task/taskStatusOrder";
 import type { TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { ProductTimelineDependencies } from "./ProductTimelineDependencies";
 import { getProductTimelineTaskLinks } from "./model/productTimelineDependencies";
-import { buildProductTimelineProjects, getProductTimelineInspection, getProductTimelineTaskContext, getProductTimelineTaskSpan, timelineHandoffIds } from "./model/productTimelineModel";
+import { buildProductTimeline, getProductTimelineInspection, timelineHandoffIds } from "./model/productTimelineModel";
 import type { TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface ProductTimelineGridProps {
@@ -49,13 +49,13 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const membersById = useMemo(() => indexRecordsById(bootstrap.members), [bootstrap.members]);
-  const projects = useMemo(() => buildProductTimelineProjects(bootstrap, tasks, days, groupBy), [bootstrap, tasks, days, groupBy]);
   const today = localTodayDate();
   const weekEnds = new Set(days.filter((day) => endOfTimelineWeek(day) === day));
   const handoffs = useMemo(() => timelineHandoffIds(handoffBootstrap), [handoffBootstrap]);
-  const contexts = useMemo(() => Object.fromEntries(tasks.map(task =>
-    [task.id, getProductTimelineTaskContext(task, bootstrap, today, handoffs)],
-  )), [bootstrap, handoffs, tasks, today]);
+  const { projects, contexts } = useMemo(
+    () => buildProductTimeline(bootstrap, tasks, days, groupBy, today, handoffs),
+    [bootstrap, tasks, days, groupBy, today, handoffs],
+  );
   const inspectionTask = inspectedId ? tasks.find((task) => task.id === inspectedId) : undefined;
   const inspection = inspectionTask ? getProductTimelineInspection(inspectionTask, handoffBootstrap, bootstrap.tasks) : null;
   const clampedZoom = Math.min(4, Math.max(1, zoom));
@@ -106,9 +106,9 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
       </div>
       <div className="product-timeline-track">
         {isCollapsed && (() => {
-          const spans = records.flatMap((task) => {
-            const span = getProductTimelineTaskSpan(task, days);
-            return span ? [{ task, span, signal: contexts[task.id].signal }] : [];
+          const spans = records.map(task => {
+            const { span, signal } = contexts[task.id];
+            return { task, span, signal };
           }).sort((a, b) => a.span.start - b.span.start || a.task.id.localeCompare(b.task.id));
           if (!spans.length) return null;
           const start = spans[0].span.start;
@@ -130,9 +130,8 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
 
   const renderTask = (task: TaskRecord, groupKey: string) => {
     const context = contexts[task.id];
-    const span = getProductTimelineTaskSpan(task, days);
+    const { span, signal } = context;
     const rowKey = `${groupKey}:${task.id}`;
-    const signal = context.signal;
     const warning = [context.overdueLabel, context.unavailableTargets.length ? `Unavailable target: ${context.unavailableTargets.join(", ")}` : ""].filter(Boolean).join(" · ");
     return <div key={rowKey} className="product-timeline-row product-timeline-task" data-task-id={task.id} data-group-key={groupKey}>
         <div className="product-timeline-work">
@@ -144,11 +143,11 @@ export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstra
           </span>
         </div>
         <div className="product-timeline-track">
-          {span ? <button type="button" data-tutorial-target="timeline-task-bar" className={`product-timeline-bar${task.status === "complete" ? " is-complete" : ""}${span.spillsLeft ? " spills-left" : ""}${span.spillsRight ? " spills-right" : ""}`} data-status-signal={signal} style={{ ...buildTimelineTaskToneStyle(signal), left: `${span.start / days.length * 100}%`, width: `${span.span / days.length * 100}%` }} onClick={() => onOpenTask(task)} aria-label={`Open ${context.description}`} title={context.description}>
+          <button type="button" data-tutorial-target="timeline-task-bar" className={`product-timeline-bar${task.status === "complete" ? " is-complete" : ""}${span.spillsLeft ? " spills-left" : ""}${span.spillsRight ? " spills-right" : ""}`} data-status-signal={signal} style={{ ...buildTimelineTaskToneStyle(signal), left: `${span.start / days.length * 100}%`, width: `${span.span / days.length * 100}%` }} onClick={() => onOpenTask(task)} aria-label={`Open ${context.description}`} title={context.description}>
             <span className="product-timeline-status" role="img" aria-label={context.state} title={context.state}><TaskStatusLogo compact signal={signal} status={task.status} /></span>
             {groupBy === "subsystem" && task.responsibleGroupId && <TeamIcon team={context.team} />}
             <span className="product-timeline-bar-title">{task.title}</span>
-          </button> : null}
+          </button>
         </div>
       </div>;
   };

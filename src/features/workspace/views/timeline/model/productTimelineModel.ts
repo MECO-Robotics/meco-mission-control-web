@@ -9,13 +9,23 @@ import { isTaskDependencySatisfied } from "@/lib/taskDependencies";
 import { uniqueIds } from "@/lib/recordIds";
 import { groupTasksByProject, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
-export function buildProductTimelineProjects(bootstrap: BootstrapPayload, tasks: TaskRecord[], days: string[], groupBy: TaskGroupBy) {
-  const uniqueTasks = new Map(tasks.filter((task) => getProductTimelineTaskSpan(task, days)).map((task) => [task.id, task]));
-  const sortedTasks = Array.from(uniqueTasks.values()).sort((left, right) => (left.startDate ?? "").localeCompare(right.startDate ?? "") || (left.dueDate ?? "").localeCompare(right.dueDate ?? "") || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
-  return groupTasksByProject(sortedTasks, bootstrap, groupBy);
+export function buildProductTimeline(
+  bootstrap: BootstrapPayload, tasks: TaskRecord[], days: string[], groupBy: TaskGroupBy,
+  today: string, handoffs: ReadonlySet<string>,
+) {
+  const visible = new Map<string, TaskRecord>();
+  const contexts: Record<string, ReturnType<typeof getProductTimelineTaskContext>> = Object.create(null);
+  for (const task of tasks) {
+    const span = getProductTimelineTaskSpan(task, days);
+    if (!span) continue;
+    visible.set(task.id, task);
+    contexts[task.id] = getProductTimelineTaskContext(task, bootstrap, today, handoffs, span);
+  }
+  const sortedTasks = Array.from(visible.values()).sort((left, right) => (left.startDate ?? "").localeCompare(right.startDate ?? "") || (left.dueDate ?? "").localeCompare(right.dueDate ?? "") || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
+  return { projects: groupTasksByProject(sortedTasks, bootstrap, groupBy), contexts };
 }
 
-export function getProductTimelineTaskSpan(task: TaskRecord, days: string[]) {
+function getProductTimelineTaskSpan(task: TaskRecord, days: string[]) {
   const startDate = task.startDate;
   const dueDate = task.dueDate;
   if (!days.length || !startDate || !dueDate) return null;
@@ -37,7 +47,10 @@ export function timelineHandoffIds(bootstrap: BootstrapPayload) {
   return ids;
 }
 
-export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: BootstrapPayload, today: string, handoffs: ReadonlySet<string>) {
+function getProductTimelineTaskContext(
+  task: TaskRecord, bootstrap: BootstrapPayload, today: string, handoffs: ReadonlySet<string>,
+  span: NonNullable<ReturnType<typeof getProductTimelineTaskSpan>>,
+) {
   const signal = getTaskStatusSignal(task, bootstrap);
   const state = formatTaskDetailStatus(signal);
   const overdueDays = task.status !== "complete" && task.dueDate && task.dueDate < today ? dateDiffInDays(task.dueDate, today) : 0;
@@ -47,7 +60,7 @@ export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: Boots
   const unavailableTargets = uniqueIds(isRobot ? task.subsystemIds : task.workstreamIds).filter((id) => !targets.some((target) => target.id === id && target.projectId === task.projectId));
   return {
     team: task.responsibleGroupId ? bootstrap.responsibleGroups.find((group) => group.id === task.responsibleGroupId) : undefined,
-    state, signal, overdueLabel,
+    span, state, signal, overdueLabel,
     description: [task.title, state, `${task.startDate ?? "Start date unknown"} – ${task.dueDate ?? "Due date unknown"}`, overdueLabel].filter(Boolean).join(" · "),
     unavailableTargets,
     hasHandoffs: Boolean(task.isBlocked) || signal === "blocked" || handoffs.has(task.id),

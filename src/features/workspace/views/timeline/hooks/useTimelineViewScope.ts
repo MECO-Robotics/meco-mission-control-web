@@ -1,4 +1,4 @@
-import { filterWorkspaceTasks, type TaskFilters } from "@/features/workspace/shared/task/taskFilters";
+import { useFilteredWorkspaceTasks, type TaskFilters } from "@/features/workspace/shared/task/taskFilters";
 import { useMemo } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -40,10 +40,9 @@ export function useTimelineViewScope({
   );
   const filteredProjectIdSet = useMemo(() => new Set(filteredProjectIds), [filteredProjectIds]);
   const normalizedSearch = searchFilter.trim().toLowerCase();
-  const scopedTasks = useMemo(
-    () => filterWorkspaceTasks(bootstrap, { activePersonFilter, isAllProjectsView, searchFilter, ...timelineFilters }),
-    [activePersonFilter, bootstrap, isAllProjectsView, searchFilter, timelineFilters],
-  );
+  const scopedTasks = useFilteredWorkspaceTasks(bootstrap, {
+    activePersonFilter, isAllProjectsView, searchFilter, ...timelineFilters,
+  });
   const scopedMilestones = useMemo(() => {
     const milestonesByPerson = filterTimelineMilestonesByTaskSelection({
       activePersonFilter,
