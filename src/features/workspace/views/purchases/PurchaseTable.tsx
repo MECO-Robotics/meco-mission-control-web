@@ -18,9 +18,8 @@ type PurchasePagination = ReturnType<typeof useWorkspacePagination<PurchaseItemR
 
 interface PurchaseTableProps {
   bootstrap: BootstrapPayload;
-  filteredPurchases: PurchaseItemRecord[];
   filterMotionClass: string;
-  hasPurchaseFilters: boolean;
+  searchMatchCount: number;
   context: PurchaseListContext;
   openEditPurchaseModal: (item: PurchaseItemRecord) => void;
   pagination: PurchasePagination;
@@ -35,7 +34,7 @@ interface PurchaseTableProps {
   acknowledgedReceiptIds: Set<string>;
 }
 
-export function PurchaseTable({ bootstrap, filteredPurchases, filterMotionClass, hasPurchaseFilters, context, openEditPurchaseModal, pagination, columnFilters, columnOptions, setColumnFilter, sortField, sortDirection, onSort, canReceivePurchases, onReceive, acknowledgedReceiptIds }: PurchaseTableProps) {
+export function PurchaseTable({ bootstrap, filterMotionClass, searchMatchCount, context, openEditPurchaseModal, pagination, columnFilters, columnOptions, setColumnFilter, sortField, sortDirection, onSort, canReceivePurchases, onReceive, acknowledgedReceiptIds }: PurchaseTableProps) {
   const header = (field: PurchaseColumn, label: string, allLabel: string) => (
     <ResourceColumnHeader field={field} label={label} onSort={onSort} sortDirection={sortDirection} sortField={sortField}>
       <ColumnFilterDropdown allLabel={allLabel} ariaLabel={`Filter purchases by ${label.toLowerCase()}`} onChange={(value) => setColumnFilter(field, value)} options={columnOptions[field]} value={columnFilters[field] ?? []} />
@@ -75,11 +74,26 @@ export function PurchaseTable({ bootstrap, filteredPurchases, filterMotionClass,
             <TableCell label="Final">{finalCost}</TableCell>
             {item.sourceReference ? null : <EditableHoverIndicator />}
           </button>
-          <div className="purchase-receipt-summary"><span>Received {received} of {item.quantity ?? "unknown quantity"}</span><span>{remaining === null ? "Remaining unknown" : `${remaining} remaining`}</span>{receipts.length ? <span>Receipts: {receipts.map((receipt) => `${receipt.location} · ${receipt.quantity} · ${receipt.receivedAt ? new Date(receipt.receivedAt).toLocaleDateString() : "date not recorded"}`).join("; ")}</span> : <span>No receipts recorded</span>}{canReceive ? <button className="secondary-action" type="button" onClick={() => onReceive(item)}>Receive</button> : null}</div>
+          <div className="purchase-receipt-summary">
+            {item.purchaseOrderNumber && <span>PO {item.purchaseOrderNumber}</span>}
+            {item.trackingNumber && <span>Tracking {item.trackingNumber}</span>}
+            <span>Received {received} of {item.quantity ?? "unknown quantity"}</span>
+            <span>{remaining === null ? "Remaining unknown" : `${remaining} remaining`}</span>
+            {receipts.length ? <span>Receipts: {receipts.map((receipt) => `${receipt.location} · ${receipt.quantity} · ${receipt.receivedAt ? new Date(receipt.receivedAt).toLocaleDateString() : "date not recorded"}`).join("; ")}</span> : <span>No receipts recorded</span>}
+            {canReceive && <button className="secondary-action" type="button" onClick={() => onReceive(item)}>Receive</button>}
+          </div>
           </Fragment>
         );
       })}
-      {filteredPurchases.length === 0 ? <WorkspaceEmptyState reason={hasPurchaseFilters ? "The current search, project, person, vendor, approval, or order filters hide every purchase line in this scope." : "No purchase records have been captured for this project scope."} title={hasPurchaseFilters ? "No purchases match these filters" : "Track commercial acquisition here"} /> : null}
+      {pagination.totalItems === 0 && (
+        !bootstrap.purchaseItems.length ? (
+          <WorkspaceEmptyState title="No purchases yet" reason="There are no purchase records in this project scope." />
+        ) : searchMatchCount === 0 ? (
+          <WorkspaceEmptyState title="No purchases match your search" reason="Try an item, task, vendor, PO number or tracking number." />
+        ) : (
+          <WorkspaceEmptyState title="No purchases match these filters" reason="Check the project, person and purchase filters, including column selections." />
+        )
+      )}
       <PaginationControls label="purchases" onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} page={pagination.page} pageSize={pagination.pageSize} pageSizeOptions={pagination.pageSizeOptions} rangeEnd={pagination.rangeEnd} rangeStart={pagination.rangeStart} totalItems={pagination.totalItems} totalPages={pagination.totalPages} />
     </div>
   );

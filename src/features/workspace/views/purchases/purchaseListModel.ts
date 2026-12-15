@@ -29,6 +29,18 @@ export function getPurchaseVendorName(item: PurchaseItemRecord, context: Purchas
   return quote ? context.vendorsById[quote.vendorId]?.name ?? "Unknown vendor" : "No selected quote";
 }
 
+export function searchPurchases(items: PurchaseItemRecord[], search: string, context: PurchaseListContext) {
+  const query = search.trim().toLowerCase();
+  if (!query) return items;
+  return items.filter(item => {
+    const task = item.taskId ? context.tasksById[item.taskId] : undefined;
+    const quote = getSelectedPurchaseQuote(item);
+    const vendor = quote ? context.vendorsById[quote.vendorId]?.name : undefined;
+    return [item.title, task?.title, vendor, item.purchaseOrderNumber, item.trackingNumber]
+      .join(" ").toLowerCase().includes(query);
+  });
+}
+
 export function getPurchaseColumnValue(item: PurchaseItemRecord, field: PurchaseColumn, context: PurchaseListContext): string | number {
   switch (field) {
     case "item": return item.title;

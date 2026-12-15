@@ -10,7 +10,7 @@ import type { FilterSelection } from "@/features/workspace/shared/filters/worksp
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/shared/model/workspaceTypes";
 import { getResourceFilterOptions } from "@/features/workspace/shared/resourceList/resourceListModel";
 import type { ResourceSortDirection } from "@/features/workspace/shared/resourceList/ResourceColumnHeader";
-import { filterPurchaseItems, getPurchaseFilterValue, getPurchaseVendorName, getSelectedPurchaseQuote, sortPurchaseItems, type PurchaseColumn, type PurchaseColumnFilters, type PurchaseListContext } from "./purchases/purchaseListModel";
+import { filterPurchaseItems, getPurchaseFilterValue, getPurchaseVendorName, searchPurchases, sortPurchaseItems, type PurchaseColumn, type PurchaseColumnFilters, type PurchaseListContext } from "./purchases/purchaseListModel";
 import { PurchaseFiltersToolbar } from "./purchases/PurchaseFiltersToolbar";
 import { PurchaseTable } from "./purchases/PurchaseTable";
 import { ModalDialog } from "@/components/ModalDialog";
@@ -126,25 +126,24 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     ["final", getResourceFilterOptions(bootstrap.purchaseItems.map((item) => getPurchaseFilterValue(item, "final", context)))],
   ]), [bootstrap.purchaseItems, context]) as Record<PurchaseColumn, Array<{ id: string; name: string }>>;
 
+  const matches = useMemo(
+    () => searchPurchases(bootstrap.purchaseItems, search, context),
+    [bootstrap.purchaseItems, context, search],
+  );
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const purchaseItems = bootstrap.purchaseItems.filter((item) => {
+    const purchaseItems = matches.filter((item) => {
       const task = item.taskId ? context.tasksById[item.taskId] : undefined;
-      const selectedQuote = getSelectedPurchaseQuote(item);
-      const searchable = [item.title, task?.title ?? "", bootstrap.vendors.find((candidate) => candidate.id === selectedQuote?.vendorId)?.name ?? ""].join(" ").toLowerCase();
-      return (!query || searchable.includes(query)) &&
-        filterSelectionIncludes(project, task?.projectId ?? item.projectId ?? null) &&
+      return filterSelectionIncludes(project, task?.projectId ?? item.projectId ?? null) &&
         filterSelectionIncludes(orderStatus, item.orderStatus) &&
-        filterSelectionIncludes(vendor, selectedQuote ? context.vendorsById[selectedQuote.vendorId]?.name ?? "Unknown vendor" : "No selected quote") &&
+        filterSelectionIncludes(vendor, getPurchaseVendorName(item, context)) &&
         filterSelectionIncludes(approval, item.approvalStatus) &&
         (!activePersonFilter.length || (task !== undefined && filterSelectionMatchesTaskPeople(activePersonFilter, task)));
     });
     return filterPurchaseItems(purchaseItems, columnFilters, context);
-  }, [activePersonFilter, approval, bootstrap.purchaseItems, bootstrap.vendors, columnFilters, context, orderStatus, project, search, vendor]);
+  }, [activePersonFilter, approval, columnFilters, context, matches, orderStatus, project, vendor]);
   const sorted = useMemo(() => sortPurchaseItems(filtered, sortField, sortDirection, context), [context, filtered, sortDirection, sortField]);
   const pagination = useWorkspacePagination(sorted);
   const filterMotionClass = useFilterChangeMotionClass([activePersonFilter, approval, orderStatus, project, vendor, ...Object.values(columnFilters).flatMap((value) => value ?? []), search]);
-  const hasFilters = Boolean(search.trim() || project.length || orderStatus.length || vendor.length || approval.length || activePersonFilter.length || Object.values(columnFilters).some((value) => value?.length));
   const setColumnFilter = (field: PurchaseColumn, value: FilterSelection) => setColumnFilters((current) => ({ ...current, [field]: value }));
   const handleSort = (field: string) => {
     const column = field as PurchaseColumn;
@@ -278,7 +277,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     <section className={`panel dense-panel ${WORKSPACE_PANEL_CLASS}`}>
       <PurchaseFiltersToolbar approval={approval} bootstrap={bootstrap} search={search} setApproval={setApproval} setSearch={setSearch} setOrderStatus={setOrderStatus} setProject={setProject} setVendor={setVendor} orderStatus={orderStatus} project={project} uniqueVendors={uniqueVendors} vendor={vendor} sortField={sortField} sortDirection={sortDirection} onSortFieldChange={(field) => setSortField(field as PurchaseColumn)} onSortDirectionChange={setSortDirection} />
       <WorkspaceTopbarAddMenu actions={buildSingleAddMenuAction({ label: "Add purchase", onSelect: openCreatePurchaseModal })} ariaLabel="Add purchase" title="Add purchase" tutorialTarget="create-purchase-button" />
-      <PurchaseTable bootstrap={bootstrap} filteredPurchases={pagination.pageItems} filterMotionClass={filterMotionClass} hasPurchaseFilters={hasFilters} context={context} openEditPurchaseModal={openEditPurchaseModal} canReceivePurchases={canReceivePurchases} onReceive={openReceipt} acknowledgedReceiptIds={acknowledgedReceiptIds} pagination={pagination} columnFilters={columnFilters} columnOptions={columnOptions} setColumnFilter={setColumnFilter} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+      <PurchaseTable bootstrap={bootstrap} filterMotionClass={filterMotionClass} searchMatchCount={matches.length} context={context} openEditPurchaseModal={openEditPurchaseModal} canReceivePurchases={canReceivePurchases} onReceive={openReceipt} acknowledgedReceiptIds={acknowledgedReceiptIds} pagination={pagination} columnFilters={columnFilters} columnOptions={columnOptions} setColumnFilter={setColumnFilter} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
       {receivingItem ? <ModalDialog label={`Receive ${receivingItem.title}`} onClose={closeReceiptDialog} dismissOnBackdrop><form className="modal-card" onSubmit={submitReceipt}>
         <div className="panel-header compact-header"><h2>Receive {receivingItem.title}</h2><button className="secondary-action" type="button" onClick={closeReceiptDialog}>Close</button></div>
         <label className="field"><span>Quantity received ({receiptUnit})</span><input autoFocus disabled={isReceiving || receiptOutcomeUnknown || receiptStorageBlocked || receiptAlreadyRecorded || receivingItem.quantity === null} min={isDiscreteReceipt ? 1 : undefined} max={receivingItem.quantity === null ? undefined : Math.min(1000, sumReceiptQuantities([receivingItem.quantity - sumReceiptQuantities((receivingItem.receipts ?? []).map((receipt) => receipt.quantity))]))} step={isDiscreteReceipt ? "1" : "any"} required type="number" value={receiptQuantity} onChange={(event) => { setReceiptQuantity(event.target.value); beginNewReceiptOperation(); }} /></label>

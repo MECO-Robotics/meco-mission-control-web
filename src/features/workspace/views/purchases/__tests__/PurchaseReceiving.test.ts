@@ -1,3 +1,4 @@
+import { searchPurchases } from "../purchaseListModel";
 import { materialSupplyPlan } from "../../materials/materialSupplyPlan";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { submitPersistedPurchaseReceipt, submitPurchaseReceipt } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
@@ -17,13 +18,20 @@ beforeEach(() => jest.mocked(requestItem).mockReset());
 
 describe("purchase receiving UI", () => {
 
-  it("does not call the receipt API when browser storage cannot save the attempt", async () => {
+  it("finds a shipment by either identifier and refuses to receive it without durable browser storage", async () => {
+    const shipment = { ...item, trackingNumber: "BOX-901" };
+    const orders = [{ ...item, id: "other", purchaseOrderNumber: "PO-2" }, shipment];
+    const context = { tasksById: {}, vendorsById: {} };
+    const matches = searchPurchases(orders, "  po-1  ", context);
+    expect(matches).toEqual([shipment]);
+    expect(searchPurchases(orders, "box-901", context)).toEqual(matches);
+
     const reportError = jest.fn();
     const write = jest.fn();
     const outcome = await submitPersistedPurchaseReceipt({
       storage: { getItem: () => null, setItem: () => { throw new Error("quota"); } },
       scope: "account/project/season",
-      itemId: item.id,
+      itemId: matches[0].id,
       payload: { operationId: "not-sent", quantity: 1, location: "Shelf A" },
       write,
       refresh: async () => undefined,
