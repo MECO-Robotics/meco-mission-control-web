@@ -46,24 +46,12 @@ export function useTaskDetailsOverviewModel({
   const selectedPrimaryTarget = selectedPrimaryTargetId
     ? subsystemsById[selectedPrimaryTargetId] ?? null
     : null;
-  const ownerIdText = taskDraft?.ownerId ?? activeTask.ownerId ?? "";
-  const ownerText = ownerIdText
-    ? membersById[ownerIdText]?.name ?? "Unknown"
-    : isDraftEditing
-      ? "Choose owner"
-      : "Unassigned";
-  const mentorIdText = taskDraft?.mentorId ?? activeTask.mentorId ?? "";
-  const mentorText = mentorIdText
-    ? membersById[mentorIdText]?.name ?? "Unknown"
-    : isDraftEditing
-      ? "Choose mentor"
-      : "Unassigned";
-  const ownerName = editableTask.ownerId
-    ? membersById[editableTask.ownerId]?.name ?? "Unknown"
-    : "Unassigned";
-  const mentorName = editableTask.mentorId
-    ? membersById[editableTask.mentorId]?.name ?? "Unknown"
-    : "Unassigned";
+  function person(id: string | null, placeholder: string) {
+    return {
+      id,
+      name: id ? membersById[id]?.name ?? "Unknown" : isDraftEditing ? placeholder : "Unassigned",
+    };
+  }
   const subsystemText = selectedPrimaryTargetId
     ? selectedPrimaryTarget
       ? `${selectedPrimaryTarget.name} (${formatIterationVersion(selectedPrimaryTarget.iteration)})`
@@ -145,12 +133,8 @@ export function useTaskDetailsOverviewModel({
     handleMentorChange,
     handleOwnerChange,
     handleSubsystemChange,
-    mentorIdText,
-    mentorName,
-    mentorText,
-    ownerIdText,
-    ownerName,
-    ownerText,
+    mentor: person(editableTask.mentorId, "Choose mentor"),
+    owner: person(editableTask.ownerId, "Choose owner"),
     primaryTargetOptions,
     priorityPillClassName,
     priorityText,

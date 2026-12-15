@@ -1,37 +1,43 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
-import { normalizeTaskTargetPayload } from "./normalization";
+import { normalizeTaskTargetPayload, taskPartPlacement } from "./normalization";
 
 export function setTaskPrimaryTargetSelection(
   payload: TaskPayload,
   bootstrap: BootstrapPayload,
   subsystemId: string,
 ): TaskPayload {
-  const selectedSubsystem = bootstrap.subsystems.find((subsystem) => subsystem.id === subsystemId);
-  if (!selectedSubsystem) {
-    return normalizeTaskTargetPayload(payload, bootstrap, {
-      subsystemIds: [],
-      mechanismIds: [],
-      partInstanceIds: [],
-    });
+  if (subsystemId === (payload.subsystemIds[0] ?? "")) return payload;
+  if (!bootstrap.subsystems.some(item => item.id === subsystemId)) {
+    return { ...payload, subsystemIds: [], mechanismIds: [], partInstanceIds: [] };
   }
 
-  const mechanismIds = payload.mechanismIds.filter((mechanismId) =>
-    bootstrap.mechanisms.some(
-      (mechanism) => mechanism.id === mechanismId && mechanism.subsystemId === selectedSubsystem.id,
-    ),
+  const mechanismIds = payload.mechanismIds.filter(id =>
+    bootstrap.mechanisms.some(item => item.id === id && item.subsystemId === subsystemId),
   );
-  const partInstanceIds = payload.partInstanceIds.filter((partInstanceId) =>
-    bootstrap.partInstances.some(
-      (partInstance) => partInstance.id === partInstanceId &&
-        (partInstance.intendedSubsystemId === selectedSubsystem.id ||
-          (partInstance.location.kind === "installed" && partInstance.location.subsystemId === selectedSubsystem.id)),
-    ),
+  const partInstanceIds = payload.partInstanceIds.filter(id =>
+    bootstrap.partInstances.some(part => part.id === id && taskPartPlacement(part).subsystemId === subsystemId),
   );
 
   return normalizeTaskTargetPayload(payload, bootstrap, {
-    subsystemIds: [selectedSubsystem.id],
+    subsystemIds: [subsystemId],
     mechanismIds,
     partInstanceIds,
   });
+}
+
+export function removeTaskMechanism(
+  payload: TaskPayload,
+  mechanismId: string,
+  partsById: Record<string, BootstrapPayload["partInstances"][number]>,
+): TaskPayload {
+  // Any remaining child would imply this mechanism again when saved.
+  return {
+    ...payload,
+    mechanismIds: payload.mechanismIds.filter(id => id !== mechanismId),
+    partInstanceIds: payload.partInstanceIds.filter(id => {
+      const part = partsById[id];
+      return !part || taskPartPlacement(part).mechanismId !== mechanismId;
+    }),
+  };
 }

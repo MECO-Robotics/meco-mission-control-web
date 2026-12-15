@@ -5,6 +5,8 @@ import type { TaskRecord } from "@/types/recordsExecution";
 import { getWorkspaceFilterToneClassName } from "@/features/workspace/shared/filters/workspaceFilterTone";
 import { getTaskDisciplineColor } from "@/features/workspace/shared/task/taskDisciplineColors";
 import { getTaskPartInstanceLabel } from "../../../../shared/task/taskTargeting";
+import { normalizeTaskTargetPayload, taskPartPlacement } from "@/lib/appUtils/taskTargets/normalization";
+import { removeTaskMechanism } from "@/lib/appUtils/taskTargets/selection";
 import { indexRecordsById } from "@/lib/recordIds";
 import { formatIterationVersion } from "@/lib/appUtils/common";
 import { getWorkTypesForProject } from "@/lib/taskDisciplines";
@@ -38,7 +40,7 @@ export function useTaskDetailsAdvancedSectionModel({
     (mechanism) => mechanism.subsystemId === selectedPrimaryTargetId,
   );
   const projectPartInstances = bootstrap.partInstances.filter(
-    (partInstance) => partInstance.intendedSubsystemId === selectedPrimaryTargetId,
+    part => taskPartPlacement(part).subsystemId === selectedPrimaryTargetId,
   );
   const getMechanismLabel = (mechanism: BootstrapPayload["mechanisms"][number]) =>
     `${mechanism.name} (${formatIterationVersion(mechanism.iteration)})`;
@@ -84,10 +86,12 @@ export function useTaskDetailsAdvancedSectionModel({
         if (!id) return;
         setTaskDraft?.(current => current[field].includes(id)
           ? current
-          : { ...current, [field]: [...current[field], id] });
+          : normalizeTaskTargetPayload(current, bootstrap, { ...current, [field]: [...current[field], id] }));
       },
       remove(id: string) {
-        setTaskDraft?.(current => ({ ...current, [field]: current[field].filter(item => item !== id) }));
+        setTaskDraft?.(current => field === "mechanismIds"
+          ? removeTaskMechanism(current, id, partInstancesById)
+          : { ...current, partInstanceIds: current.partInstanceIds.filter(item => item !== id) });
       },
     };
   }
