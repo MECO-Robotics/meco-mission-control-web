@@ -2,7 +2,7 @@ import { localCommandError, newLocalId } from "./commandValues";
 import { buildTaskDependencyPayload } from "@/features/workspace/tasks/domain/taskPayloadNormalization";
 import { resolveTaskTargetIds } from "@/lib/appUtils/taskTargets/normalization";
 import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
-import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
+import { isTaskDependencySatisfied } from "@/lib/taskDependencies";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskDependencyPayload, TaskEditCommand } from "@/types/payloads/task";
 

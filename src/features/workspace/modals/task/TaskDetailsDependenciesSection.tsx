@@ -54,7 +54,7 @@ export function TaskDetailsDependenciesSection({
     }
   }, [activeTask.id, placeholderDependencyKey]);
 
-  const targets = useMemo(() => taskDependencyTargets(bootstrap), [bootstrap]);
+  const targets = useMemo(() => taskDependencyTargets(bootstrap, activeTask.id), [activeTask.id, bootstrap]);
   const dependencyRows = (
     taskDraft?.taskDependencies ??
     getTaskDependencyDrafts(activeTask, bootstrap)

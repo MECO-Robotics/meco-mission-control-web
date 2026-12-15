@@ -68,7 +68,12 @@ it("retries dependency creation after the Task write has succeeded", async () =>
 it("keeps the opening values across workspace refresh, a lost reply and a conflicting retry", async () => {
   const { render, dependencies } = setup();
   const task = dependencies.bootstrap.tasks[0];
+  // The project view omits a completed prerequisite in another project.
+  const prerequisite = { ...task, id: "other", projectId: "other-project", status: "complete" as const };
+  dependencies.bootstrap = { ...dependencies.bootstrap, tasks: [task, prerequisite],
+    taskDependencies: [{ id: "hidden-edge", taskId: task.id, refId: prerequisite.id, kind: "task", dependencyType: "hard", requiredState: "complete", createdAt: "today" }] };
   render().openEditTaskModal(task);
+  expect(render().taskDraft.taskDependencies).toMatchObject([{ id: "hidden-edge" }]);
   render().setTaskDraft(current => ({ ...current, title: "Edited from web" }));
   dependencies.bootstrap = { ...dependencies.bootstrap, tasks: [{ ...task, title: "Another editor's title" }],
     taskDependencies: [{ id: "new-edge", taskId: task.id, refId: "other", kind: "task", dependencyType: "soft", requiredState: "complete", createdAt: "today" }] };

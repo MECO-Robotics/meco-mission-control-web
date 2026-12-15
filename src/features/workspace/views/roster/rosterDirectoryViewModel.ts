@@ -37,7 +37,6 @@ interface DirectoryOptions {
   members: MemberRecord[];
   team: BootstrapPayload;
   groups: ResponsibleGroupRecord[];
-  projectId?: string;
   insightById: ReadonlyMap<string, RosterInsightsMember>;
   peopleFilter: RosterPeopleFilter;
   peopleSort: string;
@@ -46,14 +45,14 @@ interface DirectoryOptions {
 }
 
 export function buildRosterDirectory(options: DirectoryOptions, today = formatLocalDate(new Date())) {
-  const { team, projectId, peopleFilter, peopleSort, insightById } = options;
+  const { team, peopleFilter, peopleSort, insightById } = options;
   const presentMemberIds = new Set((team.attendanceRecords ?? [])
     .filter(record => record.date === today && record.totalHours > 0)
     .map(record => record.memberId));
   const available = peopleFilter === "available" ? availableStudents(team, presentMemberIds, today) : null;
   const groupsByMember = new Map<string, ResponsibleGroupRecord[]>();
   for (const group of options.groups) {
-    if (group.isArchived || (projectId && !group.projectIds.includes(projectId))) continue;
+    if (group.isArchived) continue;
     for (const id of group.memberIds) {
       const groups = groupsByMember.get(id) ?? [];
       groups.push(group);

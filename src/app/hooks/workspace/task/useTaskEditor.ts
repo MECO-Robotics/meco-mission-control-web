@@ -93,7 +93,8 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     setTaskSaveError(null);
     setActiveTimelineTaskDetailId(null);
     setActiveTaskId(task.id);
-    const draft = taskToPayload(task, scopedBootstrap);
+    // Dependency edits compare the complete opening set, including hidden targets.
+    const draft = taskToPayload(task, bootstrap);
     opening.current = { record: task, draft: normalizeTaskPayload(draft) };
     setTaskDraft(applyTaskEditIntentToDraft(draft, options));
     setShowTimelineCreateToggleInTaskModal(false);

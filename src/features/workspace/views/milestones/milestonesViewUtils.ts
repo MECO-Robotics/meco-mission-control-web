@@ -1,10 +1,10 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneStatus, ReadinessStatus } from "@/types/common";
 import type { MilestoneRecord } from "@/types/recordsExecution";
-import { filterSelectionIncludes, filterSelectionIntersects, filterSelectionMatchesTaskPeople } from "@/features/workspace/shared/filters/workspaceFilterUtils";
+import { filterSelectionIncludes, filterSelectionMatchesTaskPeople } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
-import { getMilestoneProjectIds } from "@/features/workspace/shared/events/eventProjectUtils";
+import { isInProjectScope, projectContextLabel } from "@/lib/projectScope";
 import { getMilestoneTypeStyle } from "@/features/workspace/shared/events/eventStyles";
 
 export type MilestoneSortField = "startAt" | "title" | "type";
@@ -61,26 +61,10 @@ export function buildMilestoneProjectLabels(
   projectsById: Record<string, BootstrapPayload["projects"][number]>,
   scopedProjectIds: string[],
 ) {
-  const labels: Record<string, string> = {};
-
-  milestones.forEach((milestone) => {
-    const relatedProjectIds = getMilestoneProjectIds(milestone);
-
-    if (
-      relatedProjectIds.length === 0 ||
-      (relatedProjectIds.length === scopedProjectIds.length &&
-        relatedProjectIds.every((projectId) => scopedProjectIds.includes(projectId)))
-    ) {
-      labels[milestone.id] = "All projects";
-    } else if (relatedProjectIds.length === 1) {
-      labels[milestone.id] = projectsById[relatedProjectIds[0]]?.name ?? "Unknown project";
-    } else {
-      const firstProjectName = projectsById[relatedProjectIds[0]]?.name ?? "Multiple projects";
-      labels[milestone.id] = `${firstProjectName} +${relatedProjectIds.length - 1}`;
-    }
-  });
-
-  return labels;
+  const allProjectIds = new Set(scopedProjectIds);
+  return Object.fromEntries(milestones.map(milestone => [
+    milestone.id, projectContextLabel(milestone.projectIds, projectsById, allProjectIds),
+  ]));
 }
 
 export function formatMilestoneStatusLabel(status: MilestoneStatus | undefined) {
@@ -188,15 +172,8 @@ export function filterAndSortMilestones({
   }
 
   if (isAllProjectsView && projectFilter.length > 0) {
-    result = result.filter((milestone) => {
-      const milestoneProjectIds = getMilestoneProjectIds(milestone);
-
-      if (milestoneProjectIds.length === 0) {
-        return true;
-      }
-
-      return filterSelectionIntersects(projectFilter, milestoneProjectIds);
-    });
+    const projectIds = new Set(projectFilter);
+    result = result.filter(milestone => isInProjectScope(milestone, projectIds));
   }
 
   if (typeFilter.length > 0) {
@@ -210,7 +187,7 @@ export function filterAndSortMilestones({
       return (
         milestone.title.toLowerCase().includes(search) ||
         milestone.description.toLowerCase().includes(search) ||
-        getMilestoneProjectIds(milestone)
+        milestone.projectIds
           .map((projectId) => projectsById[projectId]?.name ?? "")
           .join(" ")
           .toLowerCase()

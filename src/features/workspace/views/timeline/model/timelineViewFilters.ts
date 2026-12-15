@@ -1,9 +1,6 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord, TaskRecord } from "@/types/recordsExecution";
-import {
-  getMilestoneProjectIds,
-  isProjectScopedEventVisible,
-} from "@/features/workspace/shared/events";
+import { isInProjectScope } from "@/lib/projectScope";
 import { TASK_PRIORITY_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
 import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
 import {
@@ -114,7 +111,7 @@ export function filterTimelineMilestonesByProjectSelection({
   }
 
   return milestones.filter((milestone) =>
-    isProjectScopedEventVisible(getMilestoneProjectIds(milestone), scopedProjectIdSet),
+    isInProjectScope(milestone, scopedProjectIdSet),
   );
 }
 

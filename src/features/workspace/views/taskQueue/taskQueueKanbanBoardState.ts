@@ -1,3 +1,4 @@
+import { getTaskWaitingOnDependencies } from "@/lib/taskDependencies";
 import * as React from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -8,10 +9,7 @@ import { TimelineTaskStatusLogo } from "@/features/workspace/views/timeline/Time
 import type { TimelineTaskStatusSignal } from "@/features/workspace/views/timeline/timelineGridBodyUtils";
 
 import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
-import {
-  getTaskOpenBlockersForTask,
-  getTaskWaitingOnDependencies,
-} from "@/features/workspace/shared/task/taskPlanning";
+import { getOpenTaskBlockers } from "@/features/workspace/shared/task/taskPlanning";
 
 export type TaskQueueBoardState = TaskStatus | "blocked" | "waiting-on-dependency";
 
@@ -81,7 +79,7 @@ export function getTaskQueueBoardState(
   task: TaskRecord,
   bootstrap: BootstrapPayload,
 ): TaskQueueBoardState {
-  if (getTaskOpenBlockersForTask(task.id, bootstrap).length > 0) {
+  if (getOpenTaskBlockers(task.id, bootstrap).length > 0) {
     return "blocked";
   }
 

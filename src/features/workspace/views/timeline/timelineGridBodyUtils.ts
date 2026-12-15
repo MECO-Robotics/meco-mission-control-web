@@ -1,6 +1,7 @@
+import { getTaskWaitingOnDependencies } from "@/lib/taskDependencies";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskStatus } from "@/types/common";
-import { getTaskOpenBlockersForTask, getTaskWaitingOnDependencies } from "@/features/workspace/shared/task/taskPlanning";
+import { getOpenTaskBlockers } from "@/features/workspace/shared/task/taskPlanning";
 
 export type TimelineTaskStatusSignal = TaskStatus | "blocked" | "waiting-on-dependency";
 
@@ -11,7 +12,7 @@ function getTimelineTaskStatusSignalForTask(
   if (task.status === "complete") return "complete";
   if (task.status === "unrecorded") return "unrecorded";
 
-  if (task.isBlocked || getTaskOpenBlockersForTask(task.id, bootstrap).length > 0) {
+  if (task.isBlocked || getOpenTaskBlockers(task.id, bootstrap).length > 0) {
     return "blocked";
   }
 

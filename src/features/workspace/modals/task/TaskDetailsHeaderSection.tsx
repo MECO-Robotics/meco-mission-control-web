@@ -3,7 +3,7 @@ import type { TaskRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "../../shared/table/workspaceTableChrome";
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";
 import { formatTaskStatusLabel } from "../../shared/model/workspaceOptions";
-import { getTaskOpenBlockersForTask } from "../../shared/task/taskPlanning";
+import { getOpenTaskBlockers } from "../../shared/task/taskPlanning";
 import type { TaskDetailsSectionProps } from "./taskModalTypes";
 import { getTimelineTaskStatusSignal } from "../../views/timeline/timelineGridBodyUtils";
 import { TimelineTaskStatusLogo } from "../../views/timeline/TimelineTaskStatusLogo";
@@ -73,7 +73,7 @@ export function TaskDetailsHeaderSection({
   const editableTask = taskDraft ?? activeTask;
   const targetMilestoneRef = editableTask.scheduleRefs.find((ref) => ref.kind === "milestone");
   const linkedMilestone = bootstrap.milestones.find(({ id }) => id === targetMilestoneRef?.id);
-  const openBlockers = getTaskOpenBlockersForTask(activeTask.id, bootstrap);
+  const openBlockers = getOpenTaskBlockers(activeTask.id, bootstrap);
   const isBlockedByDependency = openBlockers.length > 0;
   const statusText = taskDraft?.status ?? activeTask.status;
   const statusPreviewTask = taskDraft ? { ...activeTask, status: statusText } : activeTask;

@@ -31,7 +31,7 @@ export function getTaskPartInstanceLabel(
 }
 
 // Resolve links and picker choices against the same workspace snapshot.
-export function taskDependencyTargets(bootstrap: BootstrapPayload) {
+export function taskDependencyTargets(bootstrap: BootstrapPayload, sourceTaskId?: string) {
   const tasks = indexRecordsById(bootstrap.tasks);
   const milestones = indexRecordsById(bootstrap.milestones);
   const parts = indexRecordsById(bootstrap.partInstances);
@@ -53,7 +53,9 @@ export function taskDependencyTargets(bootstrap: BootstrapPayload) {
       return Object.values(parts)
         .map(part => ({ id: part.id, name: getTaskPartInstanceLabel(part, definitions), icon }));
     }
-    const records = kind === "task" ? Object.values(tasks) : Object.values(milestones);
+    const records = kind === "task"
+      ? Object.values(tasks).filter(task => task.id !== sourceTaskId)
+      : Object.values(milestones);
     return records.sort((a, b) => a.title.localeCompare(b.title))
       .map(item => ({ id: item.id, name: item.title, icon }));
   }

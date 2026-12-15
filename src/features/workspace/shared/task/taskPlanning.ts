@@ -2,24 +2,63 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPlanningState } from "@/types/common";
 import type { TaskRecord } from "@/types/recordsExecution";
 
-import {
-  getCriticalPathHours,
-  getOpenTaskBlockers,
-  getTaskDependencyRecords,
-  HARD_DEPENDENCY_TYPES,
-  isTaskDependencySatisfied,
-} from "./taskPlanningInternals";
+import { getRemainingHours } from "@/lib/taskWorkload";
+import { getTaskWaitingOnDependencies } from "@/lib/taskDependencies";
+import { uniqueIds } from "@/lib/recordIds";
 
-export function getTaskWaitingOnDependencyRecords(
+export function getOpenTaskBlockers(taskId: string, bootstrap: BootstrapPayload) {
+  return bootstrap.risks.filter((risk) =>
+    risk.blocksWork && risk.status !== "resolved" && risk.relatedTargets.some((target) => target.kind === "task" && target.id === taskId),
+  );
+}
+
+function getBlockingUpstreamTaskIds(taskId: string, bootstrap: BootstrapPayload) {
+  return uniqueIds(
+    bootstrap.taskDependencies
+      .filter(
+        (dependency) =>
+          dependency.taskId === taskId &&
+          dependency.kind === "task" &&
+          dependency.dependencyType === "hard",
+      )
+      .map((dependency) => dependency.refId),
+  );
+}
+
+function getCriticalPathHours(
   taskId: string,
   bootstrap: BootstrapPayload,
+  memo: Map<string, number>,
+  visiting: Set<string>,
 ) {
-  return getTaskDependencyRecords(bootstrap).filter(
-    (dependency) =>
-      dependency.taskId === taskId &&
-      HARD_DEPENDENCY_TYPES.has(dependency.dependencyType) &&
-      !isTaskDependencySatisfied(dependency, bootstrap),
-  );
+  if (memo.has(taskId)) {
+    return memo.get(taskId) ?? 0;
+  }
+
+  if (visiting.has(taskId)) {
+    return 0;
+  }
+
+  visiting.add(taskId);
+  const task = bootstrap.tasks.find(item => item.id === taskId);
+  if (!task || task.status === "complete") {
+    memo.set(taskId, 0);
+    visiting.delete(taskId);
+    return 0;
+  }
+
+  let longestUpstream = 0;
+  getBlockingUpstreamTaskIds(taskId, bootstrap).forEach((upstreamTaskId) => {
+    const upstreamHours = getCriticalPathHours(upstreamTaskId, bootstrap, memo, visiting);
+    if (upstreamHours > longestUpstream) {
+      longestUpstream = upstreamHours;
+    }
+  });
+
+  const total = getRemainingHours(task) + longestUpstream;
+  memo.set(taskId, total);
+  visiting.delete(taskId);
+  return total;
 }
 
 export function getTaskPlanningState(
@@ -35,15 +74,13 @@ export function getTaskPlanningState(
     return "blocked";
   }
 
-  if (getTaskWaitingOnDependencyRecords(task.id, bootstrap).length > 0) {
+  if (getTaskWaitingOnDependencies(task.id, bootstrap).length > 0) {
     return "waiting-on-dependency";
   }
 
-  const hoursUntilDeadline = (() => {
-    const deadline = new Date(`${task.dueDate}T12:00:00Z`);
-    const deltaMs = deadline.getTime() - now.getTime();
-    return deltaMs <= 0 ? 0 : deltaMs / (1000 * 60 * 60);
-  })();
+  if (!task.dueDate) return "ready";
+  const deadline = new Date(`${task.dueDate}T12:00:00Z`);
+  const hoursUntilDeadline = (deadline.getTime() - now.getTime()) / 3_600_000;
 
   if (hoursUntilDeadline <= 0) {
     return "overdue";
@@ -62,10 +99,6 @@ export function getTaskPlanningState(
 
   return "ready";
 }
-
-export const getTaskOpenBlockersForTask = getOpenTaskBlockers;
-
-export const getTaskWaitingOnDependencies = getTaskWaitingOnDependencyRecords;
 
 export function groupTasksByPlanningState(tasks: TaskRecord[], bootstrap: BootstrapPayload) {
   const grouped: Record<TaskPlanningState, TaskRecord[]> = {

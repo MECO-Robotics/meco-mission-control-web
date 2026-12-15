@@ -1,6 +1,6 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskDependencyRecord, TaskRecord } from "@/types/recordsExecution";
-import { getTaskWaitingOnDependencyRecords } from "@/features/workspace/shared/task/taskPlanning";
+import { getTaskWaitingOnDependencies } from "@/lib/taskDependencies";
 import { taskDependencyTargets } from "@/features/workspace/shared/task/taskTargeting";
 
 export interface HomeDependencySelection { kind: TaskDependencyRecord["kind"]; id: string }
@@ -23,7 +23,7 @@ export function buildHomeDependencyModel(tasks: TaskRecord[], bootstrap: Bootstr
   const waitingFor = (id: string) => {
     let dependencies = waitingByTask.get(id);
     if (!dependencies) {
-      dependencies = getTaskWaitingOnDependencyRecords(id, bootstrap);
+      dependencies = getTaskWaitingOnDependencies(id, bootstrap);
       waitingByTask.set(id, dependencies);
     }
     return dependencies;

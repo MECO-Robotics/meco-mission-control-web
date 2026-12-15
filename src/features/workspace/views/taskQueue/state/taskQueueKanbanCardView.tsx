@@ -5,7 +5,7 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { OpenEditTaskModalOptions } from "@/types/taskEditIntent";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { formatDate } from "@/lib/appUtils/common";
-import { getTaskOpenBlockersForTask } from "@/features/workspace/shared/task/taskPlanning";
+import { getOpenTaskBlockers } from "@/features/workspace/shared/task/taskPlanning";
 import { TaskAssigneeSummary } from "@/features/workspace/shared/task/TaskAssigneeSummary";
 import { getTaskQueueCardContextLabel, TaskPriorityBadge } from "../taskQueueKanbanCardMeta";
 import { getTaskQueueBoardState } from "../taskQueueKanbanBoardState";
@@ -48,7 +48,7 @@ export function TaskQueueCard({
 }: TaskQueueCardProps) {
   const deadline = getTaskCardDeadline(task);
   const context = getTaskQueueCardContextLabel(task, projectsById[task.projectId]?.projectType, subsystemsById, workstreamsById);
-  const blockers = getTaskOpenBlockersForTask(task.id, bootstrap);
+  const blockers = getOpenTaskBlockers(task.id, bootstrap);
   const needsHelp = bootstrap.risks.some((risk) => risk.category === "help" && risk.status !== "resolved" &&
     risk.relatedTargets.some((target) => target.kind === "task" && target.id === task.id));
 

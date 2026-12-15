@@ -3,8 +3,8 @@ import type { TaskRecord } from "@/types/recordsExecution";
 import { getTimelineTaskStatusSignal } from "../timelineGridBodyUtils";
 import { dateDiffInDays } from "@/lib/appUtils/common";
 import { taskDependencyTargets } from "@/features/workspace/shared/task/taskTargeting";
-import { getTaskOpenBlockersForTask, getTaskWaitingOnDependencies } from "@/features/workspace/shared/task/taskPlanning";
-import { isTaskDependencySatisfied } from "@/features/workspace/shared/task/taskPlanningInternals";
+import { getOpenTaskBlockers } from "@/features/workspace/shared/task/taskPlanning";
+import { getTaskWaitingOnDependencies, isTaskDependencySatisfied } from "@/lib/taskDependencies";
 import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
 
 export type GroupBy = "team" | "subsystem";
@@ -78,7 +78,7 @@ export function getProductTimelineTaskSpan(task: TaskRecord, days: string[]) {
 }
 
 export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: BootstrapPayload, today: string) {
-  const blockers = getTaskOpenBlockersForTask(task.id, bootstrap);
+  const blockers = getOpenTaskBlockers(task.id, bootstrap);
   const waiting = getTaskWaitingOnDependencies(task.id, bootstrap);
   const signal = getTimelineTaskStatusSignal(task, bootstrap);
   const state = ({
@@ -117,5 +117,5 @@ export function getProductTimelineInspection(task: TaskRecord, bootstrap: Bootst
     task: targets.task(dependency.taskId),
     state: dependency.dependencyType === "soft" ? "Advisory" : "Hard prerequisite",
   }));
-  return { incoming, downstream, blockers: getTaskOpenBlockersForTask(task.id, bootstrap) };
+  return { incoming, downstream, blockers: getOpenTaskBlockers(task.id, bootstrap) };
 }

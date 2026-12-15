@@ -91,7 +91,6 @@ export const RosterView: React.FC<RosterViewProps> = ({
     members: bootstrap.members,
     groups: bootstrap.responsibleGroups,
     team: availabilityBootstrap,
-    projectId: selectedProject?.id,
     insightById, peopleFilter, peopleSort, peopleSortDirection, searchText,
   });
 

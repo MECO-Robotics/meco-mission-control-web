@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { indexRecordsById } from "@/lib/recordIds";
-import { isMeetingVisibleInProjectScope } from "@/features/workspace/shared/events";
+import { isInProjectScope } from "@/lib/projectScope";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import {
   filterSelectionMatchesTaskPeople,
@@ -134,7 +134,7 @@ export function useTimelineViewScope({
   ]);
   const scopedMeetings = useMemo(() => {
     const meetings = (bootstrap.meetings ?? []).filter((meeting) =>
-      isMeetingVisibleInProjectScope(meeting, filteredProjectIdSet),
+      isInProjectScope(meeting, filteredProjectIdSet),
     );
     if (normalizedSearch.length === 0) {
       return meetings;

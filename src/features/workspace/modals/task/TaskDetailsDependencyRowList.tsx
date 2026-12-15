@@ -1,3 +1,4 @@
+import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
 import type { DropdownOption } from "../../shared/model/workspaceTypes";
 import type { Dispatch, SetStateAction } from "react";
 import type { TaskDependencyKind, TaskDependencyType } from "@/types/common";
@@ -65,21 +66,21 @@ export function TaskDetailsDependencyRowList({
               <label className="field task-details-dependency-editor-field">
                 <span style={{ color: "var(--text-title)" }}>Type</span>
                 <FilterDropdown
-                  allLabel="Select dependency type"
-                  ariaLabel="Set dependency type"
+                  allLabel="Select dependency kind"
+                  ariaLabel="Set dependency kind"
                   buttonInlineEditField={`dependency-kind-${index}`}
                   className="task-queue-filter-menu-submenu task-details-dependency-kind-menu"
                   icon={<IconTasks />}
                   menuClassName="task-details-dependency-menu-popup"
-                  onChange={(selection) =>
-                    updateDependencyDraft(dependency.key, {
-                      kind: selection[0] as TaskDependencyKind,
-                      refId: "",
-                    })
-                  }
+                  onChange={([kind]) => {
+                    if (kind && kind !== dependency.kind) {
+                      updateDependencyDraft(dependency.key, { kind: kind as TaskDependencyKind, refId: "" });
+                    }
+                  }}
                   options={TASK_DEPENDENCY_KIND_OPTIONS}
                   portalMenu
                   portalMenuPlacement="below"
+                  showAllOption={false}
                   singleSelect
                   value={[dependency.kind]}
                 />
@@ -98,9 +99,14 @@ export function TaskDetailsDependencyRowList({
                       refId: selection[0] ?? "",
                     })
                   }
-                  options={getDependencyTargetOptions(dependency.kind)}
+                  options={includeSelectedOptions(
+                    getDependencyTargetOptions(dependency.kind),
+                    [dependency.refId],
+                    id => `${dependency.name} · ${id}`,
+                  )}
                   portalMenu
                   portalMenuPlacement="below"
+                  showAllOption={false}
                   singleSelect
                   value={dependency.refId ? [dependency.refId] : []}
                 />
@@ -173,6 +179,7 @@ export function TaskDetailsDependencyRowList({
                   options={dependencyTypeOptions}
                   portalMenu
                   portalMenuPlacement="below"
+                  showAllOption={false}
                   singleSelect
                   value={[dependency.dependencyType ?? "hard"]}
                 />
