@@ -26,12 +26,12 @@ export function useWorkspaceSearchHighlight(query: string, searchRef: RefObject<
           attributeFilter: ["hidden", "aria-hidden", "contenteditable", "role"] });
       }
       const document = content.ownerDocument;
-      const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
-        acceptNode: node => node.parentElement?.closest(excludedText) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
-      });
+      const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
       let node: Node | null;
       while ((node = walker.nextNode())) {
-        for (const match of findSearchMatches(node.textContent ?? "", query)) {
+        const matches = findSearchMatches(node.textContent ?? "", query);
+        if (!matches.length || node.parentElement?.closest(excludedText)) continue;
+        for (const match of matches) {
           const range = document.createRange();
           range.setStart(node, match.start);
           range.setEnd(node, match.end);

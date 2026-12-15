@@ -58,6 +58,8 @@ Work logs match the displayed project and date, raw date, source reference, reco
 
 Kanban and Schedule share task search across title, summary, project, subsystem, workstream, priority and status. Clearing menu filters keeps the query. Clearing from an empty result also removes the query. Keep workspace scope, sorting and grouping unchanged.
 
+Task search reuses normalized text while the query is active. Replace changed task and label arrays so both views refresh their search text. Schedule computes bar positions and display details only for tasks in the current date range. Agenda and handoff inspection keep their own scope.
+
 Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.
 
 A task creation retry in the same editor reuses the original POST and operation ID. Once the server acknowledges creation, the editor sends changes and dependencies through the same conditional PATCH used for an existing task. The initial dependency list is empty. After a lost PATCH response, retry the submitted edit before applying further changes, including reverts. Every dependency needs a target until explicitly removed. Conflicting additions require a refresh and review.

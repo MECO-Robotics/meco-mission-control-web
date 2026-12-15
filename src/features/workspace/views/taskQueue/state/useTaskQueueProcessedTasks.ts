@@ -1,4 +1,4 @@
-import { filterWorkspaceTasks, taskTargetOptions } from "@/features/workspace/shared/task/taskFilters";
+import { useFilteredWorkspaceTasks, taskTargetOptions } from "@/features/workspace/shared/task/taskFilters";
 import { getTaskQueueCardContextLabel } from "../taskQueueKanbanCardMeta";
 import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { useMemo } from "react";
@@ -60,14 +60,14 @@ export function useTaskQueueProcessedTasks({
     })),
     [bootstrap.workTypes],
   );
+  const tasks = useFilteredWorkspaceTasks(bootstrap, {
+    activePersonFilter, isAllProjectsView, projectFilter, workTypeFilter: disciplineFilter,
+    priorityFilter, statusFilter, subsystemFilter, searchFilter,
+  });
   const processedTasks = useMemo(() => {
-    const tasks = filterWorkspaceTasks(bootstrap, {
-      activePersonFilter, isAllProjectsView, projectFilter, workTypeFilter: disciplineFilter,
-      priorityFilter, statusFilter, subsystemFilter, searchFilter,
-    });
     const filtered = ownerFilter.length
       ? tasks.filter(task => taskAssigneeIds(task).some(id => ownerFilter.includes(id)))
-      : tasks;
+      : [...tasks];
     const sortValue = (task: TaskRecord): number | string => {
       if (sortField === "priority") return PRIORITY_VALUES.get(task.priority) ?? 0;
       if (sortField === "status") return TASK_STATUS_ORDER.indexOf(getTaskStatusSignal(task, bootstrap));
@@ -87,9 +87,8 @@ export function useTaskQueueProcessedTasks({
       return sortOrder === "asc" ? order : -order;
     });
   }, [
-    activePersonFilter, bootstrap, disciplineFilter, workTypesById, isAllProjectsView,
-    membersById, ownerFilter, priorityFilter, projectFilter, projectsById, searchFilter,
-    sortField, sortOrder, statusFilter, subsystemFilter, subsystemsById, workstreamsById,
+    bootstrap, membersById, ownerFilter, projectsById, sortField, sortOrder,
+    subsystemsById, tasks, workstreamsById, workTypesById,
   ]);
 
   return { disciplineOptions, processedTasks, projectsById, subsystemFilterOptions, workstreamsById };
