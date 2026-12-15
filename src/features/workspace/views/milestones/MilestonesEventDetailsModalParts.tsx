@@ -1,4 +1,4 @@
-import { TimelineTaskStatusLogo } from "@/features/workspace/views/timeline/TimelineTaskStatusLogo";
+import { TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import type { MilestoneRecord } from "@/types/recordsExecution";
@@ -57,7 +57,7 @@ export function MilestoneDetailsStatusIcon({
       title={label}
     >
       <span className="task-detail-header-status-icon">
-        <TimelineTaskStatusLogo compact signal={state} />
+        <TaskStatusLogo compact signal={state} />
       </span>
       <span className="task-detail-header-status-caption">{label}</span>
     </span>

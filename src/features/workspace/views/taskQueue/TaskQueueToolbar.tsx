@@ -8,7 +8,7 @@ import type { FilterSelection } from "@/features/workspace/shared/filters/worksp
 import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
 import { SortDirectionToggle } from "@/features/workspace/shared/filters/SortDirectionToggle";
 
-import { TaskQueueCompactFilterMenu } from "./TaskQueueCompactFilterMenu";
+import { TaskFilterMenu } from "@/features/workspace/shared/task/TaskFilterMenu";
 import {
   clampTaskQueueZoom,
   formatTaskQueueZoomLabel,
@@ -42,16 +42,12 @@ interface TaskQueueToolbarProps {
   setSortOrder: Dispatch<SetStateAction<"asc" | "desc">>;
   setStatusFilter: Dispatch<SetStateAction<FilterSelection>>;
   setSubsystemFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setSubsystemIterationFilter: Dispatch<SetStateAction<FilterSelection>>;
   setTaskQueueZoom: Dispatch<SetStateAction<number>>;
-  showSubsystemIterationFilter: boolean;
   sortField: TaskSortField;
   sortOrder: "asc" | "desc";
   statusFilter: FilterSelection;
   subsystemFilter: FilterSelection;
   subsystemFilterOptions: DropdownOption[];
-  subsystemIterationFilter: FilterSelection;
-  subsystemIterationOptions: DropdownOption[];
   taskSortIsDefault: boolean;
   taskQueueZoom: number;
 }
@@ -77,16 +73,12 @@ export function TaskQueueToolbar({
   setSortOrder,
   setStatusFilter,
   setSubsystemFilter,
-  setSubsystemIterationFilter,
   setTaskQueueZoom,
-  showSubsystemIterationFilter,
   sortField,
   sortOrder,
   statusFilter,
   subsystemFilter,
   subsystemFilterOptions,
-  subsystemIterationFilter,
-  subsystemIterationOptions,
   taskSortIsDefault,
   taskQueueZoom,
 }: TaskQueueToolbarProps) {
@@ -96,28 +88,24 @@ export function TaskQueueToolbar({
         actionCount={2}
         actions={
           <>
-            <TaskQueueCompactFilterMenu
+            <TaskFilterMenu view="kanban"
               activeFilterCount={activeFilterCount}
               bootstrap={bootstrap}
-              disciplineFilter={disciplineFilter}
-              disciplineOptions={disciplineOptions}
+              workTypeFilter={disciplineFilter}
+              workTypeFilterOptions={disciplineOptions}
               isAllProjectsView={isAllProjectsView}
               ownerFilter={ownerFilter}
               priorityFilter={priorityFilter}
               projectFilter={projectFilter}
-              setDisciplineFilter={setDisciplineFilter}
+              setWorkTypeFilter={setDisciplineFilter}
               setOwnerFilter={setOwnerFilter}
               setPriorityFilter={setPriorityFilter}
               setProjectFilter={setProjectFilter}
               setStatusFilter={setStatusFilter}
               setSubsystemFilter={setSubsystemFilter}
-              setSubsystemIterationFilter={setSubsystemIterationFilter}
-              showSubsystemIterationFilter={showSubsystemIterationFilter}
               statusFilter={statusFilter}
               subsystemFilter={subsystemFilter}
               subsystemFilterOptions={subsystemFilterOptions}
-              subsystemIterationFilter={subsystemIterationFilter}
-              subsystemIterationOptions={subsystemIterationOptions}
             />
             <CompactFilterMenu
               activeCount={(taskSortIsDefault ? 0 : 1) + (groupBy === DEFAULT_TASK_GROUP_BY ? 0 : 1)}

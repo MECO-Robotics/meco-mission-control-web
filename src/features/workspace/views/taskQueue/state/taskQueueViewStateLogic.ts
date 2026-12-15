@@ -1,6 +1,5 @@
-import { getSelectedSubsystemId } from "@/features/workspace/shared/task/taskFilters";
 import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -10,13 +9,6 @@ import { useFilterChangeMotionClass } from "@/features/workspace/shared/filters/
 import type { TaskQueueBoardState } from "../taskQueueKanbanBoardState";
 import type { TaskSortField } from "../taskQueueViewState";
 import { useTaskQueueProcessedTasks } from "./useTaskQueueProcessedTasks";
-
-const SUBSYSTEM_ITERATION_DISCIPLINE_CODES = new Set<string>([
-  "design",
-  "manufacturing",
-  "assembly",
-  "electrical",
-]);
 
 export interface TaskQueueViewStateLogicArgs {
   activePersonFilter: FilterSelection;
@@ -32,12 +24,10 @@ export interface TaskQueueViewStateLogicArgs {
   searchFilter: string;
   setFocusedBoardState: Dispatch<SetStateAction<TaskQueueBoardState | null>>;
   setProjectFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setSubsystemIterationFilter: Dispatch<SetStateAction<FilterSelection>>;
   sortField: TaskSortField;
   sortOrder: "asc" | "desc";
   statusFilter: FilterSelection;
   subsystemFilter: FilterSelection;
-  subsystemIterationFilter: FilterSelection;
   subsystemsById: Record<string, BootstrapPayload["subsystems"][number]>;
 }
 
@@ -55,46 +45,17 @@ export function useTaskQueueViewStateLogic({
   searchFilter,
   setFocusedBoardState,
   setProjectFilter,
-  setSubsystemIterationFilter,
   sortField,
   sortOrder,
   statusFilter,
   subsystemFilter,
-  subsystemIterationFilter,
   subsystemsById,
 }: TaskQueueViewStateLogicArgs) {
-  const selectedSubsystemId = getSelectedSubsystemId(subsystemFilter);
-  const showSubsystemIterationFilter = useMemo(() => {
-    if (!selectedSubsystemId) {
-      return false;
-    }
-
-    const hasIterationSensitiveTask = bootstrap.tasks.some((task) => {
-      const disciplineCode = task.workTypeId
-        ? workTypesById[task.workTypeId]?.code
-        : null;
-
-      return (
-        Boolean(disciplineCode && SUBSYSTEM_ITERATION_DISCIPLINE_CODES.has(disciplineCode)) &&
-        task.subsystemIds.includes(selectedSubsystemId)
-      );
-    });
-
-    if (hasIterationSensitiveTask) {
-      return true;
-    }
-
-    return bootstrap.mechanisms.some(
-      (mechanism) => mechanism.subsystemId === selectedSubsystemId,
-    );
-  }, [bootstrap.mechanisms, bootstrap.tasks, workTypesById, selectedSubsystemId]);
-
   const {
     disciplineOptions,
     processedTasks,
     projectsById,
     subsystemFilterOptions,
-    subsystemIterationOptions,
     workstreamsById,
   } = useTaskQueueProcessedTasks({
     activePersonFilter,
@@ -111,8 +72,6 @@ export function useTaskQueueViewStateLogic({
     sortOrder,
     statusFilter,
     subsystemFilter,
-    subsystemIterationFilter,
-    showSubsystemIterationFilter,
     subsystemsById,
   });
 
@@ -129,12 +88,6 @@ export function useTaskQueueViewStateLogic({
       setProjectFilter((current) => current.filter((projectId) => projectIds.has(projectId)));
     }
   }, [bootstrap.projects, isAllProjectsView, projectFilter, setProjectFilter]);
-
-  useEffect(() => {
-    if (!showSubsystemIterationFilter && subsystemIterationFilter.length > 0) {
-      setSubsystemIterationFilter([]);
-    }
-  }, [setSubsystemIterationFilter, showSubsystemIterationFilter, subsystemIterationFilter]);
 
   useEffect(() => {
     if (focusedBoardState === null) {
@@ -180,14 +133,12 @@ export function useTaskQueueViewStateLogic({
     sortOrder,
     statusFilter,
     subsystemFilter,
-    subsystemIterationFilter,
   ]);
 
   const activeFilterCount = [
     isAllProjectsView ? projectFilter : [],
     disciplineFilter,
     subsystemFilter,
-    showSubsystemIterationFilter ? subsystemIterationFilter : [],
     ownerFilter,
     statusFilter,
     priorityFilter,
@@ -199,8 +150,6 @@ export function useTaskQueueViewStateLogic({
     processedTasks,
     projectsById,
     subsystemFilterOptions,
-    subsystemIterationOptions,
-    showSubsystemIterationFilter,
     taskFilterMotionClass,
     taskSortIsDefault: sortField === "dueDate" && sortOrder === "asc",
     workstreamsById,

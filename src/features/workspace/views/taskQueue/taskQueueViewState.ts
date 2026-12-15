@@ -4,10 +4,6 @@ import type { Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-import {
-  getWorkspaceFilterToneClassName,
-  getWorkspaceStatusToneClassName,
-} from "@/features/workspace/shared/filters/workspaceFilterTone";
 
 import {
   useTaskQueueViewStateLogic,
@@ -51,9 +47,6 @@ export function formatTaskQueueZoomLabel(zoom: number) {
   return `${Math.round(zoom * 100)}%`;
 }
 
-export const getTaskQueueStatusToneClassName = getWorkspaceStatusToneClassName;
-export const getTaskQueueFilterToneClassName = getWorkspaceFilterToneClassName;
-
 export interface TaskQueueViewStateArgs {
   activePersonFilter: FilterSelection;
   bootstrap: BootstrapPayload;
@@ -86,20 +79,16 @@ export interface TaskQueueViewState {
   setSortOrder: Dispatch<SetStateAction<"asc" | "desc">>;
   setStatusFilter: Dispatch<SetStateAction<FilterSelection>>;
   setSubsystemFilter: Dispatch<SetStateAction<FilterSelection>>;
-  setSubsystemIterationFilter: Dispatch<SetStateAction<FilterSelection>>;
   setTaskQueueZoom: Dispatch<SetStateAction<number>>;
   sortField: TaskSortField;
   sortOrder: "asc" | "desc";
   statusFilter: FilterSelection;
   subsystemFilter: FilterSelection;
   subsystemFilterOptions: DropdownOption[];
-  subsystemIterationFilter: FilterSelection;
-  subsystemIterationOptions: DropdownOption[];
   taskFilterMotionClass: string;
   taskSortIsDefault: boolean;
   taskQueueZoom: number;
   workstreamsById: Record<string, BootstrapPayload["workstreams"][number]>;
-  showSubsystemIterationFilter: boolean;
 }
 
 export function useTaskQueueViewState({
@@ -117,7 +106,6 @@ export function useTaskQueueViewState({
   const [statusFilter, setStatusFilter] = useRememberedViewState<FilterSelection>("tasks.statusFilter", []);
   const [disciplineFilter, setDisciplineFilter] = useRememberedViewState<FilterSelection>("tasks.disciplineFilter", []);
   const [subsystemFilter, setSubsystemFilter] = useRememberedViewState<FilterSelection>("tasks.targetFilter", []);
-  const [subsystemIterationFilter, setSubsystemIterationFilter] = useRememberedViewState<FilterSelection>("tasks.subsystemIterationFilter", []);
   const [ownerFilter, setOwnerFilter] = useRememberedViewState<FilterSelection>("tasks.ownerFilter", []);
   const [priorityFilter, setPriorityFilter] = useRememberedViewState<FilterSelection>("tasks.priorityFilter", []);
   const [searchFilter, setSearchFilter] = useRememberedViewState("tasks.searchFilter", "");
@@ -138,12 +126,10 @@ export function useTaskQueueViewState({
     searchFilter,
     setFocusedBoardState,
     setProjectFilter,
-    setSubsystemIterationFilter,
     sortField,
     sortOrder,
     statusFilter,
     subsystemFilter,
-    subsystemIterationFilter,
     subsystemsById,
   } satisfies TaskQueueViewStateLogicArgs);
 
@@ -167,13 +153,11 @@ export function useTaskQueueViewState({
     setSortOrder,
     setStatusFilter,
     setSubsystemFilter,
-    setSubsystemIterationFilter,
     setTaskQueueZoom,
     sortField,
     sortOrder,
     statusFilter,
     subsystemFilter,
-    subsystemIterationFilter,
     taskQueueZoom,
   };
 }

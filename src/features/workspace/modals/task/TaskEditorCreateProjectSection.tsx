@@ -1,3 +1,4 @@
+import { projectOptions } from "@/lib/projectScope";
 import { applyTaskSelection } from "./applyTaskSelection";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -37,7 +38,7 @@ export function TaskEditorCreateProjectSection({
           onChange={([id]) => {
             if (id) applyTaskSelection(bootstrap, changeTaskProject(taskDraft, bootstrap, id), setTaskDraft);
           }}
-          options={bootstrap.projects}
+          options={projectOptions(bootstrap)}
           value={taskDraft.projectId ? [taskDraft.projectId] : []}
         />
       </label>

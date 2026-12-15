@@ -1,8 +1,10 @@
+import { taskSubsystemLabel } from "./taskFilters";
+import { projectOptions } from "@/lib/projectScope";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { resolveWorkspaceColor } from "@/features/workspace/shared/model/workspaceColors";
 import { uniqueIds } from "@/lib/recordIds";
-import type { ResponsibleGroupRecord } from "@/types/recordsOrganization";
+import type { ResponsibleGroupRecord, SubsystemRecord, WorkstreamRecord } from "@/types/recordsOrganization";
 
 export type TaskGroupBy = "team" | "subsystem";
 export const DEFAULT_TASK_GROUP_BY: TaskGroupBy = "team";
@@ -35,7 +37,8 @@ export function groupTasksByProject(
     if (group) group.push(task);
     else tasksByProject.set(task.projectId, [task]);
   }
-  const projectOrder = [...new Set([...bootstrap.projects.map(({ id }) => id), ...tasksByProject.keys()])];
+  const projectNames = new Map(projectOptions(bootstrap).map(({ id, name }) => [id, name]));
+  const projectOrder = [...new Set([...projectNames.keys(), ...tasksByProject.keys()])];
   return projectOrder.flatMap((projectId) => {
     const projectTasks = tasksByProject.get(projectId);
     if (!projectTasks) return [];
@@ -48,8 +51,9 @@ export function groupTasksByProject(
         }])
       : (isRobot ? bootstrap.subsystems : bootstrap.workstreams)
           .filter((record) => record.projectId === projectId)
-          .map((record) => [record.id, {
-            name: record.name, kind, accentColor: resolveWorkspaceColor(record.color, record.id),
+          .map((record: SubsystemRecord | WorkstreamRecord) => [record.id, {
+            name: "iteration" in record ? taskSubsystemLabel(record) : record.name,
+            kind, accentColor: resolveWorkspaceColor(record.color, record.id),
           }]));
     const groups = new Map<string, TaskGroup>();
     for (const task of projectTasks) {
@@ -74,7 +78,7 @@ export function groupTasksByProject(
     const laneOrder = [...new Set([...labels.keys(), ...groups.keys()])];
     return [{
       id: projectId,
-      name: project?.name ?? "Unavailable project",
+      name: projectNames.get(projectId) ?? "Unavailable project",
       groups: laneOrder.flatMap((id) => groups.has(id) ? [groups.get(id)!] : []),
     }];
   });

@@ -2,7 +2,7 @@ import React from "react";
 import type { TaskStatus } from "@/types/common";
 import type { TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 
-interface TimelineTaskStatusLogoProps {
+interface TaskStatusLogoProps {
   compact?: boolean;
   signal: TaskStatusSignal;
   status?: TaskStatus;
@@ -96,10 +96,10 @@ function renderStatusGlyph(signal: TaskStatusSignal) {
   }
 }
 
-export const getTimelineTaskStatusLabel = (signal: TaskStatusSignal) =>
+export const getTaskStatusLabel = (signal: TaskStatusSignal) =>
   statusSignalLabels[signal] ?? signal;
 
-export const TimelineTaskStatusLogo: React.FC<TimelineTaskStatusLogoProps> = ({
+export const TaskStatusLogo: React.FC<TaskStatusLogoProps> = ({
   compact = false,
   signal,
   status = signal === "blocked" || signal === "waiting-on-dependency" ? "not-started" : signal,

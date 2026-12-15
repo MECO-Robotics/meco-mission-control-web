@@ -1,4 +1,5 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
+import { projectOptions, scopedOptions } from "@/lib/projectScope";
 import { formatIterationVersion } from "@/lib/appUtils/common";
 import type { DropdownOption } from "../model/workspaceTypes";
 import { type FilterSelection, filterSelectionIncludes, filterSelectionMatchesTaskPeople } from "../filters/workspaceFilterUtils";
@@ -17,19 +18,17 @@ export function taskSubsystemLabel(subsystem: BootstrapPayload["subsystems"][num
   return `${subsystem.name} (${formatIterationVersion(subsystem.iteration)})`;
 }
 
-export function getSelectedSubsystemId(selection: FilterSelection) {
-  const prefix = "subsystem:";
-  return selection.length === 1 && selection[0].startsWith(prefix) ? selection[0].slice(prefix.length) : null;
-}
-
 export function taskTargetOptions(bootstrap: BootstrapPayload): DropdownOption[] {
-  return [
+  const projects = new Map(projectOptions(bootstrap).map(({ id, name }) => [id, name]));
+  const targets = [
     ...bootstrap.subsystems.map((subsystem) => ({
       id: `subsystem:${subsystem.id}`,
       name: taskSubsystemLabel(subsystem),
+      projectId: subsystem.projectId,
     })),
-    ...bootstrap.workstreams.map((workstream) => ({ id: `workstream:${workstream.id}`, name: workstream.name })),
+    ...bootstrap.workstreams.map(({ id, name, projectId }) => ({ id: `workstream:${id}`, name, projectId })),
   ];
+  return scopedOptions(targets, ({ projectId }) => projects.get(projectId) ?? projectId);
 }
 
 export function filterWorkspaceTasks(bootstrap: BootstrapPayload, {

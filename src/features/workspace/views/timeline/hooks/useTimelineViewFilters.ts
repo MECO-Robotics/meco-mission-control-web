@@ -1,3 +1,5 @@
+import { TASK_PRIORITY_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
+import { TASK_SIGNAL_OPTIONS } from "@/features/workspace/shared/task/taskSignalOptions";
 import { taskTargetOptions, type TaskFilters } from "@/features/workspace/shared/task/taskFilters";
 import { useEffect, useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -10,10 +12,7 @@ import {
 } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 
 import {
-  buildTimelineWorkTypeFilterOptions,
   countActiveTimelineFilters,
-  TIMELINE_TASK_PRIORITY_OPTIONS,
-  TIMELINE_TASK_STATUS_OPTIONS,
 } from "../model/timelineViewFilters";
 
 interface UseTimelineViewFiltersArgs {
@@ -71,14 +70,14 @@ export function pruneTimelineFilterSelections(
     ),
     priorityFilter: pruneStableFilterSelection(
       filters.priorityFilter,
-      TIMELINE_TASK_PRIORITY_OPTIONS,
+      TASK_PRIORITY_OPTIONS,
     ),
     projectFilter: isAllProjectsView
       ? pruneStableFilterSelection(filters.projectFilter, projectFilterOptions)
       : [],
     statusFilter: pruneStableFilterSelection(
       filters.statusFilter,
-      TIMELINE_TASK_STATUS_OPTIONS,
+      TASK_SIGNAL_OPTIONS,
     ),
     subsystemFilter: pruneStableFilterSelection(filters.subsystemFilter, subsystemFilterOptions),
     responsibleGroupFilter: pruneStableFilterSelection(filters.responsibleGroupFilter ?? [], responsibleGroupFilterOptions ?? []),
@@ -97,15 +96,12 @@ export function useTimelineViewFilters({
   const [statusFilter, setStatusFilter] = useState<FilterSelection>([]);
   const [priorityFilter, setPriorityFilter] = useState<FilterSelection>([]);
 
-  const workTypeFilterOptions = useMemo(
-    () => buildTimelineWorkTypeFilterOptions(bootstrap),
-    [bootstrap],
-  );
+  const workTypeFilterOptions = bootstrap.workTypes;
   const subsystemFilterOptions = useMemo(
     () => taskTargetOptions(bootstrap),
     [bootstrap],
   );
-  const projectFilterOptions = useMemo(() => bootstrap.projects, [bootstrap.projects]);
+  const projectFilterOptions = bootstrap.projects;
 
   const filters = useMemo(
     () => ({

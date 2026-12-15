@@ -1,4 +1,4 @@
-import { TimelineTaskStatusLogo } from "@/features/workspace/views/timeline/TimelineTaskStatusLogo";
+import { TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
 import { useEffect, useState } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord, MilestoneRequirementRecord } from "@/types/recordsExecution";
@@ -87,7 +87,7 @@ function MilestoneRequirementCard({
     <article className="milestone-requirement-item">
       <div className="milestone-requirement-title-row">
         <span className="milestone-requirement-status-icon">
-          <TimelineTaskStatusLogo compact signal={requirementState} />
+          <TaskStatusLogo compact signal={requirementState} />
         </span>
         <span className="task-detail-copy milestone-requirement-title milestone-requirement-typography">
           {requirementTargets.map((target) => target.label).join(", ") || "No target"}

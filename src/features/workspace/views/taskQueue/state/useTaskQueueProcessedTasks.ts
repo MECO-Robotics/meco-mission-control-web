@@ -5,7 +5,6 @@ import { useMemo } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { formatIterationVersion } from "@/lib/appUtils/common";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { indexRecordsById } from "@/lib/recordIds";
 
@@ -32,8 +31,6 @@ export function useTaskQueueProcessedTasks({
   sortOrder,
   statusFilter,
   subsystemFilter,
-  subsystemIterationFilter,
-  showSubsystemIterationFilter,
   subsystemsById,
 }: {
   activePersonFilter: FilterSelection;
@@ -50,8 +47,6 @@ export function useTaskQueueProcessedTasks({
   sortOrder: "asc" | "desc";
   statusFilter: FilterSelection;
   subsystemFilter: FilterSelection;
-  subsystemIterationFilter: FilterSelection;
-  showSubsystemIterationFilter: boolean;
   subsystemsById: Record<string, BootstrapPayload["subsystems"][number]>;
 }) {
   const projectsById = useMemo(() => indexRecordsById(bootstrap.projects), [bootstrap.projects]);
@@ -65,21 +60,12 @@ export function useTaskQueueProcessedTasks({
     })),
     [bootstrap.workTypes],
   );
-  const subsystemIterationOptions = useMemo(() => {
-    const iterations = Array.from(new Set(bootstrap.subsystems.map(({ iteration }) => iteration)))
-      .sort((left, right) => left - right);
-    return iterations.map((iteration) => ({ id: `${iteration}`, name: formatIterationVersion(iteration) }));
-  }, [bootstrap.subsystems]);
   const processedTasks = useMemo(() => {
     const search = searchFilter.trim().toLowerCase();
     const filtered = filterWorkspaceTasks(bootstrap, {
       activePersonFilter, isAllProjectsView, projectFilter, workTypeFilter: disciplineFilter,
       priorityFilter, statusFilter, subsystemFilter,
     }).filter(task => {
-      if (showSubsystemIterationFilter && subsystemIterationFilter.length && !task.subsystemIds.some(id => {
-        const iteration = subsystemsById[id]?.iteration;
-        return iteration !== undefined && subsystemIterationFilter.includes(String(iteration));
-      })) return false;
       if (ownerFilter.length && !taskAssigneeIds(task).some(id => ownerFilter.includes(id))) return false;
       return !search || task.title.toLowerCase().includes(search) || task.summary.toLowerCase().includes(search);
     });
@@ -104,9 +90,8 @@ export function useTaskQueueProcessedTasks({
   }, [
     activePersonFilter, bootstrap, disciplineFilter, workTypesById, isAllProjectsView,
     membersById, ownerFilter, priorityFilter, projectFilter, projectsById, searchFilter,
-    sortField, sortOrder, statusFilter, subsystemFilter, subsystemIterationFilter,
-    showSubsystemIterationFilter, subsystemsById, workstreamsById,
+    sortField, sortOrder, statusFilter, subsystemFilter, subsystemsById, workstreamsById,
   ]);
 
-  return { disciplineOptions, processedTasks, projectsById, subsystemFilterOptions, subsystemIterationOptions, workstreamsById };
+  return { disciplineOptions, processedTasks, projectsById, subsystemFilterOptions, workstreamsById };
 }

@@ -13,7 +13,7 @@ import { TaskAssigneeSummary } from "@/features/workspace/shared/task/TaskAssign
 import { TeamIcon } from "@/features/workspace/shared/team/TeamIcon";
 import { useTimelineShellSizing } from "./hooks/useTimelineShellSizing";
 import { buildTimelineTaskToneStyle } from "./model/timelineTaskColors";
-import { getTimelineTaskStatusLabel, TimelineTaskStatusLogo } from "./TimelineTaskStatusLogo";
+import { getTaskStatusLabel, TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
 import { TASK_STATUS_ORDER } from "../../shared/task/taskStatusOrder";
 import type { TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { ProductTimelineDependencies } from "./ProductTimelineDependencies";
@@ -78,7 +78,7 @@ export function ProductTimelineGrid({ bootstrap, handoffBootstrap, tasks, days, 
     const statuses = TASK_STATUS_ORDER.flatMap((signal) => {
       const count = stateCounts.get(signal);
       if (!count) return [];
-      const label = getTimelineTaskStatusLabel(signal);
+      const label = getTaskStatusLabel(signal);
       return [{ signal, count, label, text: `${count} task${count === 1 ? "" : "s"} ${label.toLowerCase()}` }];
     });
     const total = `${records.length} task${records.length === 1 ? "" : "s"}`;
@@ -88,7 +88,7 @@ export function ProductTimelineGrid({ bootstrap, handoffBootstrap, tasks, days, 
       <span className="product-timeline-count-total">{total}</span>
       {statuses.map(({ signal, count, label, text }) => (
         <span key={signal} className="product-timeline-state-count" role="img" aria-label={text} title={label}>
-          <TimelineTaskStatusLogo compact signal={signal} />{count}
+          <TaskStatusLogo compact signal={signal} />{count}
         </span>
       ))}
       {overdue > 0 && <span className="product-timeline-state-count is-overdue" role="img" aria-label={overdueLabel} title="Overdue"><TriangleAlert size={12} aria-hidden="true" />{overdue}</span>}
@@ -142,7 +142,7 @@ export function ProductTimelineGrid({ bootstrap, handoffBootstrap, tasks, days, 
         </div>
         <div className="product-timeline-track">
           {span ? <button type="button" data-tutorial-target="timeline-task-bar" className={`product-timeline-bar${task.status === "complete" ? " is-complete" : ""}${span.spillsLeft ? " spills-left" : ""}${span.spillsRight ? " spills-right" : ""}`} data-status-signal={signal} style={{ ...buildTimelineTaskToneStyle(signal), left: `${span.start / days.length * 100}%`, width: `${span.span / days.length * 100}%` }} onClick={() => onOpenTask(task)} aria-label={`Open ${context.description}`} title={context.description}>
-            <span className="product-timeline-status" role="img" aria-label={context.state} title={context.state}><TimelineTaskStatusLogo compact signal={signal} status={task.status} /></span>
+            <span className="product-timeline-status" role="img" aria-label={context.state} title={context.state}><TaskStatusLogo compact signal={signal} status={task.status} /></span>
             {groupBy === "subsystem" && task.responsibleGroupId && <TeamIcon team={context.team} />}
             <span className="product-timeline-bar-title">{task.title}</span>
           </button> : null}

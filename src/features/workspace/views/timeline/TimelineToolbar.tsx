@@ -10,7 +10,7 @@ import { formatTimelineZoomLabel, TIMELINE_ZOOM_MAX, TIMELINE_ZOOM_MIN } from "@
 import type { TimelineViewInterval } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { SchedulePeriodControls } from "@/features/workspace/views/taskCalendar/SchedulePeriodControls";
 import { WorkspaceTopbarZoom } from "@/features/workspace/shared/topbar";
-import { TimelineCompactFilterMenu } from "./components/TimelineCompactFilterMenu";
+import { TaskFilterMenu } from "@/features/workspace/shared/task/TaskFilterMenu";
 import { TASK_GROUP_OPTIONS, type TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface TimelineToolbarProps {
@@ -83,7 +83,7 @@ export const TimelineToolbar: React.FC<TimelineToolbarProps> = ({
       actionCount={2}
       actions={
         <>
-          <TimelineCompactFilterMenu
+          <TaskFilterMenu view="timeline"
             activeFilterCount={activeFilterCount}
             activePersonFilter={activePersonFilter}
             bootstrap={bootstrap}

@@ -1,28 +1,11 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord } from "@/types/recordsExecution";
 import { isInProjectScope } from "@/lib/projectScope";
-import { TASK_PRIORITY_OPTIONS } from "@/features/workspace/shared/model/workspaceOptions";
-import type { DropdownOption } from "@/features/workspace/shared/model/workspaceTypes";
 import {
   type FilterSelection,
   filterSelectionMatchesTaskPeople,
 } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-import {
-  getWorkspaceFilterToneClassName,
-  getWorkspaceStatusToneClassName,
-} from "@/features/workspace/shared/filters/workspaceFilterTone";
 import type { TaskFilters } from "@/features/workspace/shared/task/taskFilters";
-import { TASK_QUEUE_STATUS_OPTIONS } from "../../taskQueue/taskQueueKanbanBoardState";
-
-export const TIMELINE_TASK_STATUS_OPTIONS: DropdownOption[] = TASK_QUEUE_STATUS_OPTIONS;
-export const TIMELINE_TASK_PRIORITY_OPTIONS: DropdownOption[] = TASK_PRIORITY_OPTIONS;
-
-export function buildTimelineWorkTypeFilterOptions(bootstrap: BootstrapPayload): DropdownOption[] {
-  return bootstrap.workTypes.map((workType) => ({
-    id: workType.id,
-    name: workType.name,
-  }));
-}
 
 export function filterTimelineMilestonesByProjectSelection({
   isAllProjectsView,
@@ -102,9 +85,6 @@ export function countActiveTimelineFilters({
     priorityFilter,
   ].filter((selection) => selection.length > 0).length;
 }
-
-export const getTimelineFilterToneClassName = getWorkspaceFilterToneClassName;
-export const getTimelineStatusToneClassName = getWorkspaceStatusToneClassName;
 
 export function filterTimelineMilestonesByTaskSelection({
   activePersonFilter,

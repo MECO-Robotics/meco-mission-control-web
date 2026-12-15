@@ -1,3 +1,4 @@
+import { projectOptions } from "@/lib/projectScope";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -151,7 +152,7 @@ export function MilestonesMilestoneModalFields({
         <FilterDropdown allLabel="Select projects" ariaLabel="Related projects" portalMenu compactSummary showAllOption={false}
           buttonContent={<span>{milestoneDraft.projectIds.length ? `Projects (${milestoneDraft.projectIds.length})` : "Select projects"}</span>}
           onChange={(selection) => setMilestoneDraft((current) => ({ ...current, projectIds: selection }))}
-          options={bootstrap.projects.map((project) => ({ id: project.id, name: project.name }))}
+          options={projectOptions(bootstrap)}
           value={milestoneDraft.projectIds}
         />
         {milestoneDraft.projectIds.length ? <small>{milestoneDraft.projectIds.map((id) => bootstrap.projects.find((project) => project.id === id)?.name).filter(Boolean).join(", ")}</small> : null}
