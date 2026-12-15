@@ -3,7 +3,7 @@ import { localPitLoans } from "./pitLoans";
 import type { PracticeComparison } from "@/types/recordsReporting";
 import { comparisonProblem } from "@/lib/practiceComparison";
 import { isPackingMilestone, preservesPackedItems, packingProblem, type PackingLine, type PackingManifest } from "../packingManifest";
-import { checkMemberRoleChange, reconcileTeamPrimaries, teamSelection } from "./teamMembership";
+import { checkMemberAssignments, checkTaskAssignment, reconcileTeamPrimaries, teamSelection } from "./teamMembership";
 import { localTodayDate } from "@/lib/dateUtils";
 import { applyLocalTaskEdit } from "./taskEdit";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -160,8 +160,9 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     const projectSeason = projectIds.map(id => snapshot.projects.find(project => project.id === id)?.seasonId).find(Boolean);
     item.seasonId = projectSeason ?? rows[index]?.seasonId ?? snapshot.seasons[0]?.id ?? "default-season";
   }
-  if (resource === "members" && method === "PATCH" && item.role !== rows[index].role) {
-    checkMemberRoleChange(snapshot, item.id, item.role);
+  if (resource === "members" && method === "PATCH" &&
+      (item.role !== rows[index].role || "seasonId" in body || "activeSeasonIds" in body)) {
+    checkMemberAssignments(snapshot, { ...snapshot.members[index], ...body });
   }
   if (resource === "subsystems") {
     if (method === "PATCH" && rows[index].projectId !== item.projectId) throw new Error("Subsystems cannot move between projects.");
@@ -196,12 +197,8 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       }
     }
   }
-  if (resource === "tasks" && item.responsibleGroupId) {
-    const group = snapshot.responsibleGroups.find(candidate => candidate.id === item.responsibleGroupId);
-    const project = snapshot.projects.find(candidate => candidate.id === item.projectId);
-    if (!group || !project || group.seasonId !== project.seasonId || (group.projectIds.length > 0 && !group.projectIds.includes(project.id)) || (group.isArchived && group.id !== rows[index]?.responsibleGroupId)) throw new Error("The selected team does not belong to this task's season and project.");
-  }
   if (resource === "tasks") {
+    checkTaskAssignment(snapshot, item, rows[index]?.responsibleGroupId);
     const removedFields = ["disciplineId", "blockers", "linkedManufacturingIds", "linkedPurchaseIds", "artifactIds"];
     if (removedFields.some((field) => Object.hasOwn(body, field))) throw new Error("Task commands use workTypeId, scheduleRefs, and typed domain references; removed Task fields are not accepted.");
     delete item.taskDependencies;

@@ -1,10 +1,12 @@
+import { taskPeople } from "@/lib/appUtils/taskTargets/payloadDefaults";
+import { includeSelectedOptions } from "../../../../shared/filters/workspaceFilterUtils";
 import { setTaskPrimaryTargetSelection } from "@/lib/appUtils/taskTargets/selection";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
-import { indexRecordsById } from "@/lib/recordIds";
+import { indexRecordsById, uniqueIds } from "@/lib/recordIds";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { formatIterationVersion, isStudentRole } from "@/lib/appUtils/common";
+import { formatIterationVersion } from "@/lib/appUtils/common";
 import { TASK_PRIORITY_OPTIONS } from "../../../../shared/model/workspaceOptions";
 import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
 import type { TaskDetailsEditableField } from "../../taskModalTypes";
@@ -62,8 +64,12 @@ export function useTaskDetailsOverviewModel({
   const assigneeNames = selectedAssigneeIds
     .map((memberId) => membersById[memberId]?.name)
     .filter((name): name is string => Boolean(name));
-  const editableMentorOptions = bootstrap.members.filter(member => member.role === "mentor");
-  const editableMemberOptions = bootstrap.members.filter(member => isStudentRole(member.role));
+  const project = bootstrap.projects.find(item => item.id === editableTask.projectId);
+  const { owners, mentors, assignees } = taskPeople(bootstrap, project);
+  const savedName = (id: string) => membersById[id]?.name ?? `Unavailable member · ${id}`;
+  const editableMentorOptions = includeSelectedOptions(mentors, uniqueIds([editableTask.mentorId]), savedName);
+  const editableMemberOptions = includeSelectedOptions(owners, uniqueIds([editableTask.ownerId]), savedName);
+  const assigneeOptions = includeSelectedOptions(assignees, selectedAssigneeIds, savedName);
   const getSubsystemOptionToneClassName = (option: { id: string }) =>
     getStableToneClassName(option.id);
   const subsystemToneClassName = selectedPrimaryTargetId
@@ -95,7 +101,7 @@ export function useTaskDetailsOverviewModel({
       ...current,
       ownerId,
       assigneeIds: ownerId
-        ? Array.from(new Set([...current.assigneeIds, ownerId]))
+        ? uniqueIds([...current.assigneeIds, ownerId])
         : current.assigneeIds,
     }));
     setEditingField(null);
@@ -105,13 +111,7 @@ export function useTaskDetailsOverviewModel({
     // Owner should remain assigned when present so owner/assignee views stay aligned.
     setTaskDraft?.((current) => ({
       ...current,
-      assigneeIds: Array.from(
-        new Set(
-          [...selection, current.ownerId].filter(
-            (memberId): memberId is string => Boolean(memberId),
-          ),
-        ),
-      ),
+      assigneeIds: uniqueIds([...selection, current.ownerId]),
     }));
     setEditingField(null);
   };
@@ -128,6 +128,7 @@ export function useTaskDetailsOverviewModel({
     assigneeNames,
     editableMemberOptions,
     editableMentorOptions,
+    assigneeOptions,
     editableTask,
     handleAssignedChange,
     handleMentorChange,

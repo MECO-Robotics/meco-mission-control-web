@@ -31,6 +31,7 @@ export function TaskEditorCreateProjectSection({
           buttonInlineEditField="project"
           className="task-queue-filter-menu-submenu"
           icon={<IconTasks />}
+          showAllOption={false}
           singleSelect
           onChange={([id]) => {
             if (id) setTaskDraft(current => changeTaskProject(current, bootstrap, id));

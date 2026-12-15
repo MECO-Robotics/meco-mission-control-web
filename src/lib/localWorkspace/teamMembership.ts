@@ -1,3 +1,5 @@
+import type { MemberRecord } from "@/types/recordsOrganization";
+import { indexRecordsById } from "@/lib/recordIds";
 import { isMemberActiveInSeason, isStudentRole } from "@/lib/appUtils/common";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError } from "./commandValues";
@@ -33,14 +35,50 @@ export function teamSelection(snapshot: BootstrapPayload, team: Record<string, u
   return { projectIds, memberIds, primaryMemberIds };
 }
 
-export function checkMemberRoleChange(snapshot: BootstrapPayload, memberId: string, role: unknown) {
+type Assignment = { ownerId?: unknown; mentorId?: unknown; assigneeIds?: unknown };
+
+function eligibleForTask(member: MemberRecord, task: Assignment, seasonId: string) {
+  if (!isMemberActiveInSeason(member, seasonId)) return false;
+  if (task.ownerId === member.id && !isStudentRole(member.role)) return false;
+  if (task.mentorId === member.id && member.role !== "mentor") return false;
+  return isStudentRole(member.role) || member.role === "mentor" || member.role === "unknown";
+}
+
+export function checkTaskAssignment(snapshot: BootstrapPayload, task: Record<string, unknown>, previousTeam: unknown) {
+  const project = snapshot.projects.find(item => item.id === task.projectId);
+  if (!project) throw localCommandError("The selected project does not exist.", 400);
+  if (task.responsibleGroupId) {
+    const group = snapshot.responsibleGroups.find(item => item.id === task.responsibleGroupId);
+    if (!group || group.seasonId !== project.seasonId || (group.projectIds.length && !group.projectIds.includes(project.id)) ||
+        (group.isArchived && group.id !== previousTeam)) {
+      throw localCommandError("The selected team does not belong to this task's season and project.", 400);
+    }
+  }
+
+  const members = indexRecordsById(snapshot.members);
+  const ids = [task.ownerId, task.mentorId, ...teamIds(task.assigneeIds ?? [])];
+  for (const id of ids) {
+    if (id == null) continue;
+    const member = typeof id === "string" && members[id];
+    if (!member || !eligibleForTask(member, task, project.seasonId)) {
+      throw localCommandError("Choose an active student or lead as owner and an active mentor for this season.", 400);
+    }
+  }
+}
+
+export function checkMemberAssignments(snapshot: BootstrapPayload, member: MemberRecord) {
+  if (snapshot.responsibleGroups.some(group =>
+    group.memberIds.includes(member.id) && !isMemberActiveInSeason(member, group.seasonId),
+  )) {
+    throw localCommandError("Remove the member from teams in other seasons before changing their seasons.", 409);
+  }
+  const projects = indexRecordsById(snapshot.projects);
   const invalid = snapshot.tasks.filter(task =>
-    (task.ownerId === memberId && !isStudentRole(role)) ||
-    (task.mentorId === memberId && role !== "mentor") ||
-    (task.assigneeIds.includes(memberId) && !isStudentRole(role) && role !== "mentor" && role !== "unknown"),
+    (task.ownerId === member.id || task.mentorId === member.id || task.assigneeIds.includes(member.id)) &&
+    !eligibleForTask(member, task, projects[task.projectId]?.seasonId),
   ).length;
   if (invalid) {
-    throw localCommandError(`Reassign ${invalid} task${invalid === 1 ? "" : "s"} before changing this person's role.`, 409);
+    throw localCommandError(`Reassign ${invalid} task${invalid === 1 ? "" : "s"} before changing this person's role or seasons.`, 409);
   }
 }
 

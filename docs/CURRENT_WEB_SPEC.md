@@ -171,7 +171,7 @@ npm run test:ci -- PurchaseReceiving
 
 Purchases show received and remaining quantities with receipt locations and history. Mentor/admin users can record partial receipts for ordered, shipped or delivered purchases. Receiving records quantity and stock destination; it does not mark work or parts ready. An acknowledged receipt stays pending reconciliation if the following refresh fails, so the same action cannot be accidentally retried.
 
-New task drafts use the selected project and a subsystem from that project. Owner defaults and choices use leads/students; mentor defaults use mentors. Missing eligible people remain unassigned. Existing advanced and manufacturing details remain available and retain saved values when collapsed.
+New task drafts use the selected project and a subsystem from that project. Owners must be students or leads active in the project's season. Mentors active in that season may be assigned work or selected as mentors. Changing projects retains eligible assignments. Missing eligible people remain unassigned. Existing advanced and manufacturing details remain available and retain saved values when collapsed.
 
 Part readiness uses reviewed, revision-matched evidence. Historical results remain stored; stale results do not verify a changed part revision. Required milestone criteria must exist before readiness can be established.
 

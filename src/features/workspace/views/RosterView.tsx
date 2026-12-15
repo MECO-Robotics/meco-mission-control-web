@@ -1,3 +1,4 @@
+import { isMemberActiveInSeason, isStudentRole } from "@/lib/appUtils/common";
 import { isElevatedMemberRole } from "@/app/state/workspaceMemberRoleUtils";
 import { Briefcase } from "lucide-react";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
@@ -143,7 +144,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
         <div className="people-member-activity">
           {load ? <details className="people-workload-details"><summary>Workload and recent activity</summary>
           {load.topTasks.map(task => <button className="ghost-button" key={task.id} type="button" onClick={() => { const record = bootstrap.tasks.find(item => item.id === task.id); if (record) onOpenTask?.(record); }}>{task.title}</button>)}</details> : null}
-          {onCreateTaskForMember && member.role !== "external" && member.role !== "unknown" ? (
+          {onCreateTaskForMember && (isStudentRole(member.role) || member.role === "mentor") &&
+            bootstrap.projects.some(project => isMemberActiveInSeason(member, project.seasonId)) ? (
             <button
               aria-label={`Assign work to ${member.name.split(" ")[0]}`}
               className="icon-button people-assign-work-button"

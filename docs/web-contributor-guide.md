@@ -31,6 +31,8 @@ contract.
 
 Tutorial chapters target actionable destinations and controls. Sidebar section headings are labels, not tutorial steps. Pending interaction checks retain the latest context and callbacks across ordinary rerenders; changing steps or closing the tutorial cancels them.
 
+Task owners are students or leads active in the project season. Mentors can be assigned work and appear in the mentor picker. Assigning work from People chooses a project in the member's season when no project is selected. Changing projects retains eligible assignments.
+
 The People directory groups and sorts the scoped roster in
 `views/roster/rosterDirectoryViewModel.ts`. Availability uses team-wide records.
 A student or lead with positive attendance today is available only if they have
@@ -273,10 +275,10 @@ accepted decisions are immutable. An accepted create immediately becomes an edit
 so a later workflow or refresh failure cannot repeat creation. Pending purchases
 can record cost or PO metadata without advancing their order status.
 
-Local robot editing uses the same project boundaries: subsystem parents cannot
-cycle, and subsystems/mechanisms cannot move between projects. Hierarchy deletion
-removes descendants and their placed parts and linked work; definition deletion
-clears removed placement targets. Missing hard prerequisites stay blocking.
+Local robot editing keeps subsystems and mechanisms in their projects and rejects cyclic parents.
+Deleting a mechanism detaches it from tasks and placements. Deleting a subsystem removes its descendants,
+placed parts and linked tasks. A surviving dependency prevents deletion of its target.
+Missing hard prerequisites stay blocking.
 Manufacturing work must be retargeted or removed before its part definition is
 deleted. Help requests are canonical Risks with category `help` and server-owned
 creator attribution.

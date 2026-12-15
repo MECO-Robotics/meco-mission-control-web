@@ -71,8 +71,7 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     resetTaskEditor();
     setActiveTimelineTaskDetailId(null);
     setActiveTaskId(null);
-    const draft = buildEmptyTaskPayload(scopedBootstrap, selectedProjectId);
-    setTaskDraft(options.memberId ? { ...draft, assigneeIds: [options.memberId], ownerId: options.memberId } : draft);
+    setTaskDraft(buildEmptyTaskPayload(scopedBootstrap, selectedProjectId, options.memberId));
     setShowTimelineCreateToggleInTaskModal(options.fromTimeline ?? false);
     setTaskModalMode("create");
   }
