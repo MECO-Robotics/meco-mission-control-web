@@ -280,6 +280,8 @@ Local demo part instances now also retain their supplied identities on reload, i
 
 Risk writes belong to the editor session that started them. Closing, opening another risk or unmounting retires that session: a late success or failure cannot close a newer editor, replace its error, or clear its busy state. Save and delete share one pending guard; a current-session failure keeps its draft available for retry.
 
+Inventory lists reuse locale-aware numeric comparators. Purchases sort once per data or sort change, then filter in that order. Parts groups instances by definition and looks up material names by ID. When filtering by subsystem and readiness, the same instance must satisfy both and any instance-specific search term.
+
 Purchase search covers the item, procurement task, selected vendor, PO number and tracking number. The receipt summary shows identifiers even for read-only history. Search results remain subject to workspace and column filters.
 
 Purchasing saves commercial fields through the record command, approval through
