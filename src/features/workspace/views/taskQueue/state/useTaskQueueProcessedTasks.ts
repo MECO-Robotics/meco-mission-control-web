@@ -61,14 +61,13 @@ export function useTaskQueueProcessedTasks({
     [bootstrap.workTypes],
   );
   const processedTasks = useMemo(() => {
-    const search = searchFilter.trim().toLowerCase();
-    const filtered = filterWorkspaceTasks(bootstrap, {
+    const tasks = filterWorkspaceTasks(bootstrap, {
       activePersonFilter, isAllProjectsView, projectFilter, workTypeFilter: disciplineFilter,
-      priorityFilter, statusFilter, subsystemFilter,
-    }).filter(task => {
-      if (ownerFilter.length && !taskAssigneeIds(task).some(id => ownerFilter.includes(id))) return false;
-      return !search || task.title.toLowerCase().includes(search) || task.summary.toLowerCase().includes(search);
+      priorityFilter, statusFilter, subsystemFilter, searchFilter,
     });
+    const filtered = ownerFilter.length
+      ? tasks.filter(task => taskAssigneeIds(task).some(id => ownerFilter.includes(id)))
+      : tasks;
     const sortValue = (task: TaskRecord): number | string => {
       if (sortField === "priority") return PRIORITY_VALUES.get(task.priority) ?? 0;
       if (sortField === "status") return TASK_STATUS_ORDER.indexOf(getTaskStatusSignal(task, bootstrap));

@@ -1,3 +1,6 @@
+import { indexRecordsById } from "@/lib/recordIds";
+import { formatTaskDetailStatus } from "../model/workspaceOptions";
+import { TASK_STATUS_ORDER } from "./taskStatusOrder";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { projectOptions, scopedOptions } from "@/lib/projectScope";
 import { formatIterationVersion } from "@/lib/appUtils/common";
@@ -32,11 +35,11 @@ export function taskTargetOptions(bootstrap: BootstrapPayload): DropdownOption[]
 }
 
 export function filterWorkspaceTasks(bootstrap: BootstrapPayload, {
-  activePersonFilter, isAllProjectsView, projectFilter, workTypeFilter,
+  activePersonFilter, isAllProjectsView, searchFilter, projectFilter, workTypeFilter,
   priorityFilter, statusFilter, subsystemFilter, responsibleGroupFilter = [],
-}: TaskFilters & { activePersonFilter: FilterSelection; isAllProjectsView: boolean }) {
+}: TaskFilters & { activePersonFilter: FilterSelection; isAllProjectsView: boolean; searchFilter: string }) {
   const targets = new Set(subsystemFilter);
-  return bootstrap.tasks.filter(task =>
+  const filtered = bootstrap.tasks.filter(task =>
     (!isAllProjectsView || filterSelectionIncludes(projectFilter, task.projectId)) &&
     filterSelectionIncludes(workTypeFilter, task.workTypeId) &&
     filterSelectionIncludes(priorityFilter, task.priority) &&
@@ -46,4 +49,19 @@ export function filterWorkspaceTasks(bootstrap: BootstrapPayload, {
     (!activePersonFilter.length || filterSelectionMatchesTaskPeople(activePersonFilter, task)) &&
     (!statusFilter.length || filterSelectionIncludes(statusFilter, getTaskStatusSignal(task, bootstrap)))
   );
+
+  const query = searchFilter.trim().toLowerCase();
+  if (!query) return filtered;
+
+  const projects = indexRecordsById(bootstrap.projects);
+  const subsystems = indexRecordsById(bootstrap.subsystems);
+  const workstreams = indexRecordsById(bootstrap.workstreams);
+  // Avoid evaluating every task's blockers for ordinary text searches.
+  const signals = TASK_STATUS_ORDER.filter(signal => formatTaskDetailStatus(signal).toLowerCase().includes(query));
+  return filtered.filter(task => [
+    task.title, task.summary, task.status, task.priority, projects[task.projectId]?.name,
+    ...task.subsystemIds.map(id => subsystems[id]?.name),
+    ...task.workstreamIds.map(id => workstreams[id]?.name),
+  ].join(" ").toLowerCase().includes(query) ||
+    (signals.length > 0 && signals.includes(getTaskStatusSignal(task, bootstrap))));
 }

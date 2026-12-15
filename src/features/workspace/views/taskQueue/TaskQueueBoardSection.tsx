@@ -19,6 +19,7 @@ import type { TaskQueueBoardState } from "./taskQueueKanbanBoardState";
 import type { TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface TaskQueueBoardSectionProps {
+  onClearResults?: () => void;
   groupBy: TaskGroupBy;
   bootstrap: BootstrapPayload;
   focusedBoardState: TaskQueueBoardState | null;
@@ -36,6 +37,7 @@ interface TaskQueueBoardSectionProps {
 }
 
 export function TaskQueueBoardSection({
+  onClearResults,
   groupBy,
   bootstrap,
   focusedBoardState,
@@ -129,7 +131,10 @@ export function TaskQueueBoardSection({
           workstreamsById={workstreamsById}
         />
       ) : (
-        <p className="empty-state">No tasks match the current filters.</p>
+        <p className="empty-state">
+          No tasks match the current filters.
+          {onClearResults && <button type="button" className="ghost-button" onClick={onClearResults}>Clear search and filters</button>}
+        </p>
       )}
 
     </KanbanScrollFrame>

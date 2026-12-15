@@ -23,6 +23,7 @@ import { buildProductTimelineProjects, getProductTimelineInspection, getProductT
 import type { TaskGroupBy } from "@/features/workspace/shared/task/taskGroups";
 
 interface ProductTimelineGridProps {
+  onClearResults?: () => void;
   bootstrap: BootstrapPayload;
   handoffBootstrap: BootstrapPayload;
   tasks: TaskRecord[];
@@ -36,7 +37,7 @@ interface ProductTimelineGridProps {
   isAllProjectsView: boolean;
 }
 
-export function ProductTimelineGrid({ bootstrap, handoffBootstrap, tasks, days, groupBy, zoom = 1, selectedDate, onSelectDate, onOpenTask, milestoneLane, isAllProjectsView }: ProductTimelineGridProps) {
+export function ProductTimelineGrid({ onClearResults, bootstrap, handoffBootstrap, tasks, days, groupBy, zoom = 1, selectedDate, onSelectDate, onOpenTask, milestoneLane, isAllProjectsView }: ProductTimelineGridProps) {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const datesRef = useRef<HTMLDivElement | null>(null);
   const projectHeaderRef = useRef<HTMLDivElement | null>(null);
@@ -178,7 +179,12 @@ export function ProductTimelineGrid({ bootstrap, handoffBootstrap, tasks, days, 
             {groups}
           </div>
         </div>;
-      }) : <p className="product-timeline-empty">No tasks match this schedule.</p>}
+      }) : (
+        <p className="product-timeline-empty">
+          No tasks match this schedule.
+          {onClearResults && <button type="button" className="ghost-button" onClick={onClearResults}>Clear search and filters</button>}
+        </p>
+      )}
       </ProductTimelineDependencies>
     </div>
     </TimelineHoverRegion>
