@@ -23,6 +23,7 @@ interface TimelineViewProps {
   onSaveMeeting: (payload: MeetingPayload) => Promise<void>;
   onCreateMilestoneReport?: (milestoneId: string, onReturn?: () => void) => void;
   bootstrap: BootstrapPayload;
+  handoffBootstrap: BootstrapPayload;
   isAllProjectsView: boolean;
   activePersonFilter: FilterSelection;
   setActivePersonFilter: (value: FilterSelection) => void;
@@ -38,7 +39,7 @@ interface TimelineViewProps {
 }
 
 export function TimelineView({
-  onUnauthorized, onSaveMeeting, onCreateMilestoneReport, bootstrap, isAllProjectsView, activePersonFilter,
+  onUnauthorized, onSaveMeeting, onCreateMilestoneReport, bootstrap, handoffBootstrap, isAllProjectsView, activePersonFilter,
   setActivePersonFilter, onTaskEditCanceled, onTaskEditSaved, openTaskDetailModal, openCreateTaskModal,
   onDeleteTimelineMilestone, onSaveTimelineMilestone, triggerCreateMilestoneToken,
   searchFilter: controlledSearchFilter, onSearchChange,
@@ -99,7 +100,7 @@ export function TimelineView({
         </WorkspaceTopbarControls>
       </AppTopbarSlotPortal>
       <div className="schedule-gantt-agenda" data-agenda-visible={!isPhone && showAgenda}>
-        <ProductTimelineGrid bootstrap={bootstrap} tasks={data.tasks} days={data.days} groupBy={groupBy}
+        <ProductTimelineGrid bootstrap={bootstrap} handoffBootstrap={handoffBootstrap} tasks={data.tasks} days={data.days} groupBy={groupBy}
           zoom={state.timelineZoom} selectedDate={selectedDate} onSelectDate={selectDate} onOpenTask={openTaskDetailModal}
           isAllProjectsView={isAllProjectsView}
           milestoneLane={<TimelineMilestoneLane days={data.days} meetings={data.meetings} milestones={data.milestones}

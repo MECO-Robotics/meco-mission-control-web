@@ -2,11 +2,9 @@ import type { ReactNode } from "react";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "../../shared/table/workspaceTableChrome";
 import { FilterDropdown } from "../../shared/filters/FilterDropdown";
-import { formatTaskStatusLabel } from "../../shared/model/workspaceOptions";
-import { getOpenTaskBlockers } from "../../shared/task/taskPlanning";
 import type { TaskDetailsSectionProps } from "./taskModalTypes";
-import { getTimelineTaskStatusSignal } from "../../views/timeline/timelineGridBodyUtils";
-import { TimelineTaskStatusLogo } from "../../views/timeline/TimelineTaskStatusLogo";
+import { getTaskStatusSignal, type TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
+import { getTimelineTaskStatusLabel, TimelineTaskStatusLogo } from "../../views/timeline/TimelineTaskStatusLogo";
 import { IconTasks } from "@/components/shared/Icons";
 
 interface TaskDetailsHeaderSectionProps extends TaskDetailsSectionProps {
@@ -40,7 +38,7 @@ function TaskDetailsStatusIcon({
   status,
 }: {
   label: string;
-  signal: ReturnType<typeof getTimelineTaskStatusSignal>;
+  signal: TaskStatusSignal;
   status: TaskRecord["status"];
 }) {
   return (
@@ -73,12 +71,10 @@ export function TaskDetailsHeaderSection({
   const editableTask = taskDraft ?? activeTask;
   const targetMilestoneRef = editableTask.scheduleRefs.find((ref) => ref.kind === "milestone");
   const linkedMilestone = bootstrap.milestones.find(({ id }) => id === targetMilestoneRef?.id);
-  const openBlockers = getOpenTaskBlockers(activeTask.id, bootstrap);
-  const isBlockedByDependency = openBlockers.length > 0;
-  const statusText = taskDraft?.status ?? activeTask.status;
+  const statusText = editableTask.status;
   const statusPreviewTask = taskDraft ? { ...activeTask, status: statusText } : activeTask;
-  const detailStatusSignal = getTimelineTaskStatusSignal(statusPreviewTask, bootstrap);
-  const detailStatusLabel = isBlockedByDependency ? "Blocked" : formatTaskStatusLabel(statusText);
+  const detailStatusSignal = getTaskStatusSignal(statusPreviewTask, bootstrap);
+  const detailStatusLabel = getTimelineTaskStatusLabel(detailStatusSignal);
   const estimatedHours = Number(activeTask.estimatedHours);
   const actualHours = Number(activeTask.actualHours);
   const dueDate = editableTask.dueDate ? getTaskDetailDatePresentation(editableTask.dueDate) : { text: "Due date unknown", isOverdue: false, isToday: false };

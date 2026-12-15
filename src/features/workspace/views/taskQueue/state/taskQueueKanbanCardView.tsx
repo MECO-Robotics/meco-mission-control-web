@@ -5,10 +5,9 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { OpenEditTaskModalOptions } from "@/types/taskEditIntent";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { formatDate } from "@/lib/appUtils/common";
-import { getOpenTaskBlockers } from "@/features/workspace/shared/task/taskPlanning";
+import { getOpenTaskBlockers, getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { TaskAssigneeSummary } from "@/features/workspace/shared/task/TaskAssigneeSummary";
 import { getTaskQueueCardContextLabel, TaskPriorityBadge } from "../taskQueueKanbanCardMeta";
-import { getTaskQueueBoardState } from "../taskQueueKanbanBoardState";
 
 function getTaskCardDeadline(task: TaskRecord) {
   if (!task.dueDate) return { text: "Due date unknown", tone: "neutral" };
@@ -56,7 +55,7 @@ export function TaskQueueCard({
     <button
       {...buttonProps}
       className={`task-queue-board-card${className ? ` ${className}` : ""}`}
-      data-board-state={getTaskQueueBoardState(task, bootstrap)}
+      data-board-state={getTaskStatusSignal(task, bootstrap)}
       data-priority={task.priority}
       data-tutorial-target="edit-task-row"
       onClick={(event) => {

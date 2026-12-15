@@ -58,6 +58,7 @@ export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
               onSaveMeeting={props.handleMeetingSave}
               activePersonFilter={activePersonFilter}
               bootstrap={bootstrap}
+              handoffBootstrap={props.availabilityBootstrap}
               isAllProjectsView={isAllProjectsView}
               onTaskEditCanceled={props.onTaskEditCanceled}
               onTaskEditSaved={props.onTaskEditSaved}

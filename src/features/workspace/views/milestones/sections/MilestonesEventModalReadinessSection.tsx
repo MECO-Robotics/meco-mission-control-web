@@ -1,8 +1,9 @@
+import { TimelineTaskStatusLogo } from "@/features/workspace/views/timeline/TimelineTaskStatusLogo";
 import { useEffect, useState } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord, MilestoneRequirementRecord } from "@/types/recordsExecution";
 import type { DomainReference } from "@/types/common";
-import { getMilestoneRequirementsForMilestone, getMilestoneRequirementTasks, getMilestoneTaskBoardState, MilestoneTaskStateIcon } from "@/features/workspace/shared/milestones/milestoneTaskState";
+import { getMilestoneRequirementsForMilestone, getMilestoneRequirementTasks, getMilestoneTaskBoardState } from "@/features/workspace/shared/milestones/milestoneTaskState";
 
 function getMilestoneRequirementTargetLabel(
   target: DomainReference,
@@ -86,7 +87,7 @@ function MilestoneRequirementCard({
     <article className="milestone-requirement-item">
       <div className="milestone-requirement-title-row">
         <span className="milestone-requirement-status-icon">
-          <MilestoneTaskStateIcon compact state={requirementState} />
+          <TimelineTaskStatusLogo compact signal={requirementState} />
         </span>
         <span className="task-detail-copy milestone-requirement-title milestone-requirement-typography">
           {requirementTargets.map((target) => target.label).join(", ") || "No target"}

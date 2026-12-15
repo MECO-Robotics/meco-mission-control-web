@@ -1,10 +1,11 @@
+import { blockedTaskIds } from "@/lib/taskWorkload";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { getTimelineTaskStatusSignal } from "../timelineGridBodyUtils";
+import { getTimelineTaskStatusLabel } from "../TimelineTaskStatusLogo";
 import { dateDiffInDays } from "@/lib/appUtils/common";
 import { taskDependencyTargets } from "@/features/workspace/shared/task/taskTargeting";
-import { getOpenTaskBlockers } from "@/features/workspace/shared/task/taskPlanning";
-import { getTaskWaitingOnDependencies, isTaskDependencySatisfied } from "@/lib/taskDependencies";
+import { getOpenTaskBlockers, getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
+import { isTaskDependencySatisfied } from "@/lib/taskDependencies";
 import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
 
 export type GroupBy = "team" | "subsystem";
@@ -19,8 +20,6 @@ export interface ProductTimelineProject {
   id: string;
   name: string;
   groups: ProductTimelineGroup[];
-  taskCount: number;
-  completeCount: number;
 }
 
 export function buildProductTimelineProjects(bootstrap: BootstrapPayload, tasks: TaskRecord[], days: string[], groupBy: GroupBy): ProductTimelineProject[] {
@@ -31,11 +30,9 @@ export function buildProductTimelineProjects(bootstrap: BootstrapPayload, tasks:
     const record = bootstrap.projects.find((project) => project.id === task.projectId);
     let project = projects.get(task.projectId);
     if (!project) {
-      project = { id: task.projectId, name: record?.name ?? "Unavailable project", groups: [], taskCount: 0, completeCount: 0 };
+      project = { id: task.projectId, name: record?.name ?? "Unavailable project", groups: [] };
       projects.set(task.projectId, project);
     }
-    project.taskCount += 1;
-    project.completeCount += Number(task.status === "complete");
     const isRobot = record?.projectType === "robot";
     const targets = isRobot ? bootstrap.subsystems : bootstrap.workstreams;
     const ids = normalizeTaskTargetIds(isRobot ? task.subsystemIds : task.workstreamIds).filter((id) => targets.some((candidate) => candidate.id === id && candidate.projectId === task.projectId));
@@ -77,15 +74,18 @@ export function getProductTimelineTaskSpan(task: TaskRecord, days: string[]) {
   return { start, span: end - start + 1, spillsLeft: startDate < first, spillsRight: dueDate > last };
 }
 
-export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: BootstrapPayload, today: string) {
-  const blockers = getOpenTaskBlockers(task.id, bootstrap);
-  const waiting = getTaskWaitingOnDependencies(task.id, bootstrap);
-  const signal = getTimelineTaskStatusSignal(task, bootstrap);
-  const state = ({
-    unrecorded: "Unrecorded",
-    "not-started": "Not started", "in-progress": "In progress", "waiting-for-qa": "Waiting for QA",
-    complete: "Complete", blocked: "Blocked", "waiting-on-dependency": "Waiting on prerequisite",
-  })[signal];
+export function timelineHandoffIds(bootstrap: BootstrapPayload) {
+  const ids = blockedTaskIds(bootstrap.risks);
+  for (const edge of bootstrap.taskDependencies) {
+    ids.add(edge.taskId);
+    if (edge.kind === "task") ids.add(edge.refId);
+  }
+  return ids;
+}
+
+export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: BootstrapPayload, today: string, handoffs: ReadonlySet<string>) {
+  const signal = getTaskStatusSignal(task, bootstrap);
+  const state = getTimelineTaskStatusLabel(signal);
   const overdueDays = task.status !== "complete" && task.dueDate && task.dueDate < today ? dateDiffInDays(task.dueDate, today) : 0;
   const overdueLabel = overdueDays ? `Overdue · ${overdueDays} ${overdueDays === 1 ? "day" : "days"}` : "";
   const isRobot = bootstrap.projects.find((project) => project.id === task.projectId)?.projectType === "robot";
@@ -93,28 +93,27 @@ export function getProductTimelineTaskContext(task: TaskRecord, bootstrap: Boots
   const unavailableTargets = normalizeTaskTargetIds(isRobot ? task.subsystemIds : task.workstreamIds).filter((id) => !targets.some((target) => target.id === id && target.projectId === task.projectId));
   return {
     team: task.responsibleGroupId ? bootstrap.responsibleGroups.find((group) => group.id === task.responsibleGroupId) : undefined,
-    state, signal, overdueDays, overdueLabel,
+    state, signal, overdueLabel,
     description: [task.title, state, `${task.startDate ?? "Start date unknown"} – ${task.dueDate ?? "Due date unknown"}`, overdueLabel].filter(Boolean).join(" · "),
     unavailableTargets,
-    hasHandoffs: Boolean(task.isBlocked) || blockers.length > 0 || bootstrap.taskDependencies.some((dependency) => dependency.taskId === task.id || (dependency.kind === "task" && dependency.refId === task.id)),
-    blocked: task.status !== "complete" && (Boolean(task.isBlocked) || blockers.length > 0),
-    waiting: task.status !== "complete" && waiting.length > 0,
-    overdue: task.status !== "complete" && task.dueDate !== null && task.dueDate !== undefined && task.dueDate < today,
+    hasHandoffs: Boolean(task.isBlocked) || signal === "blocked" || handoffs.has(task.id),
+    overdue: overdueDays > 0,
   };
 }
 
-export function getProductTimelineInspection(task: TaskRecord, bootstrap: BootstrapPayload) {
+export function getProductTimelineInspection(task: TaskRecord, bootstrap: BootstrapPayload, scopedTasks: TaskRecord[]) {
+  const openableTasks = new Map(scopedTasks.map((record) => [record.id, record]));
   const targets = taskDependencyTargets(bootstrap);
   const incoming = bootstrap.taskDependencies.filter((dependency) => dependency.taskId === task.id).map((dependency) => ({
     id: dependency.id,
     label: targets.name(dependency.kind, dependency.refId),
-    task: dependency.kind === "task" ? targets.task(dependency.refId) : undefined,
+    task: dependency.kind === "task" ? openableTasks.get(dependency.refId) : undefined,
     state: dependency.dependencyType === "soft" ? "Advisory" : isTaskDependencySatisfied(dependency, bootstrap) ? "Satisfied" : "Waiting",
   }));
   const downstream = bootstrap.taskDependencies.filter((dependency) => dependency.kind === "task" && dependency.refId === task.id).map((dependency) => ({
     id: dependency.id,
     label: targets.task(dependency.taskId)?.title ?? "Unavailable task",
-    task: targets.task(dependency.taskId),
+    task: openableTasks.get(dependency.taskId),
     state: dependency.dependencyType === "soft" ? "Advisory" : "Hard prerequisite",
   }));
   return { incoming, downstream, blockers: getOpenTaskBlockers(task.id, bootstrap) };

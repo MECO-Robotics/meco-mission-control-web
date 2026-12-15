@@ -17,7 +17,7 @@ import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normali
 
 import { formatIterationVersion } from "@/lib/appUtils/common";
 import { TASK_QUEUE_STATUS_OPTIONS } from "../../taskQueue/taskQueueKanbanBoardState";
-import { getTimelineTaskStatusSignal } from "../timelineGridBodyUtils";
+import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 
 export interface TimelineTaskFilters {
   workTypeFilter: FilterSelection;
@@ -85,7 +85,7 @@ export function filterTimelineTasks({
   }
   if (statusFilter.length > 0) {
     result = result.filter((task) =>
-      filterSelectionIncludes(statusFilter, getTimelineTaskStatusSignal(task, bootstrap)),
+      filterSelectionIncludes(statusFilter, getTaskStatusSignal(task, bootstrap)),
     );
   }
   if (priorityFilter.length > 0) {

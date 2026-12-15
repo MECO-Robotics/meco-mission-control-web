@@ -2,14 +2,23 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPlanningState } from "@/types/common";
 import type { TaskRecord } from "@/types/recordsExecution";
 
-import { getRemainingHours } from "@/lib/taskWorkload";
+import { getRemainingHours, isBlockingRisk } from "@/lib/taskWorkload";
 import { getTaskWaitingOnDependencies } from "@/lib/taskDependencies";
 import { uniqueIds } from "@/lib/recordIds";
 
 export function getOpenTaskBlockers(taskId: string, bootstrap: BootstrapPayload) {
   return bootstrap.risks.filter((risk) =>
-    risk.blocksWork && risk.status !== "resolved" && risk.relatedTargets.some((target) => target.kind === "task" && target.id === taskId),
+    isBlockingRisk(risk) && risk.relatedTargets.some((target) => target.kind === "task" && target.id === taskId),
   );
+}
+
+export type TaskStatusSignal = TaskRecord["status"] | "blocked" | "waiting-on-dependency";
+
+export function getTaskStatusSignal(task: TaskRecord, bootstrap: BootstrapPayload): TaskStatusSignal {
+  if (task.status === "complete" || task.status === "unrecorded") return task.status;
+  if (task.isBlocked || getOpenTaskBlockers(task.id, bootstrap).length) return "blocked";
+  if (task.isWaitingOnDependency || getTaskWaitingOnDependencies(task.id, bootstrap).length) return "waiting-on-dependency";
+  return task.status;
 }
 
 function getBlockingUpstreamTaskIds(taskId: string, bootstrap: BootstrapPayload) {
@@ -70,13 +79,8 @@ export function getTaskPlanningState(
     return "ready";
   }
 
-  if (task.isBlocked || getOpenTaskBlockers(task.id, bootstrap).length > 0) {
-    return "blocked";
-  }
-
-  if (getTaskWaitingOnDependencies(task.id, bootstrap).length > 0) {
-    return "waiting-on-dependency";
-  }
+  const signal = getTaskStatusSignal(task, bootstrap);
+  if (signal === "blocked" || signal === "waiting-on-dependency") return signal;
 
   if (!task.dueDate) return "ready";
   const deadline = new Date(`${task.dueDate}T12:00:00Z`);

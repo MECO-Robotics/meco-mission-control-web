@@ -1,9 +1,9 @@
+import { TimelineTaskStatusLogo } from "@/features/workspace/views/timeline/TimelineTaskStatusLogo";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import type { MilestoneRecord } from "@/types/recordsExecution";
 import { EditableHoverIndicator } from "@/features/workspace/shared/table/workspaceTableChrome";
-import { MilestoneTaskStateIcon } from "@/features/workspace/shared/milestones/milestoneTaskState";
-import type { TaskQueueBoardState } from "@/features/workspace/views/taskQueue/taskQueueKanbanBoardState";
+import type { TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { formatMilestoneRecordDate, formatMilestoneEndDateTime } from "./milestonesViewUtils";
 import type { MilestoneDetailEditableField } from "./sections/MilestonesEventDetailEditor";
 
@@ -48,7 +48,7 @@ export function MilestoneDetailsStatusIcon({
   state,
 }: {
   label: string;
-  state: TaskQueueBoardState;
+  state: TaskStatusSignal;
 }) {
   return (
     <span
@@ -57,7 +57,7 @@ export function MilestoneDetailsStatusIcon({
       title={label}
     >
       <span className="task-detail-header-status-icon">
-        <MilestoneTaskStateIcon compact state={state} />
+        <TimelineTaskStatusLogo compact signal={state} />
       </span>
       <span className="task-detail-header-status-caption">{label}</span>
     </span>

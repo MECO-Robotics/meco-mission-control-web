@@ -1,14 +1,14 @@
 import React from "react";
 import type { TaskStatus } from "@/types/common";
-import type { TimelineTaskStatusSignal } from "./timelineGridBodyUtils";
+import type { TaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 
 interface TimelineTaskStatusLogoProps {
   compact?: boolean;
-  signal: TimelineTaskStatusSignal;
-  status: TaskStatus;
+  signal: TaskStatusSignal;
+  status?: TaskStatus;
 }
 
-const statusSignalLabels: Record<TimelineTaskStatusSignal, string> = {
+const statusSignalLabels: Record<TaskStatusSignal, string> = {
   unrecorded: "Unrecorded",
   "not-started": "Not Started",
   "in-progress": "In Progress",
@@ -18,7 +18,7 @@ const statusSignalLabels: Record<TimelineTaskStatusSignal, string> = {
   "waiting-on-dependency": "Waiting on Dependency",
 };
 
-function renderStatusGlyph(signal: TimelineTaskStatusSignal) {
+function renderStatusGlyph(signal: TaskStatusSignal) {
   switch (signal) {
     case "unrecorded":
       return (
@@ -96,13 +96,13 @@ function renderStatusGlyph(signal: TimelineTaskStatusSignal) {
   }
 }
 
-export const getTimelineTaskStatusLabel = (signal: TimelineTaskStatusSignal) =>
+export const getTimelineTaskStatusLabel = (signal: TaskStatusSignal) =>
   statusSignalLabels[signal] ?? signal;
 
 export const TimelineTaskStatusLogo: React.FC<TimelineTaskStatusLogoProps> = ({
   compact = false,
   signal,
-  status,
+  status = signal === "blocked" || signal === "waiting-on-dependency" ? "not-started" : signal,
 }) => (
   <span
     aria-hidden="true"

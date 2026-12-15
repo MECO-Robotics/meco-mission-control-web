@@ -38,6 +38,18 @@ no open assignment as owner or assignee and no work log today. The add and edit
 dialogs share `RosterPersonFields`. The add dialog owns reactivation and looks
 up inactive members in the full roster.
 
+Teams keeps filter and save state in `TeamsView`. The editor owns its season-scoped draft. Cards and sorting share the workload and capacity calculations in `views/teams/teamWorkload.ts`. Use `includeSelectedOptions` for saved references that a scoped dropdown would otherwise prune.
+
+Project scope, planning and local edits share dependency checks in `src/lib/taskDependencies.ts`. A missing hard prerequisite still blocks work. Editing starts with the full dependency list, including targets outside the current project.
+
+Task target selection and normalization share `taskPartPlacement` in `src/lib/appUtils/taskTargets`. Installed placement takes precedence over intended placement. Removing a mechanism also removes its linked parts so saving cannot silently restore it.
+
+Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.
+
+A task creation retry in the same editor reuses the original POST and operation ID. Once the server acknowledges creation, the editor sends changes and dependencies through the same conditional PATCH used for an existing task. The initial dependency list is empty. A conflicting addition by another editor requires a refresh and review.
+
+Milestone task matching evaluates requirement targets once and includes explicit schedule links. Custom requirements associate work without certifying readiness. Published task artifacts satisfy complete and QA-passed requirements. Part iterations come from the part definition.
+
 ## View And Tab Routing
 
 User-facing navigation is defined around workspace sections instead of raw data

@@ -1,3 +1,4 @@
+import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { taskAssigneeIds } from "@/lib/appUtils/taskTargets/conversions";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -6,8 +7,6 @@ import { formatIterationVersion } from "@/lib/appUtils/common";
 import { normalizeTaskTargetIds } from "@/features/workspace/shared/task/normalizeTaskTargetIds";
 import { filterSelectionIncludes, filterSelectionIntersects, filterSelectionMatchesTaskPeople } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-
-import { getTaskQueueBoardState, TASK_QUEUE_DEFAULT_BOARD_STATES } from "./taskQueueKanbanBoardState";
 
 function formatNames(
   ids: string[],
@@ -96,12 +95,9 @@ export function filterTaskQueueTasks(
   if (isAllProjectsView && projectFilter.length > 0) {
     result = result.filter((task) => filterSelectionIncludes(projectFilter, task.projectId));
   }
-  const selectedStatuses: FilterSelection = statusFilter.length > 0
-    ? statusFilter
-    : [...TASK_QUEUE_DEFAULT_BOARD_STATES];
-  result = result.filter((task) =>
-    filterSelectionIncludes(selectedStatuses, getTaskQueueBoardState(task, bootstrap)),
-  );
+  if (statusFilter.length) {
+    result = result.filter(task => filterSelectionIncludes(statusFilter, getTaskStatusSignal(task, bootstrap)));
+  }
   if (disciplineFilter.length > 0) {
     result = result.filter((task) => filterSelectionIncludes(disciplineFilter, task.workTypeId));
   }

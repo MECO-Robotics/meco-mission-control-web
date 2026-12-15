@@ -1,3 +1,5 @@
+import { formatTaskStatusLabel } from "../../shared/model/workspaceOptions";
+import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -9,13 +11,10 @@ import { ModalDialog } from "@/components/ModalDialog";
 import { getStatusPillClassName } from "@/features/workspace/shared/model/workspaceUtils";
 import { KanbanProjectGroup } from "@/features/workspace/views/kanban/KanbanProjectGroup";
 import { KanbanSwimlane } from "@/features/workspace/views/kanban/KanbanSwimlane";
-import { TASK_QUEUE_BOARD_COLUMNS } from "./taskQueueBoardColumns";
+import { TASK_STATUS_ORDER } from "../../shared/task/taskStatusOrder";
 import { KanbanColumns } from "@/features/workspace/views/kanban/KanbanColumns";
 import { TimelineTaskStatusLogo } from "@/features/workspace/views/timeline/TimelineTaskStatusLogo";
-import type { TimelineTaskStatusSignal } from "@/features/workspace/views/timeline/timelineGridBodyUtils";
 import {
-  formatTaskQueueBoardState,
-  getTaskQueueBoardState,
   groupTasksByBoardState,
   type TaskQueueBoardState,
 } from "./taskQueueKanbanBoardState";
@@ -26,28 +25,8 @@ import { getProjectIconColor } from "@/components/layout/sidebarProjectIcons";
 
 const TASK_QUEUE_TASKS_PREVIEW_LIMIT = 5;
 
-const TASK_QUEUE_BOARD_STATE_LOGO_SPECS: Record<
-  TaskQueueBoardState,
-  { signal: TimelineTaskStatusSignal; status: TaskRecord["status"] }
-> = {
-  unrecorded: { signal: "unrecorded", status: "unrecorded" },
-  "not-started": { signal: "not-started", status: "not-started" },
-  "in-progress": { signal: "in-progress", status: "in-progress" },
-  blocked: { signal: "blocked", status: "not-started" },
-  "waiting-on-dependency": { signal: "waiting-on-dependency", status: "not-started" },
-  "waiting-for-qa": { signal: "waiting-for-qa", status: "waiting-for-qa" },
-  complete: { signal: "complete", status: "complete" },
-};
-
-const TASK_QUEUE_DIRECT_STATUS_STATES: readonly TaskWorkflowStatus[] = [
-  "not-started",
-  "in-progress",
-  "waiting-for-qa",
-  "complete",
-];
-
 function isTaskQueueDirectStatusState(state: TaskQueueBoardState): state is TaskWorkflowStatus {
-  return TASK_QUEUE_DIRECT_STATUS_STATES.includes(state as TaskWorkflowStatus);
+  return state !== "unrecorded" && !isTaskQueueEditIntentState(state);
 }
 
 function isTaskQueueEditIntentState(state: TaskQueueBoardState): state is TaskEditIntentState {
@@ -111,14 +90,14 @@ export function TaskQueueKanbanBoard({
         const visibleItemsByState: Record<TaskQueueBoardState, TaskRecord[]> = { ...itemsByState };
         const footerByState: Partial<Record<TaskQueueBoardState, ReactNode>> = {};
 
-        for (const { state } of TASK_QUEUE_BOARD_COLUMNS) {
+        for (const state of TASK_STATUS_ORDER) {
           const stateTasks = itemsByState[state];
           visibleItemsByState[state] = stateTasks.slice(0, TASK_QUEUE_TASKS_PREVIEW_LIMIT);
           if (stateTasks.length <= TASK_QUEUE_TASKS_PREVIEW_LIMIT) continue;
 
           footerByState[state] = (
             <button
-              aria-label={`Show more — all ${stateTasks.length} ${formatTaskQueueBoardState(state).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
+              aria-label={`Show more — all ${stateTasks.length} ${formatTaskStatusLabel(state).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
               className="secondary-action task-queue-board-show-more"
               onClick={(event) => {
                 event.stopPropagation();
@@ -148,20 +127,16 @@ export function TaskQueueKanbanBoard({
   );
   const boardColumns = useMemo(
     () =>
-      TASK_QUEUE_BOARD_COLUMNS.map(({ state }) => ({
+      TASK_STATUS_ORDER.map((state) => ({
         state,
         count: tasksByState[state].length,
         header: (
           <span className="task-queue-board-state-label">
             <span aria-hidden="true" className="task-queue-board-column-header-icon">
-              <TimelineTaskStatusLogo
-                compact
-                signal={TASK_QUEUE_BOARD_STATE_LOGO_SPECS[state].signal}
-                status={TASK_QUEUE_BOARD_STATE_LOGO_SPECS[state].status}
-              />
+              <TimelineTaskStatusLogo compact signal={state} />
             </span>
             <span className="task-queue-board-column-header-label">
-              {formatTaskQueueBoardState(state)}
+              {formatTaskStatusLabel(state)}
             </span>
           </span>
         ),
@@ -169,7 +144,7 @@ export function TaskQueueKanbanBoard({
     [tasksByState],
   );
   const tasksDialogTitle = tasksDialog
-    ? `${formatTaskQueueBoardState(tasksDialog.state)} tasks · ${tasksDialog.laneLabel}`
+    ? `${formatTaskStatusLabel(tasksDialog.state)} tasks · ${tasksDialog.laneLabel}`
     : "";
   const tasksDialogView = tasksDialog ? (
     <ModalDialog
@@ -243,14 +218,10 @@ export function TaskQueueKanbanBoard({
               <h2 className="task-queue-board-focused-title">
                 <span className={getStatusPillClassName(focusedState)}>
                   <span aria-hidden="true" className="task-queue-board-focused-title-icon">
-                    <TimelineTaskStatusLogo
-                      compact
-                      signal={TASK_QUEUE_BOARD_STATE_LOGO_SPECS[focusedState].signal}
-                      status={TASK_QUEUE_BOARD_STATE_LOGO_SPECS[focusedState].status}
-                    />
+                    <TimelineTaskStatusLogo compact signal={focusedState} />
                   </span>
                   <span className="task-queue-board-focused-title-label">
-                    {formatTaskQueueBoardState(focusedState)}
+                    {formatTaskStatusLabel(focusedState)}
                   </span>
                 </span>
               </h2>
@@ -288,7 +259,7 @@ export function TaskQueueKanbanBoard({
                       </div>
                       {lane.tasks.length > TASK_QUEUE_TASKS_PREVIEW_LIMIT ? (
                         <button
-                          aria-label={`Show more — all ${lane.tasks.length} ${formatTaskQueueBoardState(focusedState).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
+                          aria-label={`Show more — all ${lane.tasks.length} ${formatTaskStatusLabel(focusedState).toLowerCase()} tasks in ${project.projectName}, ${lane.label.name}`}
                           className="secondary-action task-queue-board-show-more"
                           onClick={() => setTasksDialog({
                             laneLabel: `${project.projectName} · ${lane.label.name}`,
@@ -333,7 +304,7 @@ export function TaskQueueKanbanBoard({
           );
         }
 
-        return getTaskQueueBoardState(task, cardProps.bootstrap) !== state;
+        return getTaskStatusSignal(task, cardProps.bootstrap) !== state;
       }}
       canDropState={() => true}
       columnBodyClassName="task-queue-board-column-body"

@@ -1,3 +1,4 @@
+import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { useMemo } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -13,7 +14,7 @@ import {
   readTaskSubsystemIds,
 } from "../taskQueueKanbanCard";
 import { getTaskQueueDisciplineIcon } from "../taskQueueDisciplineBadge";
-import { getTaskQueueBoardState, getTaskQueueBoardStateSortValue } from "../taskQueueKanbanBoardState";
+import { getTaskQueueBoardStateSortValue } from "../taskQueueKanbanBoardState";
 import type { TaskSortField } from "../taskQueueViewState";
 
 const PRIORITY_VALUES: Record<TaskRecord["priority"], number> = {
@@ -99,7 +100,7 @@ export function useTaskQueueProcessedTasks({
     });
     const sortValue = (task: TaskRecord): number | string => {
       if (sortField === "priority") return PRIORITY_VALUES[task.priority] ?? 0;
-      if (sortField === "status") return getTaskQueueBoardStateSortValue(getTaskQueueBoardState(task, bootstrap));
+      if (sortField === "status") return getTaskQueueBoardStateSortValue(getTaskStatusSignal(task, bootstrap));
       if (sortField === "subsystemId") return formatSubsystemNames(readTaskSubsystemIds(task), subsystemsById, "");
       if (sortField === "disciplineId") return task.workTypeId ? workTypesById[task.workTypeId]?.name ?? "" : "";
       if (sortField === "projectId") return projectsById[task.projectId]?.name ?? "";

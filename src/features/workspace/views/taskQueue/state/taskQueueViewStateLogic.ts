@@ -1,3 +1,4 @@
+import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { useEffect, useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -6,7 +7,6 @@ import type { FilterSelection } from "@/features/workspace/shared/filters/worksp
 import { useFilterChangeMotionClass } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 
 import { readTaskSubsystemIds } from "../taskQueueKanbanCard";
-import { getTaskQueueBoardState } from "../taskQueueKanbanBoardState";
 import type { TaskQueueBoardState } from "../taskQueueKanbanBoardState";
 import type { TaskSortField } from "../taskQueueViewState";
 import { useTaskQueueProcessedTasks } from "./useTaskQueueProcessedTasks";
@@ -142,7 +142,7 @@ export function useTaskQueueViewStateLogic({
     }
 
     const hasMatchingTasks = processedTasks.some(
-      (task) => getTaskQueueBoardState(task, bootstrap) === focusedBoardState,
+      (task) => getTaskStatusSignal(task, bootstrap) === focusedBoardState,
     );
 
     if (!hasMatchingTasks) {
