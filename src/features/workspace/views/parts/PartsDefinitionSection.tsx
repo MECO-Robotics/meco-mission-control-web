@@ -108,7 +108,7 @@ export function PartsDefinitionSection({
             </WorkspaceEmptyState>
           ) : (
             <WorkspaceEmptyState title="Archived part definitions are hidden" reason="All existing part definitions are archived.">
-              <button className="ghost-button" type="button" onClick={onShowArchived}>Show archived definitions</button>
+              <button className="secondary-action empty-state-action" type="button" onClick={onShowArchived}>Show archived definitions</button>
             </WorkspaceEmptyState>
           )
         )}
