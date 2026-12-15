@@ -3,14 +3,36 @@ import { formatIterationVersion } from "@/lib/appUtils/common";
 import { filterSelectionIncludes } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 
+export function partMaterialLabel(names: ReadonlyMap<string, string>, id: string | null) {
+  return (id ? names.get(id) : undefined) ?? "Unassigned";
+}
+
+export function groupPartInstances(instances: BootstrapPayload["partInstances"]) {
+  const groups = new Map<string, BootstrapPayload["partInstances"]>();
+  for (const instance of instances) {
+    const group = groups.get(instance.partDefinitionId);
+    if (group) group.push(instance);
+    else groups.set(instance.partDefinitionId, [instance]);
+  }
+  return groups;
+}
+
 export function filterPartDefinitions({
-  bootstrap,
+  definitions,
+  instancesByDefinition,
+  materialNames,
+  mechanismsById,
+  mapping,
   partSearch,
   partStatus,
   partSubsystem,
   showArchivedPartDefinitions = false,
 }: {
-  bootstrap: BootstrapPayload;
+  definitions: BootstrapPayload["partDefinitions"];
+  instancesByDefinition: ReturnType<typeof groupPartInstances>;
+  materialNames: ReadonlyMap<string, string>;
+  mechanismsById: Record<string, BootstrapPayload["mechanisms"][number]>;
+  mapping: string;
   partSearch: string;
   partStatus: FilterSelection;
   partSubsystem: FilterSelection;
@@ -19,20 +41,16 @@ export function filterPartDefinitions({
   const search = partSearch.trim().toLowerCase();
   const hasInstanceFilters = partSubsystem.length > 0 || partStatus.length > 0;
 
-  return bootstrap.partDefinitions.filter((partDefinition) => {
+  return definitions.filter((partDefinition) => {
     if (!showArchivedPartDefinitions && partDefinition.isArchived) {
       return false;
     }
 
-    const materialName = partDefinition.materialId
-      ? bootstrap.materials.find((material) => material.id === partDefinition.materialId)?.name ?? ""
-      : "";
-    const matchingInstances = bootstrap.partInstances.filter((instance) => {
-      const subsystemId = instance.location.kind === "installed" ? instance.location.subsystemId : instance.intendedSubsystemId;
-      return instance.partDefinitionId === partDefinition.id &&
-        filterSelectionIncludes(partSubsystem, subsystemId) &&
-        filterSelectionIncludes(partStatus, instance.readinessStatus);
-    });
+    const instances = instancesByDefinition.get(partDefinition.id);
+    if (mapping !== "all" && Boolean(instances) !== (mapping === "mapped")) return false;
+    if (!search && !hasInstanceFilters) return true;
+
+    const materialName = partDefinition.materialId ? materialNames.get(partDefinition.materialId) : undefined;
     const matchesSearch =
       !search ||
       partDefinition.name.toLowerCase().includes(search) ||
@@ -41,19 +59,17 @@ export function filterPartDefinitions({
       formatIterationVersion(partDefinition.iteration).toLowerCase().includes(search) ||
       partDefinition.type.toLowerCase().includes(search) ||
       partDefinition.defaultAcquisitionMethod.toLowerCase().includes(search) ||
-      materialName.toLowerCase().includes(search) ||
-      matchingInstances.some((instance) => instance.id.toLowerCase().includes(search) ||
-        bootstrap.mechanisms.some((mechanism) => mechanism.id === (instance.location.kind === "installed" ? instance.location.mechanismId : instance.intendedMechanismId) && mechanism.name.toLowerCase().includes(search)),
-      );
+      materialName?.toLowerCase().includes(search);
+    if (matchesSearch && !hasInstanceFilters) return true;
 
-    if (!matchesSearch) {
-      return false;
-    }
-
-    if (!hasInstanceFilters) {
-      return true;
-    }
-
-    return matchingInstances.length > 0;
+    return instances?.some(instance => {
+      const installed = instance.location.kind === "installed" ? instance.location : null;
+      const subsystemId = installed ? installed.subsystemId : instance.intendedSubsystemId;
+      if (!filterSelectionIncludes(partSubsystem, subsystemId) ||
+          !filterSelectionIncludes(partStatus, instance.readinessStatus)) return false;
+      if (matchesSearch || instance.id.toLowerCase().includes(search)) return true;
+      const mechanismId = installed ? installed.mechanismId : instance.intendedMechanismId;
+      return Boolean(mechanismId && mechanismsById[mechanismId]?.name.toLowerCase().includes(search));
+    });
   });
 }

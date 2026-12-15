@@ -1,3 +1,4 @@
+import { compareResourceValues } from "../../shared/resourceList/resourceListModel";
 import { filterSelectionIncludes, type FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type { PurchaseApprovalStatus, PurchaseOrderStatus } from "@/types/common";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -61,7 +62,11 @@ export function getPurchaseFilterValue(item: PurchaseItemRecord, field: Purchase
 }
 
 export function filterPurchaseItems(items: PurchaseItemRecord[], filters: PurchaseColumnFilters, context: PurchaseListContext): PurchaseItemRecord[] {
-  return items.filter((item) => PURCHASE_COLUMNS.every(({ field }) => filterSelectionIncludes(filters[field] ?? [], getPurchaseFilterValue(item, field, context))));
+  const active = PURCHASE_COLUMNS.filter(({ field }) => filters[field]?.length);
+  if (!active.length) return items;
+  return items.filter(item => active.every(({ field }) =>
+    filterSelectionIncludes(filters[field] ?? [], getPurchaseFilterValue(item, field, context)),
+  ));
 }
 
 export function sortPurchaseItems(items: PurchaseItemRecord[], field: PurchaseColumn | null, direction: "ascending" | "descending", context: PurchaseListContext): PurchaseItemRecord[] {
@@ -69,7 +74,7 @@ export function sortPurchaseItems(items: PurchaseItemRecord[], field: PurchaseCo
   const multiplier = direction === "ascending" ? 1 : -1;
   return [...items].sort((left, right) => {
     const a = getPurchaseColumnValue(left, field, context); const b = getPurchaseColumnValue(right, field, context);
-    return multiplier * (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }));
+    return multiplier * compareResourceValues(a, b);
   });
 }
 

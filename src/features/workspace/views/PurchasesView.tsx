@@ -120,23 +120,23 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     field, getResourceFilterOptions(bootstrap.purchaseItems.map(item => getPurchaseFilterValue(item, field, context))),
   ])), [bootstrap.purchaseItems, context]) as Record<PurchaseColumn, Array<{ id: string; name: string }>>;
 
-  const matches = useMemo(
-    () => searchPurchases(bootstrap.purchaseItems, search, context),
-    [bootstrap.purchaseItems, context, search],
+  const sorted = useMemo(
+    () => sortPurchaseItems(bootstrap.purchaseItems, sortField, sortDirection, context),
+    [bootstrap.purchaseItems, context, sortDirection, sortField],
   );
+  const matches = useMemo(() => searchPurchases(sorted, search, context), [sorted, search, context]);
   const filtered = useMemo(() => {
     const purchaseItems = matches.filter((item) => {
       const task = item.taskId ? context.tasksById[item.taskId] : undefined;
       return filterSelectionIncludes(project, task?.projectId ?? item.projectId ?? null) &&
         filterSelectionIncludes(orderStatus, item.orderStatus) &&
-        filterSelectionIncludes(vendor, getPurchaseVendorName(item, context)) &&
+        (!vendor.length || filterSelectionIncludes(vendor, getPurchaseVendorName(item, context))) &&
         filterSelectionIncludes(approval, item.approvalStatus) &&
         (!activePersonFilter.length || (task !== undefined && filterSelectionMatchesTaskPeople(activePersonFilter, task)));
     });
     return filterPurchaseItems(purchaseItems, columnFilters, context);
   }, [activePersonFilter, approval, columnFilters, context, matches, orderStatus, project, vendor]);
-  const sorted = useMemo(() => sortPurchaseItems(filtered, sortField, sortDirection, context), [context, filtered, sortDirection, sortField]);
-  const pagination = useWorkspacePagination(sorted);
+  const pagination = useWorkspacePagination(filtered);
   const filters = [approval, orderStatus, project, vendor, ...Object.values(columnFilters)];
   const filterMotionClass = useFilterChangeMotionClass([activePersonFilter, ...filters, search]);
   const activeFilterCount = filters.filter(value => value.length > 0).length;

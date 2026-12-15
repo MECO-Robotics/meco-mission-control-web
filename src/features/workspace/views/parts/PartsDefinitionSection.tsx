@@ -11,10 +11,12 @@ import { ColumnFilterDropdown } from "@/features/workspace/shared/filters/Column
 import { ResourceColumnHeader, type ResourceSortDirection } from "@/features/workspace/shared/resourceList/ResourceColumnHeader";
 import type { PartDefinitionColumnFilters, PartDefinitionSortField } from "./partsViewTypes";
 
+import { partMaterialLabel } from "./partsViewData";
 import { PART_DEFINITION_GRID_TEMPLATE } from "./partsViewTypes";
 
 interface PartsDefinitionSectionProps {
-  bootstrap: BootstrapPayload;
+  materialNames: ReadonlyMap<string, string>;
+  hasDefinitions: boolean;
   filteredPartDefinitions: BootstrapPayload["partDefinitions"];
   onClearResults?: () => void;
   onShowArchived: () => void;
@@ -40,7 +42,8 @@ interface PartsDefinitionSectionProps {
 }
 
 export function PartsDefinitionSection({
-  bootstrap,
+  materialNames,
+  hasDefinitions,
   filteredPartDefinitions,
   onClearResults,
   onShowArchived,
@@ -69,10 +72,7 @@ export function PartsDefinitionSection({
           <ResourceColumnHeader field="material" label="Material" onSort={(field) => onSort(field as PartDefinitionSortField)} sortDirection={sortDirection} sortField={sortField}><ColumnFilterDropdown allLabel="All materials" ariaLabel="Filter parts by material" onChange={(value) => setColumnFilter("material", value)} options={columnOptions.material} value={columnFilters.material} /></ResourceColumnHeader>
         </div>
         {filteredPartDefinitions.map((partDefinition) => {
-          const materialName =
-            (partDefinition.materialId
-              ? bootstrap.materials.find((material) => material.id === partDefinition.materialId)?.name
-              : null) ?? "Unassigned";
+          const materialName = partMaterialLabel(materialNames, partDefinition.materialId);
           const partSubtitle =
             partDefinition.description.trim().length > 0
               ? partDefinition.description
@@ -100,7 +100,7 @@ export function PartsDefinitionSection({
           );
         })}
         {filteredPartDefinitions.length === 0 && (
-          !bootstrap.partDefinitions.length ? (
+          !hasDefinitions ? (
             <WorkspaceEmptyState title="Catalog reusable part definitions here" reason="No reusable parts have been defined for fabrication, purchasing, or subsystem traceability yet." />
           ) : onClearResults ? (
             <WorkspaceEmptyState title="No part definitions match these filters" reason="Check the search, part filters and column selections.">
