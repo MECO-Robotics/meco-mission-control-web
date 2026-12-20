@@ -70,6 +70,16 @@ describe("purchase receiving UI", () => {
     expect(materialSupplyPlan(material, [order], 1, 4, "2026-12-04", false, 8)).toMatchObject({
       available: 0, uncoveredHolds: 5, shortNow: 9, incoming: 4, afterOrders: 5,
     });
+    const shared = (delivery: string, received: number) => materialSupplyPlan(
+      { ...material, onHandQuantity: 8 + received, reorderPoint: 1 },
+      [{ ...order, quantity: 5, expectedDeliveryDate: delivery, receipts: [{ ...item.receipts![0], quantity: received }] }],
+      1, 6, "2026-12-03", true, 2, [{ label: "Elevator", day: "2026-12-05", quantity: "5" }]);
+    expect(shared("2026-12-04", 2).schedule).toMatchObject([
+      { day: "2026-12-03", cumulative: 6, incoming: 0, short: 0 },
+      { day: "2026-12-05", cumulative: 11, incoming: 3, short: 1 },
+    ]);
+    expect(shared("2026-12-07", 2).afterOrders).toBe(4);
+    expect(shared("2026-12-04", 5).afterOrders).toBe(1);
     expect(reportError).not.toHaveBeenCalled();
   });
 });

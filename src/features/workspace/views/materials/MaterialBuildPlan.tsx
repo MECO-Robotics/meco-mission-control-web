@@ -5,7 +5,7 @@ import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSes
 import { useContext, useEffect, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
-import { materialSupplyPlan } from "./materialSupplyPlan";
+import { materialSupplyPlan, type Demand } from "./materialSupplyPlan";
 
 interface Props {
   materials: MaterialRecord[];
@@ -30,6 +30,13 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
   const [date, setDate] = useState("");
   const [keepReserve, setKeepReserve] = useState(false);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [extras, setExtras] = useState<Record<string, Demand[]>>({});
+  function changeDemand(id: string, index: number, line?: Demand) {
+    const rows = [...(extras[id] ?? [])];
+    if (line) rows[index] = line;
+    else rows.splice(index, 1);
+    setExtras({ ...extras, [id]: rows });
+  }
   const [pick, setPick] = useState("");
   const selected = materials.filter(item => Object.hasOwn(quantities, item.id)).map(item => {
     if (local) return item;
@@ -40,8 +47,14 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
 
   const lines = selected.map(item => ({
     item,
-    plan: materialSupplyPlan(item, purchases, count, Number(quantities[item.id]), date, keepReserve, local ? 0 : stock[item.id]?.held ?? 0),
+    plan: materialSupplyPlan(item, purchases, count, Number(quantities[item.id]), date, keepReserve, local ? 0 : stock[item.id]?.held ?? 0, extras[item.id]),
   }));
+
+  function describeDay(row: ReturnType<typeof materialSupplyPlan>["schedule"][number]) {
+    const jobs = row.due.map(job => job.label + " (" + job.quantity + ")").join(" + ");
+    return row.day + " · " + jobs + " · Cumulative demand " + row.cumulative +
+      " · Due in " + row.incoming + " · Short if received " + (row.short ?? "unknown");
+  }
 
   function downloadPickList() {
     const rows = [
@@ -58,6 +71,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
         "Available stock: " + (plan.available ?? "Unknown") + " · Event holds: " + (local ? 0 : stock[item.id]?.held ?? "Unknown") + " · Reserve: " + (keepReserve ? item.reorderPoint ?? "Unknown" : 0),
         "Short now: " + (plan.shortNow ?? "Unknown"));
       if (plan.uncoveredHolds) rows.push("Event holds above counted stock: " + plan.uncoveredHolds + " " + item.unit);
+      rows.push(...plan.schedule.map(describeDay));
       if (date) {
         rows.push("Still needed if listed orders arrive: " + (plan.afterOrders ?? "Unknown"));
         for (const order of plan.dueOrders) rows.push(order.day + " · " + order.title + " · Outstanding: " + order.remaining);
@@ -73,7 +87,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
   }
 
   return <ModalDialog label="Material build plan" onClose={onClose}>
-    <section className="modal-card modal-panel-surface">
+    <section className="modal-card modal-panel-surface" style={{ color: "var(--text-copy)" }}>
       <div className="panel-header compact-header">
         <h2>Material build plan</h2>
         <button type="button" className="icon-button" onClick={onClose}>Close</button>
@@ -95,25 +109,34 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
           return <fieldset key={item.id} className="field modal-wide">
             <legend>{item.name}</legend>
             <label className="field">Per build ({item.unit})<input type="number" min="0" step="any" value={quantities[item.id]} onChange={event => setQuantities({ ...quantities, [item.id]: event.target.value })} /></label>
+            {(extras[item.id] ?? []).map((row, i) => <fieldset key={i}>
+              <legend>Shared demand {i + 1}</legend>
+              <label className="field">Job or team<input value={row.label} onChange={e => changeDemand(item.id, i, { ...row, label: e.target.value })} /></label>
+              <label className="field">Additional total ({item.unit})<input type="number" min="0" step="any" value={row.quantity} onChange={e => changeDemand(item.id, i, { ...row, quantity: e.target.value })} /></label>
+              <label className="field">Due date<input type="date" value={row.day} onChange={e => changeDemand(item.id, i, { ...row, day: e.target.value })} /></label>
+              <button type="button" className="ghost-button" onClick={() => changeDemand(item.id, i)}>Remove demand</button>
+            </fieldset>)}
+            <button type="button" className="ghost-button" onClick={() => changeDemand(item.id, extras[item.id]?.length ?? 0, { label: "", quantity: "", day: date })}>Compare another demand</button>
+            {plan.schedule.length > 0 && <ol>{plan.schedule.map(row => <li key={row.day}>{describeDay(row)}</li>)}</ol>}
             <p>Available stock: {plan.available ?? "Unknown"} {item.unit}{Boolean(stock[item.id]?.held) && " · Reserved for events: " + stock[item.id].held}</p>
             {Boolean(plan.uncoveredHolds) && <p>Event holds above counted stock: {plan.uncoveredHolds} {item.unit}</p>}
             {keepReserve && <p>Reserve: {item.reorderPoint ?? "Unknown"} {item.unit}</p>}
-            {plan.demand === null ? <p>Enter a positive whole build count and a positive quantity per build.</p> :
+            {plan.demand === null ? <p>Use a whole build count and positive quantities. Shared demand requires names and all dates.</p> :
               <p>Required: {plan.demand} {item.unit} · Short now: {plan.shortNow ?? "Unknown"} {item.unit}</p>}
-            {plan.demand !== null && date && <p>Open orders due by {date}: {plan.incoming} {item.unit} · Short if received: {plan.afterOrders ?? "Unknown"} {item.unit}</p>}
+            {plan.demand !== null && date && <p>Open orders due by {plan.cutoff}: {plan.incoming} {item.unit} · Short if received: {plan.afterOrders ?? "Unknown"} {item.unit}</p>}
             {plan.dueOrders.length > 0 && <details><summary>Orders included ({plan.dueOrders.length})</summary><ul>
               {plan.dueOrders.map(order => <li key={order.id}>{order.title} · {order.remaining} {item.unit} due {order.day}</li>)}
             </ul></details>}
             {date && plan.unconfirmed > 0 && <p>Excluded orders with unknown quantity or delivery date: {plan.unconfirmed}</p>}
-            <button type="button" className="secondary-action" onClick={() => setQuantities(current => {
+            <button type="button" className="secondary-action" onClick={() => { setExtras({ ...extras, [item.id]: [] }); setQuantities(current => {
               const next = { ...current };
               delete next[item.id];
               return next;
-            })}>Remove {item.name}</button>
+            }); }}>Remove {item.name}</button>
           </fieldset>;
         })}
         <button type="button" className="secondary-action" disabled={!lines.length || lines.some(({ plan }) => plan.demand === null)} onClick={downloadPickList}>Download pick and buy list</button>
-        <p className="muted-copy modal-wide">Stock is shared across projects. Incoming quantities use purchase orders visible in this workspace scope. Closing discards this scenario.</p>
+        <p className="muted-copy modal-wide">Stock is shared across projects. Incoming quantities use purchase orders visible in this workspace scope. Current holds apply throughout. Closing discards this scenario.</p>
       </div>
     </section>
   </ModalDialog>;

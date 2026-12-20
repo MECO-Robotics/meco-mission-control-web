@@ -14,12 +14,17 @@ interface Entry {
 interface Change {
   id: string; partNumber: string; fromRevision: string; toRevision: string; at: string; targets: Target[]; history: Entry[];
 }
-interface Sheet { changes: Change[]; crew: { id: string; name: string }[]; actorId: string | null; canDecide: boolean }
+interface Impact { revision: string; basis: string; targets: Pick<Target, "id" | "label" | "context" | "priorEvidence">[] }
+interface Sheet { preview: Impact | null; changes: Change[]; crew: { id: string; name: string }[]; actorId: string | null; canDecide: boolean }
 const labels = { accept: "Accept by exception", rework: "Rework", replace: "Replace" };
 const stages = { "decision needed": "Decision needed", "work assigned": "Work assigned", "verification due": "Verification due", closed: "Closed" };
 
-export function RevisionDispositions({partId}: {partId: string}) {
-  const { data, load, busy, message } = useMachineRecord<Sheet>("/revision-dispositions/" + encodeURIComponent(partId));
+export function useRevisionSheet(partId: string | null) {
+  return useMachineRecord<Sheet>("/revision-dispositions/" + encodeURIComponent(partId ?? ""));
+}
+
+export function RevisionDispositions({sheet}: {sheet: ReturnType<typeof useRevisionSheet>}) {
+  const { data, load, busy, message } = sheet;
   const [selection, setSelection] = useState("");
   const [decision, setDecision] = useState<Decision | "">("");
   const [owner, setOwner] = useState("");

@@ -27,15 +27,29 @@ function FittedComparison({ first, second }: { first: Capture; second: Capture }
     if (!!a?.installed === !!b?.installed && (!a?.installed || (a.revision && a.revision === b?.revision))) continue;
     const label = (part?: Part) => part?.installed ? part.revision || "Revision unknown" : "Absent";
     changed.add(id);
-    rows.push(<tr key={id}><th scope="row">{(a ?? b)?.name} · {id}</th><td>{label(a)}</td><td>{label(b)}</td></tr>);
+    const fitted = a?.installed ? a : b;
+    const other = a?.installed ? second.parts : first.parts;
+    const sameDesign = other.some(part => part.installed && part.definitionId === fitted?.definitionId && part.revision === fitted?.revision);
+    const reason = !fitted?.revision || (b?.installed && !b.revision) ? "Identify the revision before relying on tests."
+      : a?.installed && b?.installed ? "Revision changed. Check tests against the new revision."
+      : sameDesign ? "Same design revision, different fitted units. Check individual inspection records."
+      : "Fit changed. Review installation and subsystem tests.";
+    rows.push(<li key={id}>
+      <strong>{(a ?? b)?.name} · {id}</strong>
+      <div>Practice · {label(a)}</div>
+      <div>Competition · {label(b)}</div>
+      <p>{reason}</p>
+    </li>);
   }
   return <section><h3>Fitted differences and unknown revisions</h3>
-    {rows.length ? <table><thead><tr><th>Component</th><th>Practice</th><th>Competition</th></tr></thead><tbody>{rows}</tbody></table> : <p>All fitted components match on their recorded revisions.</p>}
+    {rows.length ? <ul style={{ overflowWrap: "anywhere" }}>{rows}</ul> : <p>All fitted components match on their recorded revisions.</p>}
     {changed.size > 0 && <><h3>Test evidence to review</h3>
       {[first, second].map(capture => {
         const tests = capture.results.filter(result => (result.subsystemWide && result.instanceIds.length === 0) || result.instanceIds.some(id => changed.has(id)));
         return <div key={capture.id}><strong>{capture.request.label} · {capture.request.robot}</strong>
-          {tests.length ? <ul>{tests.map(test => <li key={test.id}>{test.title} · {test.status}</li>)}</ul> : <p>No linked tests cover the changed hardware.</p>}</div>;
+          {tests.length ? <ul>{tests.map(test => <li key={test.id}>{test.title} · {test.status} · {test.instanceIds.length
+            ? "Linked units " + test.instanceIds.filter(id => changed.has(id)).join(", ")
+            : "Subsystem test · confirm the setup still applies"}</li>)}</ul> : <p>No linked tests cover the changed hardware.</p>}</div>;
       })}</>}
   </section>;
 }
@@ -136,13 +150,13 @@ export function FittedHardwareDialog({ subsystemId, name, onClose }: { subsystem
     setSelection(current => ({ ...current, [capture.request.robot]: capture.id }));
     setCaptureSource(null);
   }
-  return <ModalDialog label="Compare fitted hardware" onClose={() => { if (!busy) onClose(); }}><section className="modal-card modal-panel-surface">
-    <header className="panel-header compact-header"><div><h2>Compare fitted hardware</h2><p>{name}</p></div><button type="button" disabled={busy} onClick={onClose}>Close</button></header>
+  return <ModalDialog label="Compare fitted hardware" onClose={() => { if (!busy) onClose(); }}><section className="modal-card modal-panel-surface" style={{ color: "var(--text-copy)" }}>
+    <header className="panel-header compact-header"><div><h2>Compare fitted hardware</h2><p>{name}</p></div><button className="secondary-action" type="button" disabled={busy} onClick={onClose}>Close</button></header>
     {local ? <p>Sign in to compare the team’s fitted hardware.</p> : <>
       {error && <p role="alert">{error}</p>}
       {captureSource ? <CaptureForm sheet={captureSource} path={path} saved={saved} cancel={() => setCaptureSource(null)} busy={busy} setBusy={setBusy}/> : <>
-        <button type="button" onClick={() => setRevision(value => value + 1)}>Refresh captures</button>
-        {sheet?.canCapture && <button type="button" onClick={() => setCaptureSource(sheet)}>Capture fitted hardware</button>}
+        <button className="secondary-action" type="button" onClick={() => setRevision(value => value + 1)}>Refresh captures</button>
+        {sheet?.canCapture && <button className="secondary-action" type="button" onClick={() => setCaptureSource(sheet)}>Capture fitted hardware</button>}
         {sheet && <>{robots.map(role => {
           const capture = role === "practice" ? practice : competition;
           return <div key={role}><label className="field">{role === "practice" ? "Practice capture" : "Competition capture"}
