@@ -62,9 +62,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), workerHeaders()],
-    // Discover lazy viewer dependencies up front so opening a model cannot
+    // Discover lazy worker and viewer dependencies up front so opening a model cannot
     // replace React's optimized module mid-session.
-    optimizeDeps: { include: ["@react-three/fiber", "@react-three/drei", "three", "three/examples/jsm/loaders/GLTFLoader.js", "occt-import-js"] },
+    optimizeDeps: { include: ["@react-three/fiber", "@react-three/drei", "three", "three/examples/jsm/loaders/GLTFLoader.js", "occt-import-js", "tesseract.js-core/tesseract-core-lstm.wasm.js"] },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
