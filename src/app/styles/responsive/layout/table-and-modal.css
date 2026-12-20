@@ -100,3 +100,14 @@
   max-height: clamp(6.5rem, 18vh, 11rem);
   overflow-y: auto;
 }
+
+@media (max-width: 540px) {
+  .page-shell .panel.workspace-panel { padding: 0.5rem; }
+  .ops-table.ops-row { gap: 0.25rem; padding: 0.5rem; font-size: 0.875rem; }
+  .ops-table .table-cell {
+    grid-template-columns: clamp(5.25rem, 32%, 7rem) minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    align-items: center;
+  }
+  .ops-table .table-cell::before { letter-spacing: 0.04em; }
+}

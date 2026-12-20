@@ -132,3 +132,7 @@ button.home-dependency-node:hover { background: var(--bg-row-alt); border-color:
   .home-dependency-root { left: 0; top: 0; width: 100%; }
   .home-dependency-leaf { left: 8%; width: 92%; top: var(--home-leaf-mobile-top); }
 }
+
+@media (max-width: 540px) {
+  .home-unassigned-tasks { margin-top: 0.75rem; padding-top: 0.75rem; }
+}
