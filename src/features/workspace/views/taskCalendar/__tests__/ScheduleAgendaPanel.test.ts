@@ -12,8 +12,11 @@ function renderAgenda(startDate: string, endDate: string | null, selectedDate?: 
     start: `${date}T18:00:00`,
     extendedProps: { recordId: date, type: "meeting", contextLabel: null },
   }));
+  const bootstrap = createBootstrap();
+  const log = { id: "log", taskId: "task", participantIds: [], notes: "First sample cut.", hours: 1, date: "2026-04-30" };
+  bootstrap.workLogs = [log, { ...log, id: "coverage", date: "2026-04-01", recordType: "reconstructed" }];
   return renderToStaticMarkup(React.createElement(ScheduleAgendaPanel, {
-    bootstrap: createBootstrap(),
+    bootstrap,
     isAllProjectsView: false,
     startDate,
     selectedDate,
@@ -36,6 +39,8 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   expect(markup).toContain('<dialog aria-label="Schedule agenda"');
   expect(markup).toContain('class="modal-card schedule-agenda-modal"');
   expect(markup).toContain("Repeat next week");
+  expect(markup).toContain("Daily recap");
+  expect(renderAgenda("2026-04-01", "2026-04-30", "2026-04-01")).not.toContain("Daily recap");
   expect(markup).toContain('>Close</button>');
   expect(markup.match(/Meeting 2026-04-30/g)).toHaveLength(1);
   expect(markup).not.toContain("Meeting 2026-04-01");

@@ -2,7 +2,7 @@ import { slipMatches } from "../slipMatches";
 import { filterPurchaseItems, searchPurchases, sortPurchaseItems } from "../purchaseListModel";
 import { materialSupplyPlan } from "../../materials/materialSupplyPlan";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
-import { receiptBalance, isValidReceiptQuantity, submitPersistedPurchaseReceipt, submitPurchaseReceipt } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
+import { receiptPreview, receiptBalance, isValidReceiptQuantity, submitPersistedPurchaseReceipt, submitPurchaseReceipt } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
 import { requestItem } from "@/lib/auth/records/common";
 
 jest.mock("@/lib/auth/records/common", () => ({ requestItem: jest.fn() }));
@@ -39,7 +39,7 @@ describe("purchase receiving UI", () => {
     expect(slipMatches("PO-1", orders, new Set([shipment.id]))).toEqual([]);
     expect(slipMatches("PO-1", [shipment, { ...item, id: "other" }], new Set())
       .map(row => row.quantity)).toEqual(["", ""]);
-    for (const suffix of ["Qty .1", "Qty -2", "Qty 3", "Qty 1.5", "Qty 1 Shipped 2", "Qty 1\nBearing 2 Qty 2"]) {
+    for (const suffix of ["Qty 1 pack of 25", "Qty 1\nPack of 25", "Qty 1 (25/ct)", "Qty 1 x 25", "Qty .1", "Qty -2", "Qty 3", "Qty 1.5", "Qty 1 Shipped 2", "Qty 1\nBearing 2 Qty 2"]) {
       expect(slipMatches("Bearing 2 " + suffix, [{ ...shipment, partDefinitionId: "part" }], new Set())[0].quantity).toBe("");
     }
 
@@ -76,6 +76,19 @@ describe("purchase receiving UI", () => {
       id: "belts", name: "Drive belt", category: "other", unit: "belts", onHandQuantity: 3,
       reorderPoint: 0, location: "pit", preferredVendorId: null, notes: "",
     };
+    const long = { ...material, id: "mat-socket-1032", name: "10-32 x 2 in socket head screw", unit: "each", onHandQuantity: 68 };
+    const short = { ...long, id: "mat-button-1032", name: "10-32 x 1/2 in button head screw", onHandQuantity: 10 };
+    const screws = { ...item, materialId: long.id, quantity: 50, receipts: [] };
+    const stock = [short, long];
+    const pack = receiptPreview(screws, stock, "1", "25");
+    expect(pack).toMatchObject({ stock: long, quantity: 25, after: 93, outstanding: 25, valid: true });
+    expect(pack).toEqual(receiptPreview(screws, stock, "25", null));
+    expect(stock.map(row => row.onHandQuantity)).toEqual([10, 68]);
+    for (const [count, size] of [["3", "25"], ["1.5", "2"], ["1", ""], ["1", "1.5"]]) {
+      expect(receiptPreview(screws, stock, count, size)).toMatchObject({ valid: false, after: null });
+    }
+    expect(receiptPreview(screws, [short], "1", "25").valid).toBe(false);
+    expect(receiptPreview(screws, [{ ...long, onHandQuantity: null }], "1", "25").after).toBeNull();
     const order = {
       ...item, materialId: material.id, quantity: 6, expectedDeliveryDate: "2026-12-04",
     };
@@ -83,6 +96,8 @@ describe("purchase receiving UI", () => {
       available: 0, uncoveredHolds: 5, shortNow: 9, incoming: 4, afterOrders: 5,
     });
     const partial = { ...order, quantity: 2.123456789123 };
+    expect(receiptBalance({ ...partial, approvalStatus: "pending" }).outstanding).toBe(false);
+    expect(receiptBalance({ ...partial, sourceReference: "archive" }).outstanding).toBe(false);
     const balance = receiptBalance(partial);
     expect(balance.remaining).toBe(0.123456789123);
     expect(isValidReceiptQuantity(0.123456789123, balance.remaining!, false)).toBe(true);

@@ -117,7 +117,7 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
     </section></ModalDialog>}
     {view === "logs" && retrospectives && <EventRetrospectivesDialog key={String(selectedProjectId) + String(selectedSeasonId)} create={retrospectives==="plan"} projects={projectChoices} selectedId={selectedProjectId} onClose={() => setRetrospectives(null)} />}
     {view === "logs" ? <>
-      {recap && <WorkRecap key={viewScope} logs={state.filteredLogs} tasks={state.taskById} onClose={() => setRecap(false)} />}
+      {recap && <WorkRecap key={viewScope} logs={state.filteredLogs} bootstrap={bootstrap} onClose={() => setRecap(false)} />}
       <WorkLogsTableSection
         membersById={membersById}
         openEditTaskModal={openEditTaskModal}

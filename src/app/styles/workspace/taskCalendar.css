@@ -88,6 +88,14 @@
   font-weight: 800;
 }
 
+.schedule-agenda-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
 .schedule-agenda-month h3 {
   color: var(--text-copy);
   font-size: 0.75rem;
