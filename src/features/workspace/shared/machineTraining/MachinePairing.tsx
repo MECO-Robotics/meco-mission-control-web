@@ -22,7 +22,14 @@ export function MachinePairing({ task, machines, members, taskHref }: MachinesPr
   const supervisor = supervised && supervisors.length === 1 ? supervisors[0].id
     : supervisors.find(person => person.id === chosenSupervisor)?.id ?? "";
   const current = data?.items.at(-1);
-  return <details className="task-details-section-collapse modal-wide" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setOperator(""); setSupervisor(""); void load(); } }}>
+  async function refreshPairing() {
+    setOperator("");
+    setSupervisor("");
+    if (await load()) setPairingRevision(value => value + 1);
+  }
+  return <details className="task-details-section-collapse modal-wide" onToggle={event => {
+    if (event.target === event.currentTarget && event.currentTarget.open) void refreshPairing();
+  }}>
     <summary>Machine operator pairing</summary>
     {busy && <p role="status">Checking current records…</p>}
     {message && <p role="alert">{message}</p>}
@@ -53,6 +60,6 @@ export function MachinePairing({ task, machines, members, taskHref }: MachinesPr
       </fieldset>}
     </>}
     <ShopAppointments pairingRevision={pairingRevision} taskId={task.id} taskHref={taskHref} />
-    <button className="ghost-button" type="button" disabled={busy} onClick={() => { setOperator(""); setSupervisor(""); void load(); }}>Refresh pairing</button>
+    <button className="ghost-button" type="button" disabled={busy} onClick={() => void refreshPairing()}>Refresh pairing</button>
   </details>;
 }
