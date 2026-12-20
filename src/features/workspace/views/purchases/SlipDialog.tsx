@@ -3,28 +3,49 @@ import { ModalDialog } from "@/components/ModalDialog";
 import type { PurchaseItemRecord } from "@/types/recordsInventory";
 import { slipMatches } from "./slipMatches";
 
+// Keep only recognized matches while this dialog is open. Receipt counts invalidate
+// even partial deliveries after refresh so the same slip cannot suggest them twice.
+export type SlipLines = ReturnType<typeof slipMatches>;
+
 interface Props {
+  lines: SlipLines;
+  onLines: (lines: SlipLines) => void;
   items: PurchaseItemRecord[];
   acknowledged: Set<string>;
   onReceive: (item: PurchaseItemRecord, quantity: string) => void;
   onClose: () => void;
 }
 
-export function SlipDialog({ items, acknowledged, onReceive, onClose }: Props) {
+export function SlipDialog({ items, lines, onLines, acknowledged, onReceive, onClose }: Props) {
+  const review = (matches: SlipLines) => <>
+    <p role="status">Check the item and quantity before recording.</p>
+    {matches.map(({ item, quantity, row }) => <button className="secondary-action" type="button" key={item.id} onClick={() => {
+      onLines(matches);
+      onReceive(item, quantity);
+    }}>
+      Review {item.title} · {item.purchaseOrderNumber || item.trackingNumber || item.id} · {quantity ? `Qty ${quantity}` : "Enter quantity"}
+      {row && <small>Read: {row}</small>}
+    </button>)}
+  </>;
+  const remaining = lines.flatMap(line => {
+    const item = items.find(current => current.id === line.item.id);
+    if (!item || acknowledged.has(item.id) || item.quantity !== line.item.quantity ||
+        item.orderStatus !== line.item.orderStatus || item.materialId !== line.item.materialId ||
+        item.partDefinitionId !== line.item.partDefinitionId || item.title !== line.item.title ||
+        item.receipts?.length !== line.item.receipts?.length) return [];
+    return [{ ...line, item }];
+  });
   return <ModalDialog label="Scan packing slip" onClose={onClose} dismissOnBackdrop>
     <div className="modal-card">
       <div className="panel-header compact-header"><h2>Scan packing slip</h2><button type="button" className="secondary-action" onClick={onClose}>Close</button></div>
-      <PhotoTextField label="Packing slip photo">{text => {
+      {lines.length ? <>
+        {remaining.length ? review(remaining) : <p role="status">No unchanged matches left on this slip.</p>}
+        <button className="secondary-action" type="button" onClick={() => onLines([])}>Scan another slip</button>
+      </> : <PhotoTextField label="Packing slip photo">{text => {
         const matches = slipMatches(text, items, acknowledged);
-        if (!matches.length) return <p role="status">No matching outstanding purchases in this view. Check filters or use Receive manually.</p>;
-        return <>
-          <p role="status">Check the item and quantity before recording.</p>
-          {matches.map(({ item, quantity, row }) => <button className="secondary-action" type="button" key={item.id} onClick={() => onReceive(item, quantity)}>
-            Review {item.title} · {item.purchaseOrderNumber || item.trackingNumber || item.id} · {quantity ? `Qty ${quantity}` : "Enter quantity"}
-            {row && <small>Read: {row}</small>}
-          </button>)}
-        </>;
-      }}</PhotoTextField>
+        return matches.length ? review(matches) :
+          <p role="status">No matching outstanding purchases in this view. Check filters or use Receive manually.</p>;
+      }}</PhotoTextField>}
     </div>
   </ModalDialog>;
 }

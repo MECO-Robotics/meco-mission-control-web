@@ -101,12 +101,14 @@ it("retries partial task saves and reconciles subsequent edits against audit his
 
 it("keeps the opening values across workspace refresh, a lost reply and a conflicting retry", async () => {
   const { render, dependencies } = setup();
-  const task = dependencies.bootstrap.tasks[0];
+  expect(render().taskDraft.ownerId).toBeNull();
+  const task = { ...dependencies.bootstrap.tasks[0], assigneeIds: ["lead-1"] };
   // The project view omits a completed prerequisite in another project.
   const prerequisite = { ...task, id: "other", projectId: "other-project", status: "complete" as const };
   dependencies.bootstrap = { ...dependencies.bootstrap, tasks: [task, prerequisite],
     taskDependencies: [{ id: "hidden-edge", taskId: task.id, refId: prerequisite.id, kind: "task", dependencyType: "hard", requiredState: "complete", createdAt: "today" }] };
-  render().openEditTaskModal(task);
+  render().openTaskForMember("student-1", task);
+  expect(render().taskDraft).toMatchObject({ ownerId: "student-1", assigneeIds: ["lead-1", "student-1"], mentorId: task.mentorId });
   expect(render().taskDraft.taskDependencies).toMatchObject([{ id: "hidden-edge" }]);
   const original = render().taskDraft;
   render().setTaskDraft(current => ({ ...current, taskDependencies: current.taskDependencies?.map(edge => ({
@@ -123,7 +125,10 @@ it("keeps the opening values across workspace refresh, a lost reply and a confli
     .mockRejectedValueOnce(Object.assign(new Error("Refresh and reopen"), { statusCode: 409 }));
   await render().handleTaskSubmit(event);
   await render().handleTaskSubmit(event);
-  const command = { title: "Edited from web", expected: { title: task.title } };
+  const command = {
+    title: "Edited from web", ownerId: "student-1", assigneeIds: ["lead-1", "student-1"],
+    expected: { title: task.title, ownerId: null, assigneeIds: ["lead-1"] },
+  };
   expect(jest.mocked(updateTaskRecord).mock.calls.map(call => call[1])).toEqual([command, command]);
   expect(render().taskSaveError).toBe("Refresh and reopen");
   expect(render().taskDraft.title).toBe("Edited from web");

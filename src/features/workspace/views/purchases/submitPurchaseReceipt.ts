@@ -13,18 +13,19 @@ export function isDiscretePurchaseReceipt(item: PurchaseItemRecord) {
   return item.kind !== "manufacturing-service" && item.partDefinitionId !== null;
 }
 
-export function normalizeReceiptQuantity(quantity: number) {
-  return Number(quantity.toFixed(8));
+// Match inventory::round for nonnegative quantities, including partial deliveries.
+function normalizeReceiptQuantity(quantity: number) {
+  return Math.round(quantity * 1e12) / 1e12;
 }
 
-export function sumReceiptQuantities(quantities: number[]) {
+function sumReceiptQuantities(quantities: number[]) {
   return normalizeReceiptQuantity(quantities.reduce((total, quantity) => total + quantity, 0));
 }
 
 export function isValidReceiptQuantity(quantity: number, remaining: number, discretePart: boolean) {
   return Number.isFinite(quantity) && quantity > 0 && quantity <= 1000 &&
-    (!discretePart || Number.isInteger(quantity)) &&
-    quantity <= remaining + Number.EPSILON * Math.max(1, Math.abs(remaining)) * 4;
+    (discretePart ? Number.isInteger(quantity) : normalizeReceiptQuantity(quantity) === quantity) &&
+    quantity <= remaining + Number.EPSILON * Math.max(1, Math.abs(remaining)) * 8;
 }
 
 export interface StableReceiptPayload { operationId: string; quantity: number; location: string }
@@ -131,6 +132,7 @@ function receiptErrorMessage(error: unknown) {
   if (statusCode === 401) return "Your session expired. Sign in again before receiving this purchase.";
   if (statusCode === 403) return "Only a mentor or admin can receive this purchase.";
   if (message.includes("location")) return "Use the current stock location for this material.";
+  if (message.includes("purchase not ordered or receipt exceeds remaining quantity")) return "Check the order status and remaining quantity before receiving.";
   if (message.includes("ordered purchases")) return "Only an ordered purchase can be received.";
   if (message.includes("exceeds the remaining")) return "That quantity is greater than the amount still on the order.";
   if (isAmbiguous(error)) return "We couldn't confirm whether this receipt was recorded. Choose Check again to confirm it safely with the same details.";

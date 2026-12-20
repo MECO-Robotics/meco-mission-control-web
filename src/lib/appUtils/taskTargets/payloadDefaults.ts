@@ -76,8 +76,8 @@ export function buildEmptyTaskPayload(
   const { owners, mentors } = taskPeople(bootstrap, project);
   const selectedOwner = owners.find(item => item.id === memberId);
   const selectedMentor = mentors.find(item => item.id === memberId);
-  const owner = member ? selectedOwner : owners.find(item => item.role === "lead") ?? owners[0];
-  const mentor = selectedMentor ?? mentors[0];
+  const owner = member ? selectedOwner : owners.length === 1 ? owners[0] : undefined;
+  const mentor = selectedMentor ?? (mentors.length === 1 ? mentors[0] : undefined);
   const assignee = selectedMentor ?? owner;
   const today = localTodayDate();
 

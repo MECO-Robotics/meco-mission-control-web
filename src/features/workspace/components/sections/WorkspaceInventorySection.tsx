@@ -46,6 +46,7 @@ export function WorkspaceInventorySection(props: WorkspaceContentPanelsViewProps
           bootstrap={bootstrap}
           inventoryKind="materials"
           onReorder={openCreatePurchaseModal}
+          onReviewOrder={openEditPurchaseModal}
           openCreateMaterialModal={openCreateMaterialModal}
           openEditMaterialModal={openEditMaterialModal}
         />

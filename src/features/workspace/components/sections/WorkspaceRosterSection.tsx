@@ -13,7 +13,8 @@ export function WorkspaceRosterSection(props: WorkspaceContentPanelsViewProps) {
       <WorkspaceSubPanel disableAnimations={disablePanelAnimations} isActive>
         <RosterView
           availabilityBootstrap={props.availabilityBootstrap}
-          onCreateTaskForMember={props.openCreateTaskModalForMember}
+          canAssignTasks={props.canAssignTasks}
+          onTaskForMember={props.openTaskForMember}
           onOpenTask={props.openTimelineTaskDetailsModal}
           bootstrap={props.bootstrap}
           selectedProject={props.selectedProject}

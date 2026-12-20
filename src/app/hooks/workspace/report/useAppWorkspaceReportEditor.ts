@@ -1,3 +1,5 @@
+import { clearTimer, timerKey, type TimedLogDraft } from "@/lib/workTimer";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AppWorkspaceModel } from "@/app/hooks/useAppWorkspaceModel";
@@ -34,6 +36,10 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
   const [acknowledgedQaRequests, setAcknowledgedQaRequests] = useState<AcknowledgedQaRequest[]>([]);
   const requestedQaTaskIds = acknowledgedQaRequests.map(({ taskId }) => taskId);
   const accountId = model.sessionUser?.accountId;
+  const localMode = getLocalWorkspaceMode();
+  const workTimerKey = localMode === "demo" ? timerKey("demo")
+    : !localMode && accountId && model.signedInMember && !model.isPublicDemoSession
+      ? timerKey(JSON.stringify([accountId, model.signedInMember.id])) : null;
   const qaRequestAccountId = useRef(accountId);
   qaRequestAccountId.current = accountId;
   const qaRequestLockScope = model.isPublicDemoSession ? "public-demo" : accountId ? `account:${accountId}` : "local";
@@ -80,7 +86,7 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     setWorkLogModalMode(null);
     setQaReportModalMode(null);
     setMilestoneReportModalMode(null);
-  }, [selectedProjectId, selectedSeasonId, setWorkLogModalMode, setQaReportModalMode, setMilestoneReportModalMode, resetEditor]);
+  }, [workTimerKey, selectedProjectId, selectedSeasonId, setWorkLogModalMode, setQaReportModalMode, setMilestoneReportModalMode, resetEditor]);
 
   const leaveTaskDetails = useCallback((taskId?: string) => {
     resetEditor();
@@ -90,11 +96,11 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     model.setMilestoneReportModalMode(null);
   }, [model, resetEditor]);
 
-  const openCreateWorkLogModal = useCallback((taskId?: string) => {
+  const openCreateWorkLogModal = useCallback((taskId?: string, timed?: TimedLogDraft) => {
     const draft = buildEmptyWorkLogPayload(model.scopedBootstrap, model.signedInMember?.id ?? (model.activePersonFilter.length === 1 ? model.activePersonFilter[0] : null));
     const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskId);
-    leaveTaskDetails(task?.id);
-    model.setWorkLogDraft({ ...draft, taskId: task?.id ?? "" });
+    leaveTaskDetails(timed ? model.taskEditor.activeTimelineTaskDetailId ?? undefined : task?.id);
+    model.setWorkLogDraft({ ...draft, ...(task && timed), taskId: task?.id ?? "" });
     model.setWorkLogModalMode("create");
   }, [leaveTaskDetails, model]);
 
@@ -212,6 +218,10 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
       };
 
       await createWorkLogRecord(payload, model.handleUnauthorized);
+      if (workTimerKey && payload.submissionId) {
+        try { clearTimer(workTimerKey, payload.submissionId); }
+        catch { if (operation.isCurrent()) model.setDataMessage("Work saved. Discard the old timer before starting another."); }
+      }
       await operation.refresh();
       if (operation.isCurrent()) closeWorkLogModal();
     } catch (error) {
@@ -219,7 +229,7 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     } finally {
       operation.finish();
     }
-  }, [model, lifecycle, closeWorkLogModal]);
+  }, [model, lifecycle, closeWorkLogModal, workTimerKey]);
 
   const handleQaReportSubmit = useCallback(async (milestone: React.FormEvent<HTMLFormElement>, requestedStatus: QaReportPayload["status"] = "submitted") => {
     milestone.preventDefault();
@@ -341,7 +351,7 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
     }
   }, [model, lifecycle, closeMilestoneReportModal, selectedProjectId]);
 
-  return { handleWorkLogSubmit, handleQaReportSubmit, handleMilestoneReportSubmit,
+  return { workTimerKey, handleWorkLogSubmit, handleQaReportSubmit, handleMilestoneReportSubmit,
     isSavingWorkLog: lifecycle.isSaving && Boolean(model.workLogModalMode),
     isSavingQaReport: lifecycle.isSaving && Boolean(model.qaReportModalMode),
     isSavingMilestoneReport: lifecycle.isSaving && Boolean(model.milestoneReportModalMode),

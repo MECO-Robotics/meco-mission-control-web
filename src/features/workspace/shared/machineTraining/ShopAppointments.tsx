@@ -1,5 +1,5 @@
 import { datePortion, timePortion } from "../timeline/timelineDateUtils";
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useMachineRecord, type Pairing } from "./useMachineRecord";
 
 type Slot = { machineId: string; operatorId: string; mentorId: string; id: string; taskId: string; taskTitle: string; operatorName: string; mentorName: string; machineName: string;
@@ -18,11 +18,11 @@ function findOpening(calendar: Calendar, start: number, end: number, minutes: nu
     .sort((a, b) => Date.parse(a.booked.start) - Date.parse(b.booked.start));
   let cursor = start;
   const duration = minutes * 60000;
-  const conflicts = [];
+  const conflicts: Slot[] = [];
   for (const slot of occupied) {
     if (Date.parse(slot.booked.start) >= Math.min(end, cursor + duration)) break;
     if (Date.parse(slot.booked.end) <= cursor) continue;
-    conflicts.push(slot.taskTitle);
+    conflicts.push(slot);
     cursor = Math.ceil(Date.parse(slot.booked.end) / 60000) * 60000;
   }
   return { conflicts, fits: cursor + duration <= end, start: cursor, end: cursor + duration };
@@ -33,7 +33,11 @@ function localMinute(time: number) {
   return datePortion(iso) + "T" + timePortion(iso);
 }
 
-export function ShopAppointments({ taskId }: { taskId: string }) {
+export function ShopAppointments({ taskId, taskHref, pairingRevision }: { pairingRevision: number; taskId: string; taskHref: (id: string) => string | null }) {
+  function taskTitle(slot: Slot) {
+    const href = slot.taskId !== taskId && taskHref(slot.taskId);
+    return href ? <a href={href} target="_blank" rel="noopener noreferrer" title="Open task in a new tab">{slot.taskTitle}</a> : slot.taskTitle;
+  }
   const { data, busy, message, load } = useMachineRecord<Calendar>(pathFor(taskId));
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -45,8 +49,15 @@ export function ShopAppointments({ taskId }: { taskId: string }) {
   const valid = startMs > now && endMs > startMs;
   const opening = valid && data && findOpening(data, startMs, endMs, Number(duration));
   function reset() { setNow(Date.now()); setDuration(""); setStart(""); setEnd(""); setReason(""); setWithdraw(""); }
-  async function refresh() { reset(); await load(); }
-  return <details className="task-details-section-collapse modal-wide" onToggle={e => { if (e.target === e.currentTarget && e.currentTarget.open) void refresh(); }}>
+  const panel = useRef<HTMLDetailsElement>(null);
+  const lastRevision = useRef(pairingRevision);
+  useEffect(() => {
+    if (busy || lastRevision.current === pairingRevision) return;
+    lastRevision.current = pairingRevision;
+    if (panel.current?.open) void load();
+  }, [busy, load, pairingRevision]);
+  async function refresh() { setNow(Date.now()); await load(); }
+  return <details ref={panel} className="task-details-section-collapse modal-wide" onToggle={e => { if (e.target === e.currentTarget && e.currentTarget.open) void refresh(); }}>
     <summary>Machine and mentor appointments</summary>
     {message && <p role="alert">{message}</p>}
     {busy && <p role="status">Checking shop appointments…</p>}
@@ -61,7 +72,9 @@ export function ShopAppointments({ taskId }: { taskId: string }) {
         </label>
         {duration && <div className="modal-wide" role="status">
           {!opening ? "Enter a future time window and whole minutes." : <>
-            {opening.conflicts.length > 0 && <p>Conflicting bookings · {opening.conflicts.join(", ")}</p>}
+            {opening.conflicts.length > 0 && <p>Conflicting bookings · {opening.conflicts.map((slot, index) => (
+              <Fragment key={slot.id}>{index > 0 && ", "}{taskTitle(slot)}</Fragment>
+            ))}</p>}
             {opening.fits ? <button type="button" className="secondary-action" onClick={() => {
               setStart(localMinute(opening.start)); setEnd(localMinute(opening.end)); setDuration("");
             }}>Use {when(new Date(opening.start).toISOString())} – {when(new Date(opening.end).toISOString())}</button>
@@ -74,7 +87,7 @@ export function ShopAppointments({ taskId }: { taskId: string }) {
         }}>Book machine and mentor</button>
       </fieldset>}
       {data.slots.length ? <ul>{[...data.slots].sort((a, b) => a.booked.start.localeCompare(b.booked.start)).map(slot => <li key={slot.id}>
-        <strong>{slot.taskTitle}</strong> · {slot.machineName} · {when(slot.booked.start)} – {when(slot.booked.end)}
+        <strong>{taskTitle(slot)}</strong> · {slot.machineName} · {when(slot.booked.start)} – {when(slot.booked.end)}
         <p>{slot.operatorName} with {slot.mentorName} · Booked by {slot.actorName}</p>
         {slot.issue && <p role="alert">{slot.issue}</p>}
         {slot.withdrawal && <p>Withdrawn by {slot.withdrawal.actorName} · {when(slot.withdrawal.at)} · {slot.withdrawal.reason}</p>}

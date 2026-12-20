@@ -6,7 +6,8 @@ import { MATERIALS_GRID_TEMPLATE } from "./materials/materialsTableLayout";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
-import type { MaterialRecord } from "@/types/recordsInventory";
+import { receiptBalance } from "./purchases/submitPurchaseReceipt";
+import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { AppTopbarSlotPortal } from "@/components/layout/AppTopbarSlotPortal";
 import { WorkspaceEmptyState, WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 import { ColumnFilterDropdown } from "@/features/workspace/shared/filters/ColumnFilterDropdown";
@@ -31,6 +32,7 @@ import { MATERIAL_CATEGORY_OPTIONS, MATERIAL_STOCK_OPTIONS } from "@/features/wo
 import {
   filterMaterialInventory,
   isMaterialBelowReorder,
+  isMaterialLow,
   sortMaterialInventory,
   type MaterialSortDirection,
   type MaterialSortField,
@@ -39,6 +41,7 @@ import {
 interface MaterialsViewProps {
   bootstrap: BootstrapPayload;
   loanScope?: string;
+  onReviewOrder?: (order: PurchaseItemRecord) => void;
   onReorder?: (material: MaterialRecord) => void;
   handleUnauthorized?: () => void;
   loadWorkspace?: () => Promise<unknown>;
@@ -49,7 +52,7 @@ interface MaterialsViewProps {
 
 export function MaterialsView({
   bootstrap,
-  onReorder, inventoryKind = "materials", loanScope, handleUnauthorized, loadWorkspace,
+  onReviewOrder, onReorder, inventoryKind = "materials", loanScope, handleUnauthorized, loadWorkspace,
   openCreateMaterialModal,
   openEditMaterialModal,
 }: MaterialsViewProps) {
@@ -64,7 +67,7 @@ export function MaterialsView({
     () => bootstrap.materials.filter((item) => (item.category === "tool") === isToolsView),
     [bootstrap.materials, isToolsView],
   );
-  const lowStock = onReorder ? inventoryItems.filter(isMaterialBelowReorder) : [];
+  const lowStock = onReorder ? inventoryItems.filter(isMaterialLow) : [];
   const [search, setSearch] = useState("");
   const [name, setName] = useState<FilterSelection>([]);
   const [category, setCategory] = useState<FilterSelection>([]);
@@ -183,14 +186,24 @@ export function MaterialsView({
             <button type="button" className="icon-button" onClick={() => setReordering(false)}>Close</button>
           </div>
           {lowStock.map(item => {
-            const pending = bootstrap.purchaseItems.some(order =>
-              order.materialId === item.id && order.approvalStatus !== "rejected" && order.orderStatus !== "cancelled" &&
-              (order.quantity === null || (order.receipts ?? []).reduce((total, receipt) => total + receipt.quantity, 0) < order.quantity));
-            return <button className="secondary-action" type="button" key={item.id}
-              onClick={() => { setReordering(false); onReorder(item); }}>
-              {item.name} · {item.onHandQuantity} / {item.reorderPoint} {item.unit}
-              {pending && " · Purchase outstanding"}
-            </button>;
+            const pending = bootstrap.purchaseItems.flatMap(order => {
+              if (order.materialId !== item.id || order.kind !== "cots-goods" || order.partDefinitionId ||
+                order.approvalStatus === "rejected" || order.orderStatus === "cancelled") return [];
+              const { remaining } = receiptBalance(order);
+              return remaining === 0 ? [] : [{ order, remaining }];
+            });
+            return <fieldset key={item.id}>
+              <legend>{item.name} · {item.onHandQuantity} / {item.reorderPoint} {item.unit}</legend>
+              {onReviewOrder && pending.map(({ order, remaining }) =>
+                <button type="button" key={order.id} className="secondary-action"
+                  onClick={() => { setReordering(false); onReviewOrder(order); }}>
+                  Review {order.purchaseOrderNumber || order.title} · {order.orderStatus} · {remaining === null ? "Quantity unknown" : remaining + " " + item.unit + " open"}
+                </button>)}
+              <button className="secondary-action" type="button"
+                onClick={() => { setReordering(false); onReorder(item); }}>
+                {pending.length ? "Request additional stock" : "Reorder"}
+              </button>
+            </fieldset>;
           })}
         </section>
       </ModalDialog>}
@@ -260,7 +273,7 @@ export function MaterialsView({
         {materialPagination.pageItems.map((material) => {
           const isBelowReorder = isMaterialBelowReorder(material);
           const isUnknown = material.onHandQuantity === null;
-          const isLow = material.onHandQuantity !== null && material.reorderPoint !== null && material.onHandQuantity <= material.reorderPoint;
+          const isLow = isMaterialLow(material);
           const materialSubtitle =
             material.notes.trim().length > 0
               ? material.notes

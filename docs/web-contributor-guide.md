@@ -31,7 +31,7 @@ contract.
 
 Tutorial chapters target actionable destinations and controls. Sidebar section headings are labels, not tutorial steps. Pending interaction checks retain the latest context and callbacks across ordinary rerenders; changing steps or closing the tutorial cancels them.
 
-Robot tasks use subsystem targets. For other project types the editor offers optional workstreams. Task creation and the browser workspace share title, summary and initial status checks in `taskTargets/commands.ts`.
+Robot tasks use subsystem targets. For other project types the editor offers optional workstreams. Task creation and the browser workspace share title, optional summary and initial status checks in `taskTargets/commands.ts`.
 
 Changing away from Robot Manufacturing prompts before discarding draft manufacturing details. The editor and outsourced purchase checks use `robotManufacturingProject` in `src/lib/taskDisciplines.ts`.
 

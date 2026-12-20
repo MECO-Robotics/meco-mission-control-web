@@ -2,7 +2,7 @@ import { slipMatches } from "../slipMatches";
 import { filterPurchaseItems, searchPurchases, sortPurchaseItems } from "../purchaseListModel";
 import { materialSupplyPlan } from "../../materials/materialSupplyPlan";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
-import { submitPersistedPurchaseReceipt, submitPurchaseReceipt } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
+import { receiptBalance, isValidReceiptQuantity, submitPersistedPurchaseReceipt, submitPurchaseReceipt } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
 import { requestItem } from "@/lib/auth/records/common";
 
 jest.mock("@/lib/auth/records/common", () => ({ requestItem: jest.fn() }));
@@ -34,10 +34,12 @@ describe("purchase receiving UI", () => {
     const scanned = slipMatches("BOX-901\nBearing 2 Qty 2", orders, new Set());
     expect(scanned.map(row => row.item)).toEqual(matches);
     expect(scanned[0].quantity).toBe("2");
+    expect(slipMatches("Bearing 2 Qty 2", [shipment, { ...item, title: "Bearing", id: "similar" }], new Set())
+      .map(row => row.quantity)).toEqual(["", ""]);
     expect(slipMatches("PO-1", orders, new Set([shipment.id]))).toEqual([]);
     expect(slipMatches("PO-1", [shipment, { ...item, id: "other" }], new Set())
       .map(row => row.quantity)).toEqual(["", ""]);
-    for (const suffix of ["Qty 3", "Qty 1.5", "Qty 1 Shipped 2", "Qty 1\nBearing 2 Qty 2"]) {
+    for (const suffix of ["Qty .1", "Qty -2", "Qty 3", "Qty 1.5", "Qty 1 Shipped 2", "Qty 1\nBearing 2 Qty 2"]) {
       expect(slipMatches("Bearing 2 " + suffix, [{ ...shipment, partDefinitionId: "part" }], new Set())[0].quantity).toBe("");
     }
 
@@ -80,6 +82,12 @@ describe("purchase receiving UI", () => {
     expect(materialSupplyPlan(material, [order], 1, 4, "2026-12-04", false, 8)).toMatchObject({
       available: 0, uncoveredHolds: 5, shortNow: 9, incoming: 4, afterOrders: 5,
     });
+    const partial = { ...order, quantity: 2.123456789123 };
+    const balance = receiptBalance(partial);
+    expect(balance.remaining).toBe(0.123456789123);
+    expect(isValidReceiptQuantity(0.123456789123, balance.remaining!, false)).toBe(true);
+    expect(isValidReceiptQuantity(0.0000000000001, balance.remaining!, false)).toBe(false);
+    expect(receiptBalance({ ...partial, receipts: [...item.receipts!, { ...item.receipts![0], quantity: 0.123456789123 }] }).outstanding).toBe(false);
     const shared = (delivery: string, received: number) => materialSupplyPlan(
       { ...material, onHandQuantity: 8 + received, reorderPoint: 1 },
       [{ ...order, quantity: 5, expectedDeliveryDate: delivery, receipts: [{ ...item.receipts![0], quantity: received }] }],

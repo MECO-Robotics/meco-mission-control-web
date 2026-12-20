@@ -64,6 +64,32 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   const resource = parts[0] === "manufacturing" && parts[1] === "processes" ? "manufacturing/processes" : parts[0];
   const encodedId = resource === "manufacturing/processes" ? parts[2] : parts[1];
   const extra = resource === "manufacturing/processes" ? parts[3] : parts[2];
+  if (resource === "meetings" && encodedId && extra === "attendance" && parts.length === 3 && method === "POST") {
+    const meeting = snapshot.meetings.find((row) => row.id === decodeURIComponent(encodedId));
+    const season = snapshot.seasons.find((row) => row.id === meeting?.seasonId);
+    const { date, entries } = body;
+    if (!season || typeof date !== "string" || (meeting?.startAt ?? meeting?.date)?.slice(0, 10) !== date ||
+        date < season.startDate || date > season.endDate || date > new Date().toISOString().slice(0, 10) ||
+        !Array.isArray(entries) || !entries.length || entries.length > 500) throw new Error("Check the meeting date and attendees.");
+    const seen = new Set<string>();
+    let updated = 0;
+    for (const { memberId, previousHours, totalHours } of entries) {
+      const member = snapshot.members.find((row) => row.id === memberId);
+      if (!member || seen.has(memberId) || (member.seasonId !== season.id && !member.activeSeasonIds?.includes(season.id)) ||
+          !Number.isFinite(totalHours) || totalHours < 0 || totalHours > 24) throw new Error("Check attendance hours and season membership.");
+      seen.add(memberId);
+      const records = snapshot.attendanceRecords.filter((row) => row.date === date && row.memberId === memberId);
+      const current = records[0];
+      if (records.length > 1) throw new Error("Multiple attendance totals exist for that day.");
+      if (current?.totalHours === totalHours) continue;
+      if ((current?.totalHours ?? null) !== previousHours) throw new Error("Attendance changed. Reload before saving.");
+      if (current) current.totalHours = totalHours;
+      else if (totalHours > 0) snapshot.attendanceRecords.push({ id: newLocalId(), date, memberId, totalHours });
+      else throw new Error("Enter hours for each new attendee.");
+      updated++;
+    }
+    return { updated };
+  }
   if (resource === "milestones" && encodedId && extra === "turnaround" && parts.length === 3) {
     const id = decodeURIComponent(encodedId);
     if (!snapshot.milestones.some(row => row.id === id && row.type === "competition")) throw localCommandError("Competition milestone not found.", 404);
@@ -228,6 +254,9 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     }
   }
   if (resource === "work-logs") {
+    if (method === "POST" && item.submissionId && snapshot.workLogs.some(log => log.submissionId === item.submissionId)) {
+      throw localCommandError("This timer was already logged. Check Work logs before starting again.", 409);
+    }
     if (!snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("The work log Task no longer exists.");
     if (typeof item.hours !== "number" || !Number.isFinite(item.hours) || item.hours < 1 / 60) throw new Error("Work logs require at least one minute.");
   }

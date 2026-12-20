@@ -34,6 +34,11 @@ interface TaskManufacturingDetailsFieldsProps {
 }
 
 export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit, setTaskDraft, taskDraft }: TaskManufacturingDetailsFieldsProps) {
+  function taskHref(id: string) {
+    const target = bootstrap.tasks.find(item => item.id === id);
+    const scope = target && bootstrap.projects.find(item => item.id === target.projectId);
+    return scope ? "?" + new URLSearchParams({ view: "work-tasks", season: scope.seasonId, project: scope.id, task: id }) : null;
+  }
   const fabricationMaterials = bootstrap.materials.filter((item) => item.category !== "tool");
   const [processes, setProcesses] = useState(bootstrap.manufacturingProcesses);
   const [newProcessName, setNewProcessName] = useState("");
@@ -102,7 +107,7 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
       ) : <p className="muted-copy">Manufacturing details have not been added.</p>}
       {activeTask.manufacturingDetails?.fulfillmentSource === "in-house" && bootstrap.tasks.some(task => task.id === activeTask.id) && !getLocalWorkspaceMode() && (
         <>
-        <MachinePairing key={activeTask.id} task={activeTask} members={bootstrap.members.filter(member => !["external", "unknown"].includes(member.role) && isMemberActiveInSeason(member, project.seasonId))} machines={bootstrap.materials.filter(item => item.category === "tool")} />
+        <MachinePairing key={activeTask.id} task={activeTask} taskHref={taskHref} members={bootstrap.members.filter(member => !["external", "unknown"].includes(member.role) && isMemberActiveInSeason(member, project.seasonId))} machines={bootstrap.materials.filter(item => item.category === "tool")} />
         <BatchTraveler key={activeTask.id} taskId={activeTask.id} members={bootstrap.members} quantity={activeTask.manufacturingDetails.quantity}
           process={processes.find(item => item.id === activeTask.manufacturingDetails?.processId)?.name ?? ""} />
         </>

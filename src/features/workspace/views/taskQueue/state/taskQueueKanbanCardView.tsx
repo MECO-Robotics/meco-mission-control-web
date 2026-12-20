@@ -1,3 +1,4 @@
+import { isOpenHelp } from "@/features/workspace/shared/task/taskRequests";
 import type { ComponentPropsWithoutRef } from "react";
 import { CircleHelp, TriangleAlert } from "lucide-react";
 
@@ -48,8 +49,7 @@ export function TaskQueueCard({
   const deadline = getTaskCardDeadline(task);
   const context = getTaskQueueCardContextLabel(task, projectsById[task.projectId]?.projectType, subsystemsById, workstreamsById);
   const blockers = getOpenTaskBlockers(task.id, bootstrap);
-  const needsHelp = bootstrap.risks.some((risk) => risk.category === "help" && risk.status !== "resolved" &&
-    risk.relatedTargets.some((target) => target.kind === "task" && target.id === task.id));
+  const needsHelp = bootstrap.risks.some(risk => isOpenHelp(risk, task.id));
 
   return (
     <button

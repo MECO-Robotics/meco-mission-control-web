@@ -1,3 +1,4 @@
+import { timerKey } from "../workTimer";
 import type { MaterialTransactionPayload } from "@/types/payloads";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { normalizeBootstrapPayload } from "@/lib/auth/bootstrap/payload";
@@ -133,6 +134,7 @@ async function initialize(workspace: Workspace, loadSeed: () => Promise<Bootstra
 export function resetLocalDemo() {
   // Remove first: storage failure must not report a successful reset.
   clearDemoStockRetries();
+  window.sessionStorage.removeItem(timerKey("demo"));
   window.sessionStorage.removeItem(STORAGE_KEY);
   seed = null;
   active = { mode: "demo", snapshot: null, ready: null };

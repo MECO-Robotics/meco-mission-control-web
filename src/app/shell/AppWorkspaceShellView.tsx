@@ -1,9 +1,11 @@
+import { pendingTaskRequests } from "@/features/workspace/shared/task/taskRequests";
+import { TaskTimer } from "@/features/workspace/modals/task/TaskTimer";
 import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSessionExpiry";
 import { InteractiveTutorialOverlay } from "@/app/interactiveTutorial/InteractiveTutorialOverlay";
 import type { AppWorkspaceController } from "@/app/hooks/useAppWorkspaceController";
 import { mergeWorkspaceShellController } from "./workspaceShellController";
 import { useWorkspaceShellNavigation } from "./useWorkspaceShellNavigation";
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { resetLocalDemo } from "@/lib/localWorkspace/session";
 import { AddSeasonPopup, RobotProjectPopup, SidebarOverlay } from "./AppWorkspaceShellOverlays";
 import { AppTopbar, AppSidebar, WorkspaceModalHost, WorkspaceContent, WorkspaceLoadingIndicator, WorkspaceTopbarPrototype, WorkspaceSidebarPrototype } from "./workspaceShell";
@@ -35,8 +37,10 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
   const localActorMemberId = c.sessionUser && !c.isPublicDemoSession
     ? resolveSignedInMemberForSessionUser(c.bootstrap.members, c.sessionUser)?.id ?? null
     : null;
-  const canReviewQa = Boolean(c.sessionUser && !c.isPublicDemoSession && c.signedInMember && ["mentor", "admin"].includes(c.signedInMember.role));
-  const canCreateQaReport = Boolean(c.sessionUser && !c.isPublicDemoSession && c.signedInMember && ["lead", "mentor", "admin"].includes(c.signedInMember.role));
+  const memberId = c.sessionUser && !c.isPublicDemoSession ? c.signedInMember?.id ?? null : null;
+  const pendingRequests = useMemo(() => pendingTaskRequests(c.scopedBootstrap, memberId), [c.scopedBootstrap, memberId]);
+  const isMentorOrAdmin = Boolean(c.sessionUser && !c.isPublicDemoSession && c.signedInMember && ["mentor", "admin"].includes(c.signedInMember.role));
+  const canManageTasks = Boolean(c.sessionUser && !c.isPublicDemoSession && c.signedInMember && ["lead", "mentor", "admin"].includes(c.signedInMember.role));
   return (
     <WorkspaceSessionExpiry.Provider value={c.handleUnauthorized}>
     <main
@@ -53,12 +57,18 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
       isSidebarCollapsed={c.isSidebarCollapsed || c.isSidebarOverlay}
       onCreateMilestone={handleCreateMilestone}
       onCreatePart={c.openCreatePartDefinitionModal}
-      onCreateQaReport={canCreateQaReport ? c.openCreateQaReportModal : undefined}
+      onCreateQaReport={canManageTasks ? c.openCreateQaReportModal : undefined}
       onCreateTask={c.openCreateTaskModal}
     />
       </Suspense>
       <Suspense fallback={<WorkspaceSidebarPrototype isCollapsed={c.isSidebarCollapsed} />}>
         <AppSidebar
+      timerAction={c.workTimerKey && !c.isWorkspaceModalOpen && !c.isLoadingData &&
+        <TaskTimer key={c.workTimerKey} storageKey={c.workTimerKey} collapsed={c.isSidebarCollapsed}
+          tasks={c.scopedBootstrap.tasks} onReview={(task, draft) => {
+            if (c.isSidebarOverlay) c.toggleSidebar();
+            c.openCreateWorkLogModal(task, draft);
+          }} />}
       activeTab={c.activeTab}
       canSignIn={c.enforcedAuthConfig !== null && c.sessionUser === null}
       handleSignOut={c.handleSignOut}
@@ -66,7 +76,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
       onSelectTarget={handleSelectNavigationTarget}
       isCollapsed={c.isSidebarCollapsed}
       isNotificationQueueOpen={c.isNotificationQueueOpen}
-      notificationCount={c.notificationHistory.length}
+      notificationCount={pendingRequests.length}
       onCreateSeason={c.handleCreateSeason}
       onRefreshWorkspace={c.loadWorkspace}
       onSignIn={c.requestSignIn}
@@ -119,11 +129,13 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           workspaceOperationScope={workspaceOperationScope}
           receiptOperationScope={receiptOperationScope}
           receiptViewScope={workspaceOperationScope}
-          canReviewQa={canReviewQa}
-          canCreateQaReport={canCreateQaReport}
+          canReviewQa={isMentorOrAdmin}
+          canCreateQaReport={canManageTasks}
           localActorMemberId={localActorMemberId}
           availabilityBootstrap={c.bootstrap}
           bootstrap={c.scopedBootstrap}
+          canAssignTasks={Boolean(localMode || canManageTasks)}
+          canRecordAttendance={isMentorOrAdmin || localMode === "demo"}
           canReceivePurchases={c.signedInMember?.role === "mentor" || c.signedInMember?.role === "admin"}
           onDeleteRisk={c.handleDeleteRisk}
           onCreateRisk={c.handleCreateRisk}
@@ -135,6 +147,12 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           }
           disablePanelAnimations={c.isWorkspaceModalOpen}
           onDismissDataMessage={c.clearDataMessage}
+          pendingRequests={pendingRequests}
+          onOpenRequest={(task) => {
+            c.toggleNotificationQueue();
+            if (c.isSidebarOverlay) c.toggleSidebar();
+            c.openTimelineTaskDetailsModal(task);
+          }}
           onDismissNotificationHistoryItem={c.dismissNotificationHistoryItem}
           onDismissTaskEditNotice={c.dismissTaskEditNotice}
           onTaskEditCanceled={c.notifyTaskEditCanceled}
@@ -168,8 +186,9 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           <WorkspaceModalHost
             {...c}
             bootstrap={c.scopedBootstrap}
-            canReviewQa={canReviewQa}
-            signedInMemberId={c.sessionUser && !c.isPublicDemoSession ? c.signedInMember?.id ?? null : null}
+            canReviewQa={isMentorOrAdmin}
+            signedInMemberId={memberId}
+            canAskForHelp={Boolean(memberId || localMode === "demo")}
             requestedQaTaskIds={c.requestedQaTaskIds}
             onTaskEditCanceled={c.notifyTaskEditCanceled}
           />

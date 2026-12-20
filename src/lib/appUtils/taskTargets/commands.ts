@@ -7,7 +7,7 @@ import type {
 
 export function taskCreationProblem(draft: { title?: unknown; summary?: unknown; status?: unknown }) {
   if (typeof draft.title !== "string" || draft.title.trim().length < 3) return "Enter a title with at least 3 characters.";
-  if (typeof draft.summary !== "string" || draft.summary.trim().length < 3) return "Enter a summary with at least 3 characters.";
+  if (typeof draft.summary !== "string") return "Summary must be text.";
   if (draft.status === "complete") return "Create the task before completing it.";
   return null;
 }

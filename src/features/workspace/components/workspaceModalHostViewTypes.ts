@@ -1,3 +1,4 @@
+import type { TimedLogDraft } from "@/lib/workTimer";
 import type { TaskEditorModal } from "../modals/TaskEditorModalContent";
 import type { PurchaseEditorModal } from "../modals/purchaseManufacturing/PurchaseEditorModal";
 import type { MechanismEditorModal } from "../modals/structure/MechanismEditorModal";
@@ -9,7 +10,7 @@ import type { ArtifactEditorModal } from "../modals/assetCatalog/ArtifactEditorM
 import type { ComponentProps, Dispatch, FormEvent, SetStateAction } from "react";
 
 import type { MilestoneReportModalMode, QaReportModalMode, WorkLogModalMode } from "@/features/workspace/shared/model/workspaceModalModes";
-import type { QaReportPayload, TestResultPayload, WorkLogPayload } from "@/types/payloads";
+import type { RiskPayload, QaReportPayload, TestResultPayload, WorkLogPayload } from "@/types/payloads";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
 
@@ -42,7 +43,11 @@ export interface WorkspaceModalHostViewProps {
   closeQaReportModal: () => void;
   closeMilestoneReportModal: () => void;
   closeWorkLogModal: () => void;
-  openCreateWorkLogModal: (taskId?: string) => void;
+  canAskForHelp: boolean;
+  handleUpdateRisk: (riskId: string, patch: Partial<RiskPayload>) => Promise<void>;
+  handleCreateRisk: (draft: RiskPayload) => Promise<void>;
+  workTimerKey: string | null;
+  openCreateWorkLogModal: (taskId?: string, timed?: TimedLogDraft) => void;
   openCreateQaReportModal: (taskId?: string) => void;
   requestTaskQa: (taskId: string) => Promise<void>;
   signedInMemberId?: string | null;

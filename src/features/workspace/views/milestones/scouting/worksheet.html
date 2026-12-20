@@ -45,17 +45,17 @@ function currentMatch() {
   const match = /^q(\d+)$/.exec(matchKey(field("match").value));
   return match ? Number(match[1]) : null;
 }
-function fillTeam() {
+function fillTeam(matchChanged) {
   const game = sheet.plan.find(row => row.match === currentMatch());
   const index = field("station").selectedIndex - 1;
-  field("team").value = game?.teams[index] ?? "";
+  if (game || matchChanged) field("team").value = game?.teams[index] ?? "";
 }
-field("station").onchange = () => { if (sheet.plan.length) fillTeam(); };
+field("station").onchange = () => fillTeam(false);
 field("match").onchange = () => {
   const match = currentMatch();
   const assigned = sheet.assignments?.find(slot => slot.match === match) ?? sheet.plan.find(row => row.match === match);
   field("station").value = assigned?.station ?? "";
-  if (sheet.plan.length) fillTeam();
+  fillTeam(true);
 };
 function showNext(rows) {
   const next = field("next");

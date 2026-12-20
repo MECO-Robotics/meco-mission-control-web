@@ -21,6 +21,7 @@ import { useTimelinePeriodNavigation } from "./hooks/useTimelinePeriodNavigation
 
 interface TimelineViewProps {
   onUnauthorized: () => void;
+  reloadAttendance?: () => Promise<unknown>;
   onSaveMeeting: (payload: MeetingPayload) => Promise<void>;
   onCreateMilestoneReport?: (milestoneId: string, onReturn?: () => void) => void;
   bootstrap: BootstrapPayload;
@@ -40,7 +41,7 @@ interface TimelineViewProps {
 }
 
 export function TimelineView({
-  onUnauthorized, onSaveMeeting, onCreateMilestoneReport, bootstrap, handoffBootstrap, isAllProjectsView, activePersonFilter,
+  onUnauthorized, reloadAttendance, onSaveMeeting, onCreateMilestoneReport, bootstrap, handoffBootstrap, isAllProjectsView, activePersonFilter,
   setActivePersonFilter, onTaskEditCanceled, onTaskEditSaved, openTaskDetailModal, openCreateTaskModal,
   onDeleteTimelineMilestone, onSaveTimelineMilestone, triggerCreateMilestoneToken,
   searchFilter: controlledSearchFilter, onSearchChange,
@@ -147,6 +148,7 @@ export function TimelineView({
           presentation={isPhone ? "modal" : "inline"} isVisible={isPhone ? mobileAgendaOpen : showAgenda} onClose={() => setMobileAgendaOpen(false)}
           startDate={data.days[0] ?? state.viewAnchorDate} endDate={data.days.at(-1) ?? null} events={data.agendaEvents}
           selectedDate={selectedDate} onClearSelectedDate={() => setSelectedDate(null)} triggerCreateMilestoneToken={triggerCreateMilestoneToken}
+          attendance={reloadAttendance ? { bootstrap: handoffBootstrap, reload: reloadAttendance } : undefined}
           onSaveMeeting={onSaveMeeting} onSaveTimelineMilestone={onSaveTimelineMilestone}
           onDeleteTimelineMilestone={onDeleteTimelineMilestone} onTaskDetailOpen={openTaskDetailModal}
           onCreateMilestoneReport={onCreateMilestoneReport} onTaskEditCanceled={onTaskEditCanceled} onTaskEditSaved={onTaskEditSaved} />

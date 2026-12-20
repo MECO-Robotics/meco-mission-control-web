@@ -1,3 +1,4 @@
+import { LocalDraft } from "../../shared/LocalDraft";
 import { useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { formatLoggedTime, localTodayDate } from "@/lib/dateUtils";
@@ -22,14 +23,19 @@ export function dailyRecap(date: string, logs: WorkLogRecord[], tasks: Tasks) {
 export function WorkRecap({ logs, tasks, onClose }: { logs: WorkLogRecord[]; tasks: Tasks; onClose: () => void }) {
   const [date, setDate] = useState(localTodayDate);
   const [notice, setNotice] = useState("");
-  const text = dailyRecap(date, logs, tasks);
-  return <ModalDialog label="Daily recap" onClose={onClose}>
+  const [source] = useState(() => ({ logs, tasks }));
+  const [edited, setEdited] = useState(false);
+  const text = dailyRecap(date, source.logs, source.tasks);
+  const canLeave = () => !edited || window.confirm("Discard your edited handoff?");
+  const close = () => { if (canLeave()) onClose(); };
+  return <ModalDialog label="Daily recap" onClose={close}>
     <section className="modal-card modal-panel-surface">
       <header className="panel-header compact-header"><h2>Daily recap</h2>
-        <button type="button" className="ghost-button" onClick={onClose}>Close</button>
+        <button type="button" className="ghost-button" onClick={close}>Close</button>
       </header>
       <label className="field">Date<input type="date" value={date} onChange={event => {
-        setDate(event.target.value); setNotice("");
+        if (!canLeave()) return;
+        setEdited(false); setDate(event.target.value); setNotice("");
       }} /></label>
       {text ? <>
         <label className="field">Recorded work matching current filters
@@ -39,6 +45,8 @@ export function WorkRecap({ logs, tasks, onClose }: { logs: WorkLogRecord[]; tas
           try { await navigator.clipboard.writeText(text); setNotice("Copied."); }
           catch { setNotice("Select and copy the recap text manually."); }
         }}>Copy recap</button>
+        {text !== dailyRecap(date, logs, tasks) && <p role="status">Work logs changed. Reopen to include updates.</p>}
+        <LocalDraft kind="recap" text={text} onEdited={setEdited} />
       </> : <p>No recorded work matches this date and the current filters.</p>}
       <p role="status">{notice}</p>
     </section>

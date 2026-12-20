@@ -151,6 +151,31 @@ button.task-calendar-day-details-title:hover {
   outline-offset: 2px;
 }
 
+.meeting-attendance-row {
+  align-items: center;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) auto 5rem;
+  font-size: 0.875rem;
+}
+
+.meeting-attendance-member {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.meeting-attendance-row input[type="number"] {
+  min-width: 0;
+  min-height: 2.75rem;
+}
+
+.meeting-attendance-row span:last-child {
+  grid-column: 2 / -1;
+}
+
 .meeting-schedule-modal .form-error {
   color: var(--status-danger-text);
   font-size: 0.78rem;

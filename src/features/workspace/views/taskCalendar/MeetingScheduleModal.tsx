@@ -106,15 +106,29 @@ export function MeetingScheduleModal({
               ))}
             </select>
           </label>
+          {!draft.projectIds.length && bootstrap.seasons.length > 1 && (
+            <label className="field">
+              <span>Season</span>
+              <select required value={draft.seasonId ?? ""} onChange={event => {
+                const seasonId = event.target.value;
+                setDraft(current => ({ ...current, seasonId }));
+              }}>
+                <option value="" disabled>Choose season</option>
+                {bootstrap.seasons.map(season => <option key={season.id} value={season.id}>{season.name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="field">
             <span>Start date</span>
             <input
-              onChange={(event) =>
+              onChange={(event) => {
+                const day = event.target.value;
                 setDraft((current) => ({
                   ...current,
-                  startAt: combineDateTime(event.target.value, startTime),
-                }))
-              }
+                  startAt: combineDateTime(day, startTime),
+                  endAt: day && current.endAt && endDate === startDate ? combineDateTime(day, endTime) : current.endAt,
+                }));
+              }}
               required
               type="date"
               value={startDate}

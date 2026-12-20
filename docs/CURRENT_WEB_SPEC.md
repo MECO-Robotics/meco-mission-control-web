@@ -37,10 +37,15 @@ Keep season and project scope in the sidebar selector. Open a competition milest
 
 ### Quick entry
 
+- Start a timer on a task and stop it from the sidebar or task details. Review the start date and minutes before saving. The timer survives reloads in this tab until a confirmed save or explicit discard.
 - Open a task to record work in minutes. The default participant is the signed-in member. Work logs → plus → Draft daily recap summarizes recorded entries across all filtered pages for the chosen date. Shared task time counts once and inferred hours are excluded.
-- When the task title is empty, choose Read title from photo and select one recognized line. In Purchases, users with receiving access can choose Scan packing slip from the plus menu. The English reader runs on demand in a local browser worker. Review suggested quantities against the shipment and confirm the location. Use manual entry for unclear images or missing order matches.
-- Download a bin label from a material or tool editor using a shared workspace address. A scan identifies an item and never changes stock. Materials → plus → Reorder low stock prepares a purchase draft for review. Check outstanding orders before requesting more.
-- In Match scouting, paste qualification rows before downloading a worksheet. Use match number followed by the three red and three blue team numbers, separated by commas, tabs or spaces. Official assignments take precedence. Without assigned shifts, scouts can use the same priority list and choose different ranks. The offline worksheet offers the next uncovered match and preselects the team. Verify substitutions before saving. Export and import submissions as before.
+- Summary is optional. When the task title is empty, choose Read title from photo and select one recognized line. In Purchases, users with receiving access can choose Scan packing slip from the plus menu. The English reader runs on demand in a local browser worker. Review suggested quantities against the shipment and confirm the location. Reuse one scan for multiple lines and confirm each location. Enter unclear lines manually.
+- Download a bin label from a material or tool editor using a shared workspace address. A scan identifies an item and never changes stock. Materials → plus → Reorder low stock prepares a purchase draft for review. Review remaining quantities on linked orders before requesting more.
+- In Match scouting, import a single-event Blue Alliance match JSON file or paste qualification rows. Leads can share reviewed schedules across worksheets, match briefs and inspections. Redownload worksheets after changes. Use match number followed by the three red and three blue team numbers, separated by commas, tabs or spaces. Official assignments take precedence. Without assigned shifts, scouts can use the same priority list and choose different ranks. The offline worksheet offers the next uncovered match and preselects the team. Verify substitutions before saving. Export and import submissions as before.
+
+### Local AI drafts
+
+Linked members and mentors can request a draft from a new task's title and notes, or a shift handoff from the filtered daily recap. Only an explicit request sends the displayed text to the team server. Review a proposed title and summary before applying them to the open form. A handoff can be edited and copied. Neither action writes a record or sends a message. The controls stay hidden in local demo, tutorial and installations without a model socket.
 
 Retrying a task save in the same open editor reuses the original creation request after a lost response. Once the task exists, its dependency list is saved in a conditional edit. If someone changes that list concurrently, refresh and reopen the task before replacing their changes.
 
@@ -322,3 +327,11 @@ In the connected part editor, preview an edited revision before saving. The curr
 In a paired manufacturing task, enter a future window and duration including setup to find an uninterrupted opening around machine, operator and mentor bookings. Applying a suggestion fills the time fields. Booking still requires a separate confirmation and server checks. Confirm availability, stock and prerequisites separately.
 
 A traveler reinspection identifies the original hold and records the outcome for the quantity advanced or scrapped. The web and platform changes must ship together. Compare fitted hardware identifies changed revisions, different units of the same design and missing revision information. Evidence remains attached to the original capture.
+
+## Running a small meeting
+
+Use Team to assign an existing unowned task to a member or create work for them. In a task, request help through a linked risk. The notification menu gathers assigned help and QA requests. Start a task timer and return to it from the sidebar in the same tab. Review the duration before logging work.
+
+From the Schedule agenda, repeat a meeting as an editable draft for next week. Mentors and administrators can record attendance in one pass for an eligible day. Check only people who attended and adjust the suggested duration to their total for the day across all meetings. Existing totals can be corrected. A conflict requires refreshing before trying again. The demo keeps these edits in the browser.
+
+A packing slip can suggest multiple lines. Check quantities and storage locations before receiving. Work photos and videos use configured media storage on the connected workspace. Slip and task text recognition can run without storing a photo.
