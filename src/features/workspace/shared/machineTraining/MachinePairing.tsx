@@ -3,15 +3,23 @@ import { useState } from "react";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { levelLabels, useMachineRecord, type Qualification, type Pairing, type MachinesProps } from "./useMachineRecord";
 
-export function MachinePairing({ task, machines, members }: MachinesProps & { task: TaskRecord; members: { id: string; name: string }[] }) {
+export function MachinePairing({ task, machines, members, taskHref }: MachinesProps & {
+  task: TaskRecord;
+  members: { id: string; name: string; role: string }[];
+  taskHref: (id: string) => string | null;
+}) {
   const { data, message, busy, load } = useMachineRecord<{ items: Pairing[]; qualifications: Qualification[]; canSign: boolean; issue: string | null }>("/tasks/" + encodeURIComponent(task.id) + "/machine-pairing");
   const [machine, setMachine] = useState("");
-  const [operator, setOperator] = useState("");
-  const [supervisor, setSupervisor] = useState("");
+  const [chosenOperator, setOperator] = useState("");
+  const [chosenSupervisor, setSupervisor] = useState("");
   const latest = new Map(data?.qualifications.filter(row => row.machineId === machine).map(row => [row.memberId, row]));
   const operators = members.filter(person => [task.ownerId, ...task.assigneeIds].includes(person.id) && ["independent", "supervised"].includes(latest.get(person.id)?.level ?? ""));
+  const selectedOperator = operators.length === 1 ? operators[0] : operators.find(person => person.id === chosenOperator);
+  const operator = selectedOperator?.id ?? "";
+  const supervised = latest.get(operator)?.level === "supervised";
   const supervisors = members.filter(person => person.id !== operator && [task.mentorId, task.ownerId, ...task.assigneeIds].includes(person.id) && latest.get(person.id)?.level === "independent");
-  const selectedOperator = operators.find(person => person.id === operator);
+  const supervisor = supervised && supervisors.length === 1 ? supervisors[0].id
+    : supervisors.find(person => person.id === chosenSupervisor)?.id ?? "";
   const current = data?.items.at(-1);
   return <details className="task-details-section-collapse modal-wide" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setOperator(""); setSupervisor(""); void load(); } }}>
     <summary>Machine operator pairing</summary>
@@ -28,21 +36,22 @@ export function MachinePairing({ task, machines, members }: MachinesProps & { ta
           <option value="">Select a tool record</option>{machines.map(item => <option key={item.id} value={item.id}>{item.name}{item.location && " · " + item.location}</option>)}
         </select></label>
         <label className="field">Assigned operator<select value={operator} onChange={event => { setOperator(event.target.value); setSupervisor(""); }}>
-          <option value="">Select an operator</option>{operators.map(person => <option key={person.id} value={person.id}>{person.name} · {levelLabels[latest.get(person.id)!.level]}</option>)}
+          {operators.length !== 1 && <option value="">Select an operator</option>}{operators.map(person => <option key={person.id} value={person.id}>{person.name} · {levelLabels[latest.get(person.id)!.level]}</option>)}
         </select></label>
         {machine && !operators.length && <p>Assign an operator with supervised or independent qualification on this machine.</p>}
         <label className="field">Qualified supervisor<select value={supervisor} onChange={event => setSupervisor(event.target.value)}>
-          <option value="">{latest.get(operator)?.level === "independent" ? "Independent use" : "Select a supervisor"}</option>
-          {supervisors.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+          {(!supervised || supervisors.length !== 1) && <option value="">{operator && !supervised ? "Independent use" : "Select a supervisor"}</option>}
+          {supervisors.map(person => <option key={person.id} value={person.id}>{person.name} · {person.role}</option>)}
         </select></label>
-        {selectedOperator && latest.get(operator)?.level === "supervised" && !supervisors.length &&
+        {operator && <p>For a shop appointment, select a qualified mentor or admin as supervisor.</p>}
+        {supervised && !supervisors.length &&
           <p>Assign an independently qualified member to the task as its mentor, owner or assignee to supervise this operator.</p>}
-        <button className="secondary-action" type="button" disabled={!selectedOperator || (supervisor ? !supervisors.some(person => person.id === supervisor) : latest.get(operator)?.level !== "independent")} onClick={async () => {
-          if (await load({ machineId: machine, operatorId: operator, supervisorId: supervisor || null, previousId: current?.id ?? null, operatorSignoff: latest.get(operator)?.id, supervisorSignoff: latest.get(supervisor)?.id ?? null })) { setOperator(""); setSupervisor(""); }
+        <button className="secondary-action" type="button" disabled={!operator || (supervised && !supervisor)} onClick={async () => {
+          if (await load({ machineId: machine, operatorId: operator, supervisorId: supervisor || null, previousId: current?.id ?? null, operatorSignoff: latest.get(operator)?.id, supervisorSignoff: latest.get(supervisor)?.id ?? null })) { setMachine(""); setOperator(""); setSupervisor(""); }
         }}>Record pairing</button>
       </fieldset>}
     </>}
-    <ShopAppointments taskId={task.id} />
+    <ShopAppointments taskId={task.id} taskHref={taskHref} />
     <button className="ghost-button" type="button" disabled={busy} onClick={() => { setOperator(""); setSupervisor(""); void load(); }}>Refresh pairing</button>
   </details>;
 }

@@ -1,3 +1,4 @@
+import { LocalDraft } from "../shared/LocalDraft";
 import { PhotoTextField } from "../shared/media/PhotoTextField";
 import { taskCreationProblem } from "@/lib/appUtils/taskTargets/commands";
 import { useCallback, useLayoutEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
@@ -166,6 +167,11 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
                 setTaskDraft={updateDraftWhenIdle}
                 taskDraft={taskDraft}
               />
+              <LocalDraft kind="task" key={"draft-" + taskDraft.projectId}
+                text={[taskDraft.title, taskDraft.summary].map(value => value.trim()).filter(Boolean).join("\n")}
+                onUse={proposal => updateDraftWhenIdle(current =>
+                  current.title === taskDraft.title && current.summary === taskDraft.summary && current.projectId === taskDraft.projectId
+                    ? { ...current, ...proposal } : current)} />
               {!taskDraft.title.trim() && <details className="modal-wide" key={taskDraft.projectId}>
                 <summary>Read title from photo</summary>
                 <PhotoTextField label="Whiteboard or printed task list">{text => {

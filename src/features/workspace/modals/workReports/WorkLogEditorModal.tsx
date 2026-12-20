@@ -85,6 +85,7 @@ export function WorkLogEditorModal({
           </label>
           <div className="field">
             <label htmlFor="work-log-minutes">Minutes</label>
+            {workLogDraft.submissionId && !workLogDraft.hours && <small>Less than one minute recorded. Enter the actual duration (minimum one minute).</small>}
             <input
               id="work-log-minutes"
               min="1"

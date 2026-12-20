@@ -8,6 +8,12 @@
   pointer-events: none;
 }
 
+.workspace-toast-layer--history {
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
 .workspace-toast-stack {
   display: flex;
   flex-direction: column;

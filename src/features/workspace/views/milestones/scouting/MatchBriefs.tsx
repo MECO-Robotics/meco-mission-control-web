@@ -1,3 +1,4 @@
+import { scheduledAlliances, type Schedule } from "./qualifications";
 import { useState, type FormEvent } from "react";
 import { useMachineRecord } from "@/features/workspace/shared/machineTraining/useMachineRecord";
 
@@ -99,7 +100,8 @@ function download(brief: Brief, version: Issued) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function MatchBriefs({ path }: { path: string }) {
+export function MatchBriefs({ path, schedule }: { path: string; schedule?: Schedule | null }) {
+  const alliances = scheduledAlliances(schedule);
   const { data, load, busy, message } = useMachineRecord<Register>(
     path + "/match-briefs",
   );
@@ -284,6 +286,25 @@ export function MatchBriefs({ path }: { path: string }) {
                 <strong>{labels[edit]}</strong>
                 {edit === "start" && (
                   <>
+                    {alliances.length > 0 && <label className="field">Fill from shared schedule
+                      <select defaultValue="" onChange={event => {
+                        const select = event.currentTarget;
+                        const choice = alliances[Number(select.value)];
+                        if (!select.value || !choice || !select.form) return;
+                        const fields = select.form.elements;
+                        (fields.namedItem("match") as HTMLInputElement).value = choice.match;
+                        (fields.namedItem("alliance") as HTMLSelectElement).value = choice.alliance;
+                        choice.teams.forEach((team, index) => {
+                          (fields.namedItem("team" + (index + 1)) as HTMLInputElement).value = String(team);
+                        });
+                        select.value = "";
+                      }}>
+                        <option value="">Choose a match…</option>
+                        {alliances.map((a, index) => <option key={a.match + a.alliance} value={index}>
+                          {a.match} · {a.alliance} · {a.teams.join(", ")}
+                        </option>)}
+                      </select>
+                    </label>}
                     <label className="field">
                       Match label
                       <input name="match" required maxLength={150} />

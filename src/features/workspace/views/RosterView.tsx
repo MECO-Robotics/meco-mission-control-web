@@ -1,5 +1,6 @@
 import { isMemberActiveInSeason, isStudentRole } from "@/lib/appUtils/common";
 import { isElevatedMemberRole } from "@/app/state/workspaceMemberRoleUtils";
+import { getTaskStatusSignal } from "@/features/workspace/shared/task/taskPlanning";
 import { Briefcase } from "lucide-react";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
 import React from "react";
@@ -30,7 +31,8 @@ import { RosterSection } from "./roster/RosterSection";
 
 interface RosterViewProps {
   availabilityBootstrap: BootstrapPayload;
-  onCreateTaskForMember?: (memberId: string) => void;
+  canAssignTasks?: boolean;
+  onTaskForMember?: (memberId: string, task?: TaskRecord) => void;
   onOpenTask?: (task: TaskRecord) => void;
   bootstrap: BootstrapPayload;
   selectedProject: BootstrapPayload["projects"][number] | null;
@@ -56,7 +58,8 @@ interface RosterViewProps {
 
 export const RosterView: React.FC<RosterViewProps> = ({
   availabilityBootstrap,
-  onCreateTaskForMember,
+  canAssignTasks,
+  onTaskForMember,
   onOpenTask,
   bootstrap,
   selectedProject,
@@ -79,6 +82,18 @@ export const RosterView: React.FC<RosterViewProps> = ({
   isSavingMember,
   isDeletingMember,
 }) => {
+  const [assignmentId, setAssignmentId] = React.useState<string | null>(null);
+  const assignee = canAssignTasks && assignmentId ? bootstrap.members.find(item => item.id === assignmentId) : null;
+  function readyTasks(member: MemberRecord) {
+    if (!canAssignTasks || !isStudentRole(member.role)) return [];
+    const projects = new Set(bootstrap.projects.filter(project => isMemberActiveInSeason(member, project.seasonId)).map(project => project.id));
+    return bootstrap.tasks.filter(task => !task.ownerId && projects.has(task.projectId) &&
+      ["not-started", "in-progress"].includes(getTaskStatusSignal(task, availabilityBootstrap)));
+  }
+  function chooseTask(task?: TaskRecord) {
+    setAssignmentId(null);
+    if (assignee) onTaskForMember?.(assignee.id, task);
+  }
   const [handoffDialog,setHandoffDialog]=React.useState<{seasonId:string;create:boolean}|null>(null);
   const handoffSeason=selectedSeasonId ?? selectedProject?.seasonId ?? (bootstrap.seasons.length===1?bootstrap.seasons[0].id:"");
   const showHandoffs=bootstrap.seasons.length>0 && !getLocalWorkspaceMode();
@@ -144,14 +159,14 @@ export const RosterView: React.FC<RosterViewProps> = ({
         <div className="people-member-activity">
           {load ? <details className="people-workload-details"><summary>Workload and recent activity</summary>
           {load.topTasks.map(task => <button className="ghost-button" key={task.id} type="button" onClick={() => { const record = bootstrap.tasks.find(item => item.id === task.id); if (record) onOpenTask?.(record); }}>{task.title}</button>)}</details> : null}
-          {onCreateTaskForMember && (isStudentRole(member.role) || member.role === "mentor") &&
+          {onTaskForMember && (isStudentRole(member.role) || member.role === "mentor") &&
             bootstrap.projects.some(project => isMemberActiveInSeason(member, project.seasonId)) ? (
             <button
               aria-label={`Assign work to ${member.name.split(" ")[0]}`}
               className="icon-button people-assign-work-button"
               title={`Assign work to ${member.name.split(" ")[0]}`}
               type="button"
-              onClick={() => onCreateTaskForMember(member.id)}
+              onClick={() => readyTasks(member).length ? setAssignmentId(member.id) : onTaskForMember(member.id)}
             >
               <Briefcase aria-hidden="true" size={16} />
             </button>
@@ -245,6 +260,33 @@ export const RosterView: React.FC<RosterViewProps> = ({
           />
         ))}
       </div>
+      {assignee && (
+        <ModalDialog label={`Assign work to ${assignee.name}`} onClose={() => setAssignmentId(null)} dismissOnBackdrop>
+          <section className="modal-card">
+            <div className="panel-header compact-header roster-modal-header">
+              <h3>Assign work to {assignee.name}</h3>
+              <button type="button" className="secondary-action" onClick={() => setAssignmentId(null)}>Cancel</button>
+            </div>
+            <label className="field">
+              <span>Ready tasks without an owner</span>
+              <select value="" onChange={event => {
+                const task = bootstrap.tasks.find(item => item.id === event.target.value);
+                if (task) chooseTask(task);
+              }}>
+                <option value="" disabled>Choose a task to review</option>
+                {readyTasks(assignee).map(task => (
+                  <option key={task.id} value={task.id}>
+                    {bootstrap.projects.find(project => project.id === task.projectId)?.name} · {task.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="modal-actions">
+              <button type="button" className="secondary-action" onClick={() => chooseTask()}>Create a new task</button>
+            </div>
+          </section>
+        </ModalDialog>
+      )}
       {isAddPersonOpen && <RosterAddPersonModal
         members={availabilityBootstrap.members}
         seasonId={selectedSeasonId}

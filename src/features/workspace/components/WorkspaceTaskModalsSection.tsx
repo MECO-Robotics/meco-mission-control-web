@@ -1,4 +1,6 @@
+import { TaskHelp } from "../modals/task/TaskHelp";
 import { useEffect, useState } from "react";
+import { TaskTimer } from "../modals/task/TaskTimer";
 import { TaskDetailsModal } from "../modals/TaskDetailsModalContent";
 import { TaskEditorModal } from "../modals/TaskEditorModalContent";
 import type { WorkspaceModalHostViewProps } from "./workspaceModalHostViewTypes";
@@ -25,6 +27,13 @@ export function WorkspaceTaskModalsSection(props: WorkspaceModalHostViewProps) {
           closeTaskDetailsModal={editor.closeTimelineTaskDetailsModal}
           advancedSectionOpen={advancedSectionOpen}
           onEditTask={editor.openEditTaskModal}
+          beforeFooterContent={props.canAskForHelp && <TaskHelp
+            key={JSON.stringify([props.signedInMemberId, modalTaskId])} task={editor.activeTimelineTaskDetail}
+            bootstrap={props.bootstrap} onCreate={props.handleCreateRisk}
+            memberId={props.signedInMemberId} onResolve={id => props.handleUpdateRisk(id, { status: "resolved" })} />}
+          footerActions={props.workTimerKey && <TaskTimer key={props.workTimerKey}
+            storageKey={props.workTimerKey} task={editor.activeTimelineTaskDetail}
+            tasks={props.bootstrap.tasks} onReview={props.openCreateWorkLogModal} />}
           onLogWork={props.openCreateWorkLogModal}
           onSubmitQa={props.canCreateQaReport ? props.openCreateQaReportModal : undefined}
           onRequestQa={props.requestTaskQa}

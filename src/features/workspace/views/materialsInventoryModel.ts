@@ -20,6 +20,10 @@ export function isMaterialBelowReorder(material: MaterialStockValues) {
   return material.onHandQuantity !== null && material.reorderPoint !== null && material.onHandQuantity < material.reorderPoint;
 }
 
+export function isMaterialLow(material: MaterialStockValues) {
+  return material.onHandQuantity !== null && material.reorderPoint !== null && material.onHandQuantity <= material.reorderPoint;
+}
+
 export function matchesMaterialStockFilter(material: MaterialStockValues, filters: string[]) {
   if (filters.length === 0) {
     return true;
@@ -27,7 +31,7 @@ export function matchesMaterialStockFilter(material: MaterialStockValues, filter
 
   const isUnknown = material.onHandQuantity === null;
   const isBelowReorder = isMaterialBelowReorder(material);
-  const isLowStock = material.onHandQuantity !== null && material.reorderPoint !== null && material.onHandQuantity <= material.reorderPoint;
+  const isLowStock = isMaterialLow(material);
 
   return filters.some((filter) => {
     if (filter === "below-reorder") {

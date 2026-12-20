@@ -23,6 +23,7 @@ interface WorkspaceToastProps {
   autoDismiss?: boolean;
   id?: string;
   message: string;
+  onOpen?: () => void;
   onDismiss: (reason: WorkspaceToastDismissReason) => void;
   showDismiss?: boolean;
   title: string;
@@ -102,6 +103,7 @@ function createDismissIcon() {
 function WorkspaceToastCard({
   autoDismiss = true,
   message,
+  onOpen,
   onDismiss,
   showDismiss = true,
   title,
@@ -165,7 +167,8 @@ function WorkspaceToastCard({
         "div",
         { className: "workspace-toast-copy" },
         createElement("h2", { className: "workspace-toast-title" }, title),
-        createElement("p", { className: "workspace-toast-message" }, message),
+        onOpen ? createElement("button", { type: "button", className: "ghost-button", onClick: onOpen }, message)
+          : createElement("p", { className: "workspace-toast-message" }, message),
       ),
       showDismiss
         ? createElement(

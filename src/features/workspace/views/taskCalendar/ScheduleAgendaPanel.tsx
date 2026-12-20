@@ -2,13 +2,14 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { ModalDialog } from "@/components/ModalDialog";
-import { formatLocalDate } from "@/lib/dateUtils";
+import { addDaysToLocalDate, formatLocalDate } from "@/lib/dateUtils";
 import { indexRecordsById } from "@/lib/recordIds";
 import type { MeetingPayload, MilestonePayload } from "@/types/payloads";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { toErrorMessage } from "@/lib/appUtils/common";
 import { MilestonesMilestoneModal } from "@/features/workspace/views/milestones/MilestonesEventModal";
 import { useMilestonesMilestoneModalState } from "@/features/workspace/views/milestones/sections/useMilestonesEventModalState";
+import { MeetingAttendanceModal, attendanceDay } from "./MeetingAttendanceModal";
 import { MeetingScheduleModal } from "./MeetingScheduleModal";
 import { ScheduleAgendaMonthList } from "./ScheduleAgendaMonthList";
 import { groupTaskCalendarEventsByMonth, toEventDateKey } from "./taskCalendarLayout";
@@ -34,6 +35,7 @@ interface ScheduleAgendaPanelProps {
   onCreateMilestoneReport?: (milestoneId: string, onReturn?: () => void) => void;
   bootstrap: BootstrapPayload;
   isAllProjectsView: boolean;
+  attendance?: { bootstrap: BootstrapPayload; reload: () => Promise<unknown> };
   onSaveMeeting: (payload: MeetingPayload) => Promise<void>;
   onDeleteTimelineMilestone: (milestoneId: string) => Promise<void>;
   onSaveTimelineMilestone: (
@@ -46,16 +48,22 @@ interface ScheduleAgendaPanelProps {
   onTaskEditSaved?: () => void;
 }
 
-function createDefaultMeetingDraft(bootstrap: BootstrapPayload): MeetingPayload {
-  const now = new Date();
-  const dateKey = formatLocalDate(now);
-  const seasonId = bootstrap.projects[0]?.seasonId ?? bootstrap.seasons[0]?.id;
+function nextWeek(value: string) {
+  return addDaysToLocalDate(value.slice(0, 10), 7) + value.slice(10);
+}
+
+function createDefaultMeetingDraft(bootstrap: BootstrapPayload, allProjects: boolean, day: string | null): MeetingPayload {
+  const dateKey = day || formatLocalDate(new Date());
+  const project = allProjects ? undefined : bootstrap.projects[0];
+  const candidates = bootstrap.seasons.length === 1 ? bootstrap.seasons :
+    bootstrap.seasons.filter(season => dateKey >= season.startDate && dateKey <= season.endDate);
+  const seasonId = project?.seasonId ?? (candidates.length === 1 ? candidates[0].id : undefined);
 
   return {
     title: "",
     meetingType: "general",
     seasonId,
-    projectIds: bootstrap.projects[0]?.id ? [bootstrap.projects[0].id] : [],
+    projectIds: project ? [project.id] : [],
     startAt: `${dateKey}T18:00`,
     endAt: `${dateKey}T20:00`,
     location: "",
@@ -78,6 +86,7 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
   onCreateMilestoneReport,
   bootstrap,
   isAllProjectsView,
+  attendance,
   onSaveMeeting,
   onDeleteTimelineMilestone,
   onSaveTimelineMilestone,
@@ -85,9 +94,14 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
   onTaskEditCanceled = () => {},
   onTaskEditSaved = () => {},
 }, ref) {
+  const [attendanceId, setAttendanceId] = useState<string | null>(null);
+  const eligibleMeetings = useMemo(() => new Map((bootstrap.meetings ?? [])
+    .filter(meeting => attendance && attendanceDay(meeting, attendance.bootstrap))
+    .map(meeting => [meeting.id, meeting])), [attendance, bootstrap.meetings]);
+  const attendanceMeeting = attendanceId ? eligibleMeetings.get(attendanceId) : undefined;
   const [isMeetingModalOpen, setIsMeetingModalOpen] = useState(false);
   const [isSavingMeeting, setIsSavingMeeting] = useState(false);
-  const [meetingDraft, setMeetingDraft] = useState<MeetingPayload>(() => createDefaultMeetingDraft(bootstrap));
+  const [meetingDraft, setMeetingDraft] = useState<MeetingPayload>(() => createDefaultMeetingDraft(bootstrap, isAllProjectsView, selectedDate));
   const [meetingError, setMeetingError] = useState<string | null>(null);
   const meetingSession = useRef({ pending: false });
   useEffect(() => () => { meetingSession.current = { pending: false }; }, []);
@@ -97,13 +111,27 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
     setIsSavingMeeting(false);
     setMeetingError(null);
   }, []);
-  const openMeeting = useCallback(() => {
+  const beginMeeting = useCallback((draft: MeetingPayload) => {
     meetingSession.current = { pending: false };
-    setMeetingDraft(createDefaultMeetingDraft(bootstrap));
+    setMeetingDraft(draft);
     setIsSavingMeeting(false);
     setMeetingError(null);
     setIsMeetingModalOpen(true);
-  }, [bootstrap]);
+  }, []);
+  const openMeeting = useCallback(() => {
+    beginMeeting(createDefaultMeetingDraft(bootstrap, isAllProjectsView, selectedDate));
+  }, [beginMeeting, bootstrap, isAllProjectsView, selectedDate]);
+  const repeatMeeting = (id: string) => {
+    const meeting = bootstrap.meetings.find(item => item.id === id);
+    const start = meeting?.startAt || meeting?.date;
+    if (!meeting || !start) return;
+    const { title, meetingType, seasonId, projectIds, location, description, endAt } = meeting;
+    beginMeeting({
+      title, meetingType, seasonId, projectIds, location, description,
+      startAt: nextWeek(start),
+      endAt: endAt ? nextWeek(endAt) : null,
+    });
+  };
   const [requestedMilestoneId, setRequestedMilestoneId] = useState(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("milestone"));
   const handledMilestoneId = useRef<string | null | undefined>(undefined);
   const projectsById = useMemo(() => indexRecordsById(bootstrap.projects), [bootstrap.projects]);
@@ -238,7 +266,8 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
             <strong>{selectedDate ? "No schedule items on this date." : "No schedule items in this period."}</strong>
             <p className="section-copy">Adjust search, filters, or dates to see more schedule items.</p>
           </div>
-        ) : <ScheduleAgendaMonthList groups={agendaMonths} onOpenEvent={openEvent} />}
+        ) : <ScheduleAgendaMonthList groups={agendaMonths} onOpenEvent={openEvent} onRepeatMeeting={repeatMeeting}
+          onAttendance={id => eligibleMeetings.has(id) ? () => setAttendanceId(id) : undefined} />}
 
       </aside>
   );
@@ -292,6 +321,10 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
         onSubmit={(event) => void handleMeetingSubmit(event)}
         setDraft={setMeetingDraft}
       />
+      {attendance && attendanceMeeting && (
+        <MeetingAttendanceModal key={attendanceMeeting.id} meeting={attendanceMeeting} {...attendance}
+          onUnauthorized={onUnauthorized} onClose={() => setAttendanceId(null)} />
+      )}
     </>
   );
 });

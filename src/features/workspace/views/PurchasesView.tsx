@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { PurchaseItemRecord } from "@/types/recordsInventory";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
-import { SlipDialog } from "./purchases/SlipDialog";
+import { SlipDialog, type SlipLines } from "./purchases/SlipDialog";
 import { useWorkspacePagination } from "@/features/workspace/shared/table/workspaceTableChrome";
 import { filterSelectionIncludes, filterSelectionMatchesTaskPeople, useFilterChangeMotionClass } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
@@ -17,7 +17,7 @@ import { PurchaseTable } from "./purchases/PurchaseTable";
 import { ModalDialog } from "@/components/ModalDialog";
 import { receivePurchaseItemRecord } from "@/lib/auth/records/production";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
-import { createStableReceiptOperation, isDiscretePurchaseReceipt, isValidReceiptQuantity, persistReceiptOperation, receiptOperationStorageKey, reconcileAcknowledgedReceiptOperation, reconcilePendingReceiptOperation, restoreReceiptOperation, submitPersistedPurchaseReceipt, sumReceiptQuantities } from "./purchases/submitPurchaseReceipt";
+import { createStableReceiptOperation, isDiscretePurchaseReceipt, isValidReceiptQuantity, persistReceiptOperation, receiptOperationStorageKey, reconcileAcknowledgedReceiptOperation, reconcilePendingReceiptOperation, restoreReceiptOperation, submitPersistedPurchaseReceipt, receiptBalance } from "./purchases/submitPurchaseReceipt";
 
 interface PurchasesViewProps {
   activePersonFilter: FilterSelection;
@@ -45,7 +45,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   const [columnFilters, setColumnFilters] = useState<PurchaseColumnFilters>({});
   const [sortField, setSortField] = useState<PurchaseColumn>("item");
   const [sortDirection, setSortDirection] = useState<ResourceSortDirection>("ascending");
-  const [scanning, setScanning] = useState(false);
+  const [slip, setSlip] = useState<SlipLines | null>(null);
   const [receivingItem, setReceivingItem] = useState<PurchaseItemRecord | null>(null);
   const [receiptQuantity, setReceiptQuantity] = useState("1");
   const [receiptLocation, setReceiptLocation] = useState("");
@@ -75,7 +75,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   useEffect(() => {
     if (!receiptScopeChanged) return;
     receiptOperations.clear();
-    setScanning(false);
+    setSlip(null);
     setReceivingItem(null);
     receivingItemRef.current = null;
     setReceiptOutcomeUnknown(false);
@@ -86,7 +86,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   }, [bootstrap.purchaseItems, receiptOperationScope, receiptOperations, receiptScopeChanged]);
   useEffect(() => {
     if (!receiptViewScopeChanged) return;
-    setScanning(false);
+    setSlip(null);
     setReceivingItem(null);
     receivingItemRef.current = null;
     setReceiptOutcomeUnknown(false);
@@ -170,8 +170,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     setReceiptStorageBlocked(false);
     setIsReceiving(false);
   };
-  const openReceipt = (item: PurchaseItemRecord, suggestedQuantity = "1") => {
-    setScanning(false);
+  const openReceipt = (item: PurchaseItemRecord, suggestedQuantity?: string) => {
     dialogGeneration.current += 1;
     const storage = getReceiptStorage();
     if (reconcileAcknowledgedReceiptOperation(storage, receiptOperationScope, item.id, item.receipts)) {
@@ -188,8 +187,11 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
       receiptOperations.set(mapKey, operation);
     }
     const savedPayload = operation.currentPayload();
-    setReceiptQuantity(savedPayload ? String(savedPayload.quantity) : suggestedQuantity);
-    setReceiptLocation(savedPayload?.location ?? "");
+    const { remaining } = receiptBalance(item);
+    setReceiptQuantity(savedPayload ? String(savedPayload.quantity) : suggestedQuantity ?? String(Math.min(1, remaining ?? 1)));
+    const stock = item.materialId && !item.partDefinitionId && item.kind === "cots-goods"
+      ? bootstrap.materials.find(material => material.id === item.materialId) : undefined;
+    setReceiptLocation(savedPayload?.location ?? stock?.location ?? "");
     setReceiptStorageBlocked(invalidSavedOperation);
     setReceiptOutcomeUnknown(operation.isOutcomeUnknown() || invalidSavedOperation);
     setReceiptError(invalidSavedOperation
@@ -204,10 +206,14 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     if (!receivingItem || isReceiving || acknowledgedReceiptIds.has(receivingItem.id)) return;
     const quantity = Number(receiptQuantity);
     const location = receiptLocation.trim();
-    const received = sumReceiptQuantities((receivingItem.receipts ?? []).map((receipt) => receipt.quantity));
+    const { remaining } = receiptBalance(receivingItem);
     const discretePart = isDiscretePurchaseReceipt(receivingItem);
-    const remaining = receivingItem.quantity === null ? 0 : receivingItem.quantity - received;
-    if (receiptStorageBlocked || !isValidReceiptQuantity(quantity, remaining, discretePart) || !location || location.length > 200) return;
+    if (receiptStorageBlocked || remaining === null || !location || location.length > 200) return;
+    if (!isValidReceiptQuantity(quantity, remaining, discretePart)) {
+      setReceiptError(discretePart ? "Enter a whole number of parts within the remaining quantity." :
+        "Enter a positive quantity within the remaining balance, using at most 12 decimal places.");
+      return;
+    }
     const mapKey = operationMapKey(receiptOperationScope, receivingItem.id);
     if (receiptWriteLocks.current.has(mapKey)) return;
     const receiptOperation = receiptOperations.get(mapKey) ?? createStableReceiptOperation(createClientOperationId);
@@ -234,6 +240,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
         persistReceiptOperation(getReceiptStorage(), receiptOperationScope, receivingItem.id, operation, "acknowledged");
         if (isCurrentScope()) setAcknowledgedReceiptIds((current) => new Set(current).add(receivingItem.id));
         if (isCurrentEditor()) {
+          setSlip(current => current?.length === 1 ? null : current);
           closeReceiptDialog();
         }
       },
@@ -290,14 +297,14 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
       <PurchaseFiltersToolbar activeFilterCount={activeFilterCount} onClearFilters={clearFilters} approval={approval} bootstrap={bootstrap} search={search} setApproval={setApproval} setSearch={setSearch} setOrderStatus={setOrderStatus} setProject={setProject} setVendor={setVendor} orderStatus={orderStatus} project={project} uniqueVendors={uniqueVendors} vendor={vendor} sortField={sortField} sortDirection={sortDirection} onSortFieldChange={(field) => setSortField(field as PurchaseColumn)} onSortDirectionChange={setSortDirection} />
       <WorkspaceTopbarAddMenu actions={[
         { label: "Add purchase", onSelect: openCreatePurchaseModal },
-        ...(canReceivePurchases ? [{ label: "Scan packing slip", onSelect: () => setScanning(true) }] : []),
+        ...(canReceivePurchases ? [{ label: "Scan packing slip", onSelect: () => setSlip([]) }] : []),
       ]} ariaLabel="Add purchase" title="Add purchase" tutorialTarget="create-purchase-button" />
       <PurchaseTable onClearResults={activeFilterCount || search.trim() ? clearResults : undefined} bootstrap={bootstrap} filterMotionClass={filterMotionClass} searchMatchCount={matches.length} context={context} openEditPurchaseModal={openEditPurchaseModal} canReceivePurchases={canReceivePurchases} onReceive={openReceipt} acknowledgedReceiptIds={acknowledgedReceiptIds} pagination={pagination} columnFilters={columnFilters} columnOptions={columnOptions} setColumnFilter={setColumnFilter} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-      {scanning && canReceivePurchases && !receiptScopeChanged && !receiptViewScopeChanged &&
-        <SlipDialog items={filtered} acknowledged={acknowledgedReceiptIds} onReceive={openReceipt} onClose={() => setScanning(false)} />}
+      {slip && !receivingItem && canReceivePurchases && !receiptScopeChanged && !receiptViewScopeChanged &&
+        <SlipDialog lines={slip} onLines={setSlip} items={filtered} acknowledged={acknowledgedReceiptIds} onReceive={openReceipt} onClose={() => setSlip(null)} />}
       {receivingItem ? <ModalDialog label={`Receive ${receivingItem.title}`} onClose={closeReceiptDialog} dismissOnBackdrop><form className="modal-card" onSubmit={submitReceipt}>
         <div className="panel-header compact-header"><h2>Receive {receivingItem.title}</h2><button className="secondary-action" type="button" onClick={closeReceiptDialog}>Close</button></div>
-        <label className="field"><span>Quantity received ({receiptUnit})</span><input autoFocus disabled={isReceiving || receiptOutcomeUnknown || receiptStorageBlocked || receiptAlreadyRecorded || receivingItem.quantity === null} min={isDiscreteReceipt ? 1 : undefined} max={receivingItem.quantity === null ? undefined : Math.min(1000, sumReceiptQuantities([receivingItem.quantity - sumReceiptQuantities((receivingItem.receipts ?? []).map((receipt) => receipt.quantity))]))} step={isDiscreteReceipt ? "1" : "any"} required type="number" value={receiptQuantity} onChange={(event) => { setReceiptQuantity(event.target.value); beginNewReceiptOperation(); }} /></label>
+        <label className="field"><span>Quantity received ({receiptUnit})</span><input autoFocus disabled={isReceiving || receiptOutcomeUnknown || receiptStorageBlocked || receiptAlreadyRecorded || receivingItem.quantity === null} min={isDiscreteReceipt ? 1 : undefined} max={receivingItem.quantity === null ? undefined : Math.min(1000, receiptBalance(receivingItem).remaining ?? 0)} step={isDiscreteReceipt ? "1" : "any"} required type="number" value={receiptQuantity} onChange={(event) => { setReceiptQuantity(event.target.value); beginNewReceiptOperation(); }} /></label>
         <label className="field"><span>Location</span><input disabled={isReceiving || receiptOutcomeUnknown || receiptStorageBlocked || receiptAlreadyRecorded} maxLength={200} required value={receiptLocation} onChange={(event) => { setReceiptLocation(event.target.value); beginNewReceiptOperation(); }} /></label>
         {receiptError ? <p role="alert">{receiptError}</p> : null}
         {receiptOutcomeUnknown ? <p>These details are held so Check again can confirm the delivery safely.</p> : null}

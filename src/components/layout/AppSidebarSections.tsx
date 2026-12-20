@@ -28,7 +28,9 @@ export function AppSidebarSections({
   sectionModels,
 }: AppSidebarSectionsProps) {
   const [open, setOpen] = useState<NavigationSection | "closed" | null>(null);
-  return sectionModels.map(({ section, subItems }) => {
+  return sectionModels.map(({ section, subItems: entries }) => {
+    const subItems = tutorial ? entries : entries.filter(item => !item.isDisabled);
+    if (!subItems.length) return null;
     const label = NAVIGATION_SECTION_LABELS[section];
     const active = subItems.some(item => item.id === activeSubItemId);
     const grouped = subItems.length > 1 && !isCollapsed && !tutorial;

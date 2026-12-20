@@ -96,7 +96,9 @@ export interface WorkspaceContentProps {
   openCreatePartDefinitionModal: () => void;
   openCreatePurchaseModal: (material?: MaterialRecord) => void;
   openCreateTaskModal: () => void;
-  openCreateTaskModalForMember: (memberId: string) => void;
+  canAssignTasks: boolean;
+  canRecordAttendance: boolean;
+  openTaskForMember: (memberId: string, task?: TaskRecord) => void;
   openCreateTaskModalFromTimeline: () => void;
   openCreateWorkLogModal: (taskId?: string) => void;
   openCreateQaReportModal: (taskId?: string) => void;
@@ -170,6 +172,8 @@ export interface WorkspaceContentProps {
   onTaskEditSaved: () => void;
   dataMessage: string | null;
   isNotificationQueueOpen: boolean;
+  pendingRequests: ReturnType<typeof import("./shared/task/taskRequests").pendingTaskRequests>;
+  onOpenRequest: (task: TaskRecord) => void;
   notificationHistory: WorkspaceToastNotice[];
   taskEditNotices: WorkspaceToastNotice[];
 }

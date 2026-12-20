@@ -1,4 +1,4 @@
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 
 import {
   type InventoryViewTab,
@@ -21,6 +21,7 @@ import { useAppSidebarNavigationModels } from "./sidebar/useAppSidebarNavigation
 import { useAppSidebarPopupState } from "./useAppSidebarPopupState";
 
 interface AppSidebarProps {
+  timerAction?: ReactNode;
   activeTab: ViewTab;
   canSignIn: boolean;
   handleSignOut: () => void;
@@ -53,6 +54,7 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({
+  timerAction,
   activeTab,
   canSignIn,
   handleSignOut,
@@ -175,6 +177,7 @@ export function AppSidebar({
           sessionUser={sessionUser}
         />
 
+        {timerAction}
         <AppSidebarSections
           tutorial={localMode === "tutorial"}
           activeSubItemId={activeSubItemId}

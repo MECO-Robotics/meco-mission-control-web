@@ -8,7 +8,7 @@ function words(text: string) {
 export function slipMatches(text: string, items: PurchaseItemRecord[], acknowledged: Set<string>) {
   const lines = text.split(/\r?\n/);
   const searchable = lines.map(line => ` ${words(line)} `);
-  return items.flatMap(item => {
+  const candidates = items.flatMap(item => {
     const { remaining, outstanding } = receiptBalance(item);
     if (!outstanding || remaining === null || acknowledged.has(item.id)) return [];
     const matches = (value: string | null) => {
@@ -20,9 +20,14 @@ export function slipMatches(text: string, items: PurchaseItemRecord[], acknowled
     if (!title && !reference) return [];
     // Never borrow a quantity from another line or a shared order identifier.
     const rows = title ? lines.filter((_, i) => searchable[i].includes(` ${words(item.title)} `)) : [];
-    const quantities = rows.length === 1 ? [...rows[0].matchAll(/\b(?:qty|quantity|shipped)\s*[:.#-]?\s*(\d+(?:\.\d+)?)(?=\s|$)/gi)] : [];
+    const quantities = rows.length === 1 ? [...rows[0].matchAll(/\b(?:qty|quantity|shipped)\s*[:#]?\s*(\d+(?:\.\d+)?)(?=\s|$)/gi)] : [];
     const value = Number(quantities[0]?.[1]);
     const quantity = quantities.length === 1 && isValidReceiptQuantity(value, remaining, isDiscretePurchaseReceipt(item)) ? String(value) : "";
     return [{ item, quantity, reference, row: rows.length === 1 ? rows[0] : "" }];
-  }).sort((a, b) => Number(b.reference) - Number(a.reference));
+  });
+  // Overlapping product names can match the same line on two orders.
+  const seen = new Map<string, number>();
+  for (const { row } of candidates) if (row) seen.set(row, (seen.get(row) ?? 0) + 1);
+  for (const match of candidates) if (seen.get(match.row) !== 1) match.quantity = "";
+  return candidates.sort((a, b) => Number(b.reference) - Number(a.reference));
 }

@@ -4,8 +4,12 @@ import { toEventDateKey, type groupTaskCalendarEventsByMonth } from "./taskCalen
 export function ScheduleAgendaMonthList({
   groups,
   onOpenEvent,
+  onRepeatMeeting,
+  onAttendance,
 }: {
   groups: ReturnType<typeof groupTaskCalendarEventsByMonth>;
+  onAttendance: (id: string) => (() => void) | undefined;
+  onRepeatMeeting: (id: string) => void;
   onOpenEvent: (event: TaskCalendarEvent) => void;
 }) {
   return (
@@ -32,6 +36,7 @@ export function ScheduleAgendaMonthList({
                 <h3><time dateTime={day}>{new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</time></h3>
                 <ol className="schedule-agenda-list">
                   {dayEvents.map((event) => {
+                    const recordAttendance = event.extendedProps.type === "meeting" && onAttendance(event.extendedProps.recordId);
                     const canOpen = canOpenTaskCalendarEvent(event);
                     const date = new Date(event.start);
                     const zone = event.start.match(/(Z|[+-]\d{2}:?\d{2})$/)?.[1];
@@ -48,6 +53,12 @@ export function ScheduleAgendaMonthList({
                         <small>
                           {timeLabel && <><time dateTime={event.start}>{timeLabel}</time>{" · "}</>}
                           {event.extendedProps.type.replaceAll("-", " ")}{event.extendedProps.status ? ` · ${event.extendedProps.status.replaceAll("-", " ")}` : ""}
+                          {recordAttendance && <button className="ghost-button" onClick={recordAttendance} type="button">Attendance</button>}
+                          {event.extendedProps.type === "meeting" && (
+                            <button className="ghost-button" onClick={() => onRepeatMeeting(event.extendedProps.recordId)} type="button">
+                              Repeat next week
+                            </button>
+                          )}
                         </small>
                       </li>
                     );

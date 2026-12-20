@@ -1,5 +1,6 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MeetingAttendanceModal } from "../MeetingAttendanceModal";
 import { ScheduleAgendaPanel } from "../ScheduleAgendaPanel";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import type { TaskCalendarEvent } from "../taskCalendarEvents";
@@ -34,12 +35,37 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   const markup = renderAgenda("2026-04-01", "2026-04-30", "2026-04-30", true, "modal");
   expect(markup).toContain('<dialog aria-label="Schedule agenda"');
   expect(markup).toContain('class="modal-card schedule-agenda-modal"');
+  expect(markup).toContain("Repeat next week");
   expect(markup).toContain('>Close</button>');
   expect(markup.match(/Meeting 2026-04-30/g)).toHaveLength(1);
   expect(markup).not.toContain("Meeting 2026-04-01");
   const closed = renderAgenda("2026-04-01", "2026-04-30", undefined, false, "modal");
   expect(closed).not.toContain("<dialog");
   expect(closed).not.toContain("Meeting 2026-04-01");
+
+  const bootstrap = createBootstrap();
+  bootstrap.seasons[0].startDate = "2024-01-01";
+  bootstrap.seasons[0].endDate = "2024-04-30";
+  const date = "2024-04-30";
+  const meeting = {
+    id: "build", title: "Build", seasonId: bootstrap.seasons[0].id, meetingType: "build" as const, projectIds: [],
+    startAt: date + "T18:00", endAt: date + "T20:30", location: "Shop", description: "",
+  };
+  bootstrap.members.push({ ...bootstrap.members[0], name: "Past member", id: "old", seasonId: "old" });
+  bootstrap.attendanceRecords = ["lead-1", "mentor-1", "mentor-1"].map((memberId, i) => ({
+    id: String(i), memberId, date, totalHours: 1.5,
+  }));
+  const attendance = () => renderToStaticMarkup(React.createElement(MeetingAttendanceModal, {
+    bootstrap, meeting, reload: jest.fn(), onUnauthorized: jest.fn(), onClose: jest.fn(),
+  }));
+  const rows = attendance();
+  expect(rows).toContain("Recorded 1.5 h");
+  expect(rows).toContain("Multiple records");
+  expect(rows).toContain('value="2.5"');
+  expect(rows).toContain("Save changes (0)");
+  expect(rows).not.toContain("Past member");
+  meeting.startAt = "2024-05-01T18:00";
+  expect(attendance()).toBe("");
 });
 
 it("retires meeting saves across close/reopen and blocks duplicate submissions", async () => {
@@ -75,7 +101,7 @@ it("retires meeting saves across close/reopen and blocks duplicate submissions",
     let finish!: () => void;
     const onSaveMeeting = jest.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
     const props: React.ComponentProps<typeof ScheduleAgendaPanel> = {
-      bootstrap: createBootstrap(), isAllProjectsView: false, startDate: "2026-04-01", endDate: "2026-04-30", events: [],
+      bootstrap: createBootstrap(), isAllProjectsView: true, selectedDate: "2026-04-29", startDate: "2026-04-01", endDate: "2026-04-30", events: [],
       onUnauthorized: jest.fn(), onSaveMeeting, onSaveTimelineMilestone: jest.fn(), onDeleteTimelineMilestone: jest.fn(), onTaskDetailOpen: jest.fn(),
     };
     const render = () => {
@@ -88,6 +114,7 @@ it("retires meeting saves across close/reopen and blocks duplicate submissions",
     listeners.get("mission-control:open-meeting")!();
     render().setDraft((draft) => ({ ...draft, title: "Original" }));
     const meeting = render();
+    expect(meeting.draft).toMatchObject({ startAt: "2026-04-29T18:00", endAt: "2026-04-29T20:00", projectIds: [] });
     const event = { preventDefault: jest.fn() } as never;
     meeting.onSubmit(event);
     meeting.onSubmit(event);

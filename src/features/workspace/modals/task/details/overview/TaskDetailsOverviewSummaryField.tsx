@@ -14,7 +14,7 @@ export function TaskDetailsOverviewSummaryField({
   setEditingField,
 }: TaskDetailsOverviewSummaryFieldProps) {
   const summaryText =
-    model.taskSummary || (canInlineEdit ? "Add a summary" : "No summary provided.");
+    model.taskSummary || (canInlineEdit ? "Add an optional summary" : "No summary provided.");
 
   return (
     <label className="field task-detail-row modal-wide">

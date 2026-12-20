@@ -135,6 +135,7 @@ export async function requestMediaUpload(
       body: JSON.stringify({
         projectId,
         fileName: file.name,
+        sizeBytes: file.size,
         contentType: file.type || "application/octet-stream",
       }),
     },
@@ -143,6 +144,7 @@ export async function requestMediaUpload(
 
   const uploadResponse = await fetch(presignedUpload.uploadUrl, {
     method: presignedUpload.method,
+    credentials: "omit",
     headers: presignedUpload.headers,
     body: file,
   });

@@ -55,6 +55,7 @@ export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
           <WorkspaceSubPanel disableAnimations={disablePanelAnimations} isActive swipeDirection={taskSwipeDirection}>
             <MemoizedTimelineView
               onUnauthorized={props.handleUnauthorized}
+              reloadAttendance={props.canRecordAttendance ? props.loadWorkspace : undefined}
               onSaveMeeting={props.handleMeetingSave}
               activePersonFilter={activePersonFilter}
               bootstrap={bootstrap}

@@ -5,7 +5,7 @@ import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
 import { stations } from "./qualifications";
 interface Shift {
   previousId: string | null; canManage: boolean; crew: { id: string; name: string }[];
-  slots: { complete: boolean; match: number; station: string; scoutId: string | null; scoutName: string | null;
+  slots: { expectedTeam: number | null; complete: boolean; match: number; station: string; scoutId: string | null; scoutName: string | null;
     reports: { scoutId: string; scoutName: string; team: number; status: string }[] }[];
   changes: { id: string; actorName: string; toName: string | null; recordedAt: string; matches: number[];
     command: { station: string; fromScout: string | null } }[];
@@ -59,7 +59,8 @@ export function ScoutCoverage({ path, onUnauthorized }: { path: string; onUnauth
         const slot = shift.slots.find(row => row.match === start && row.station === name);
         return <li key={name}><strong>{name}</strong> · {slot?.scoutName ?? "Uncovered"}
           {slot && !slot.complete && slot.reports.length > 0 && <span> · Observation still needed</span>}
-          {slot?.reports.map(report => <span key={JSON.stringify([report.scoutId, report.team])}> · {report.scoutName} reported team {report.team} ({report.status})</span>)}</li>;
+          {slot?.reports.map(report => <span key={JSON.stringify([report.scoutId, report.team])}> · {report.scoutName} reported team {report.team} ({report.status})
+            {slot.expectedTeam && report.team !== slot.expectedTeam && <strong> · Check assignment, scheduled team {slot.expectedTeam}</strong>}</span>)}</li>;
       })}</ul>}
       {shift?.canManage && <>
         <label className="field">Driver station<select aria-label="Driver station" value={station} onChange={event => { setStation(event.target.value); setTo(""); }}>{stations.map(name => <option key={name}>{name}</option>)}</select></label>

@@ -1,3 +1,4 @@
+import { scheduledAlliances, type Schedule } from "./scouting/qualifications";
 import { useEffect, useRef, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
@@ -7,7 +8,7 @@ import { requestItem } from "@/lib/auth/records/common";
 type Action = "pass" | "fail" | "reassign" | "repair" | "verify" | "reject";
 type History = { kind: Action; operationId: string; check: number; actorId: string; actorName: string; recordedAt: string; note?: string; assigneeId?: string; assigneeName?: string };
 type Match = { operationId: string; match: string; checks: string[]; history: History[] };
-type Inspection = { id: string; rounds: Match[] };
+type Inspection = { schedule?: Schedule; id: string; rounds: Match[] };
 type Access = { item: Inspection; actorId: string | null; crew: { id: string; name: string }[] };
 
 const actions: Record<Action, string> = {
@@ -115,6 +116,13 @@ export function MatchTurnaroundDialog({ id, title, onClose, onUnauthorized }: {
           if (leaveDraft()) { clearEditor(); setChecks(current?.checks.join("\n") ?? ""); setStarting(true); }
         }}>Start match inspection</button>}
         {starting && <>
+          {access?.item.schedule?.matches.length ? <label className="field">Fill from shared schedule
+            <select value="" onChange={event => setMatchName(event.target.value)}>
+              <option value="" disabled>Choose a match…</option>
+              {[...new Set(scheduledAlliances(access.item.schedule).map(row => row.match))].map(name =>
+                <option key={name}>{name}</option>)}
+            </select>
+          </label> : null}
           <label className="field">Match label<input maxLength={120} placeholder="Qualification 12" value={matchName} onChange={e => setMatchName(e.target.value)} /></label>
           <label className="field modal-wide">Robot checks, one per line<textarea value={checks} onChange={e => setChecks(e.target.value)} /></label>
           {checkNames.length > 0 && !validTemplate && <p>Use up to 40 distinct checks of up to 120 characters each.</p>}

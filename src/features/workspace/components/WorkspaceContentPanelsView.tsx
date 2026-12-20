@@ -34,6 +34,13 @@ export function WorkspaceContentPanelsView(props: WorkspaceContentPanelsViewProp
       id: notice.id,
     }),
   );
+  if (props.isNotificationQueueOpen) {
+    historyItems.unshift(...props.pendingRequests.map(({id, title, task}) => ({
+      id, title, tone: "warning" as const,
+      message: task.title, onOpen: () => props.onOpenRequest(task),
+      showDismiss: false, onDismiss: () => {},
+    })));
+  }
   const shouldRenderToastStack =
     toastItems.length > 0 || props.isNotificationQueueOpen;
 

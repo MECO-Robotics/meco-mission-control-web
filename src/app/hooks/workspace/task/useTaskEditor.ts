@@ -232,7 +232,15 @@ export function useTaskEditor({ canApplyTaskDelta, bootstrap, scopedBootstrap, s
     activeTimelineTaskDetailId, activeTimelineTaskDetail, isSavingTask, isDeletingTask,
     showTimelineCreateToggleInTaskModal, timelineMilestoneCreateSignal,
     closeTaskModal, openCreateTaskModal, openEditTaskModal, restoreTimelineTaskDetails, leaveTaskDetails,
-    openCreateTaskModalForMember: (memberId: string) => openCreateTaskModal({ memberId }),
+    openTaskForMember(memberId: string, task?: TaskRecord) {
+      if (!task) return openCreateTaskModal({ memberId });
+      openEditTaskModal(task);
+      setTaskDraft(current => ({
+        ...current,
+        ownerId: memberId,
+        assigneeIds: Array.from(new Set([...current.assigneeIds, memberId])),
+      }));
+    },
     openCreateTaskModalFromTimeline: () => openCreateTaskModal({ fromTimeline: true }),
     openTimelineTaskDetailsModal: (task: TaskRecord) => restoreTimelineTaskDetails(task.id),
     closeTimelineTaskDetailsModal: () => restoreTimelineTaskDetails(null),

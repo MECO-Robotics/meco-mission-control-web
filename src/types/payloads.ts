@@ -70,6 +70,7 @@ export interface TestResultPayload extends ReportPayloadBase {
 export type ReportPayload = QaReportPayload | TestResultPayload;
 
 export interface WorkLogPayload {
+  submissionId?: string;
   taskId: string;
   date: string;
   hours: number;
