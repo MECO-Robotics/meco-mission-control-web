@@ -179,6 +179,7 @@ export function AppSidebar({
 
         {timerAction}
         <AppSidebarSections
+          key={activeSubItemId}
           tutorial={localMode === "tutorial"}
           activeSubItemId={activeSubItemId}
           isCollapsed={isCollapsed}

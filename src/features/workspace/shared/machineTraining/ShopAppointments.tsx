@@ -1,5 +1,5 @@
 import { datePortion, timePortion } from "../timeline/timelineDateUtils";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useMachineRecord, type Pairing } from "./useMachineRecord";
 
 type Slot = { machineId: string; operatorId: string; mentorId: string; id: string; taskId: string; taskTitle: string; operatorName: string; mentorName: string; machineName: string;
@@ -33,7 +33,7 @@ function localMinute(time: number) {
   return datePortion(iso) + "T" + timePortion(iso);
 }
 
-export function ShopAppointments({ taskId, taskHref }: { taskId: string; taskHref: (id: string) => string | null }) {
+export function ShopAppointments({ taskId, taskHref, pairingRevision }: { pairingRevision: number; taskId: string; taskHref: (id: string) => string | null }) {
   function taskTitle(slot: Slot) {
     const href = slot.taskId !== taskId && taskHref(slot.taskId);
     return href ? <a href={href} target="_blank" rel="noopener noreferrer" title="Open task in a new tab">{slot.taskTitle}</a> : slot.taskTitle;
@@ -49,8 +49,15 @@ export function ShopAppointments({ taskId, taskHref }: { taskId: string; taskHre
   const valid = startMs > now && endMs > startMs;
   const opening = valid && data && findOpening(data, startMs, endMs, Number(duration));
   function reset() { setNow(Date.now()); setDuration(""); setStart(""); setEnd(""); setReason(""); setWithdraw(""); }
-  async function refresh() { reset(); await load(); }
-  return <details className="task-details-section-collapse modal-wide" onToggle={e => { if (e.target === e.currentTarget && e.currentTarget.open) void refresh(); }}>
+  const panel = useRef<HTMLDetailsElement>(null);
+  const lastRevision = useRef(pairingRevision);
+  useEffect(() => {
+    if (busy || lastRevision.current === pairingRevision) return;
+    lastRevision.current = pairingRevision;
+    if (panel.current?.open) void load();
+  }, [busy, load, pairingRevision]);
+  async function refresh() { setNow(Date.now()); await load(); }
+  return <details ref={panel} className="task-details-section-collapse modal-wide" onToggle={e => { if (e.target === e.currentTarget && e.currentTarget.open) void refresh(); }}>
     <summary>Machine and mentor appointments</summary>
     {message && <p role="alert">{message}</p>}
     {busy && <p role="status">Checking shop appointments…</p>}

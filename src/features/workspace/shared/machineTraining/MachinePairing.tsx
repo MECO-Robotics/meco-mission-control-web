@@ -9,6 +9,7 @@ export function MachinePairing({ task, machines, members, taskHref }: MachinesPr
   taskHref: (id: string) => string | null;
 }) {
   const { data, message, busy, load } = useMachineRecord<{ items: Pairing[]; qualifications: Qualification[]; canSign: boolean; issue: string | null }>("/tasks/" + encodeURIComponent(task.id) + "/machine-pairing");
+  const [pairingRevision, setPairingRevision] = useState(0);
   const [machine, setMachine] = useState("");
   const [chosenOperator, setOperator] = useState("");
   const [chosenSupervisor, setSupervisor] = useState("");
@@ -47,11 +48,11 @@ export function MachinePairing({ task, machines, members, taskHref }: MachinesPr
         {supervised && !supervisors.length &&
           <p>Assign an independently qualified member to the task as its mentor, owner or assignee to supervise this operator.</p>}
         <button className="secondary-action" type="button" disabled={!operator || (supervised && !supervisor)} onClick={async () => {
-          if (await load({ machineId: machine, operatorId: operator, supervisorId: supervisor || null, previousId: current?.id ?? null, operatorSignoff: latest.get(operator)?.id, supervisorSignoff: latest.get(supervisor)?.id ?? null })) { setMachine(""); setOperator(""); setSupervisor(""); }
+          if (await load({ machineId: machine, operatorId: operator, supervisorId: supervisor || null, previousId: current?.id ?? null, operatorSignoff: latest.get(operator)?.id, supervisorSignoff: latest.get(supervisor)?.id ?? null })) { setPairingRevision(value => value + 1); setMachine(""); setOperator(""); setSupervisor(""); }
         }}>Record pairing</button>
       </fieldset>}
     </>}
-    <ShopAppointments taskId={task.id} taskHref={taskHref} />
+    <ShopAppointments pairingRevision={pairingRevision} taskId={task.id} taskHref={taskHref} />
     <button className="ghost-button" type="button" disabled={busy} onClick={() => { setOperator(""); setSupervisor(""); void load(); }}>Refresh pairing</button>
   </details>;
 }
