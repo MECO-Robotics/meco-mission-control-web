@@ -48,3 +48,10 @@
   width: var(--shell-sidebar-expanded-width);
   z-index: 1100;
 }
+
+@media (max-width: 540px) {
+  .page-shell {
+    --shell-topbar-height: 48px;
+    --shell-sidebar-collapsed-width: 44px;
+  }
+}

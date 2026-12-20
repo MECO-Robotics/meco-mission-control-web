@@ -140,8 +140,11 @@
 }
 
 @media (max-width: 540px) {
+  .home-dashboard-layout, .home-dashboard-charts, .home-dashboard-lead-grid { gap: 0.75rem; }
+  .home-your-tasks { padding-bottom: 0.75rem; }
+  .home-view .workspace-section-heading { margin-bottom: 0.5rem; gap: 0.5rem; flex-wrap: wrap; }
+  .home-view .workspace-section-heading h2 { margin: 0; }
   .home-status-chart { grid-template-columns: minmax(6rem, 0.8fr) minmax(0, 1.2fr); gap: 0.5rem; }
-  .home-view .workspace-section-heading { flex-wrap: wrap; }
 }
 
 .chart-segment-actions {

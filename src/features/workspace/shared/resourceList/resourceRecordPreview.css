@@ -2,3 +2,7 @@
 .resource-record-preview .requested-item-meta { min-width: 0; }
 .resource-record-preview .requested-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .resource-record-preview .requested-item-subtitle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 540px) {
+  .resource-record-preview .requested-item-title { white-space: normal; overflow-wrap: anywhere; }
+}

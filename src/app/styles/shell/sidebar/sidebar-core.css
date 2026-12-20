@@ -5,7 +5,7 @@
   bottom: 0;
   z-index: 900;
   width: var(--shell-sidebar-width);
-  height: calc(100vh - var(--shell-topbar-height));
+  height: calc(100dvh - var(--shell-topbar-height));
 }
 
 .sidebar-compact-popup {
@@ -54,8 +54,8 @@
   -ms-overflow-style: none;
 }
 
-.sidebar[data-collapsed="true"] {
-  overflow: visible;
+@media (min-width: 541px) {
+  .sidebar[data-collapsed="true"] { overflow: visible; }
 }
 
 .sidebar::-webkit-scrollbar {
