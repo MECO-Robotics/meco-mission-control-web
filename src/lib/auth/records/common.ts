@@ -1,13 +1,13 @@
 import { requestApi } from "../core/request";
 
-export async function requestItem<TItem, TPayload>(
+export function requestRecord<TResponse, TPayload>(
   path: string,
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   payload?: TPayload,
   onUnauthorized?: () => void,
   localActorMemberId?: string | null,
 ) {
-  const response = await requestApi<{ item: TItem }>(
+  return requestApi<TResponse>(
     path,
     method === "DELETE"
       ? { method }
@@ -21,6 +21,10 @@ export async function requestItem<TItem, TPayload>(
     onUnauthorized,
     localActorMemberId,
   );
+}
 
-  return response.item;
+export async function requestItem<TItem, TPayload>(
+  ...args: Parameters<typeof requestRecord<{ item: TItem }, TPayload>>
+) {
+  return (await requestRecord<{ item: TItem }, TPayload>(...args)).item;
 }

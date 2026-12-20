@@ -55,6 +55,9 @@ export function useFilteredWorkspaceTasks(bootstrap: BootstrapPayload, {
   }, [searching, tasks, projects, subsystems, workstreams]);
 
   return useMemo(() => {
+    if (!query && !activePersonFilter.length && (!isAllProjectsView || !projectFilter.length) &&
+        !workTypeFilter.length && !priorityFilter.length && !statusFilter.length &&
+        !subsystemFilter.length && !responsibleGroupFilter?.length) return tasks;
     const targets = new Set(subsystemFilter);
     const signals = query
       ? TASK_STATUS_ORDER.filter(signal => formatTaskDetailStatus(signal).toLowerCase().includes(query))

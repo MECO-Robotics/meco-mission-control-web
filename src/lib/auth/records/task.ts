@@ -1,6 +1,7 @@
 import type { TaskEditCommand, TaskPayload } from "@/types/payloads/task";
 import type { TaskRecord } from "@/types/recordsExecution";
-import { requestItem } from "./common";
+import type { BootstrapPayload } from "@/types/bootstrap";
+import { requestItem, requestRecord } from "./common";
 
 export function createTask(payload: TaskPayload, operationId: string, onUnauthorized?: () => void) {
   const command = { ...payload, operationId };
@@ -8,12 +9,17 @@ export function createTask(payload: TaskPayload, operationId: string, onUnauthor
   return requestItem<TaskRecord, typeof command>("/tasks", "POST", command, onUnauthorized);
 }
 
+type TaskEditResponse = {
+  item: TaskRecord;
+  delta?: { action: BootstrapPayload["actions"][number]; previousActionId: string | null };
+};
+
 export function updateTaskRecord(
   taskId: string,
   payload: TaskEditCommand,
   onUnauthorized?: () => void,
 ) {
-  return requestItem<TaskRecord, TaskEditCommand>(
+  return requestRecord<TaskEditResponse, TaskEditCommand>(
     `/tasks/${taskId}`,
     "PATCH",
     payload,

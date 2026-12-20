@@ -53,6 +53,7 @@ export function useAppWorkspaceModel(state: AppWorkspaceState): AppWorkspaceMode
   };
   const taskEditor = useTaskEditor({
     ...editorContext,
+    canApplyTaskDelta: !state.isLoadingData && state.activePersonFilter.length === 0,
     scopedBootstrap: derived.scopedBootstrap,
     setBootstrap: state.setBootstrap,
     enqueueTaskEditNotice: state.enqueueTaskEditNotice,
