@@ -1,3 +1,4 @@
+import { workspaceNow } from "@/lib/dateUtils";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
@@ -156,7 +157,7 @@ export function FindingRetestAction({ finding, sourceType, scope, viewScope = ""
       result,
       notes: notes.trim(),
       ...(evidenceNotes.trim() ? { evidenceNotes: evidenceNotes.trim() } : {}),
-      observedAt: new Date().toISOString(),
+      observedAt: workspaceNow().toISOString(),
     } satisfies RetestOperationPayload;
     setIsSaving(true);
     setMessage(null);

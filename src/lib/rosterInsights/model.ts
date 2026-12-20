@@ -1,3 +1,4 @@
+import { workspaceUtcDay } from "@/lib/dateUtils";
 import { blockedTaskIds, getRemainingHours } from "@/lib/taskWorkload";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { RosterInsightsMember, RosterInsightsResponse } from "@/types/rosterInsights";
@@ -14,8 +15,7 @@ interface RosterScope {
 const statusOrder = { unavailable: 0, overloaded: 1, "at-risk": 2, available: 3 };
 
 export function buildRosterInsightsFromBootstrap(bootstrap: BootstrapPayload, scope: RosterScope = {}): RosterInsightsResponse {
-  const now = new Date();
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const today = Date.parse(workspaceUtcDay());
   const projectsById = new Map(bootstrap.projects
     .filter(project => !scope.seasonId || project.seasonId === scope.seasonId)
     .map(project => [project.id, project]));
@@ -155,6 +155,6 @@ export function buildRosterInsightsFromBootstrap(bootstrap: BootstrapPayload, sc
     members,
     attendanceTimeline: attendance.timeline,
     recentAttendance,
-    generatedAt: now.toISOString(),
+    generatedAt: new Date().toISOString(),
   };
 }

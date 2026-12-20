@@ -1,3 +1,4 @@
+import { workspaceNow, workspaceUtcDay } from "@/lib/dateUtils";
 import { useContext, useEffect, useRef, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSessionExpiry";
@@ -22,7 +23,7 @@ interface Line {
 }
 type Event = EventRef & { startAt: string | null; revision: number; lines: Line[] };
 function hasStarted(event: Event) {
-  return event.startAt ? Date.parse(event.startAt) <= Date.now() : event.date <= new Date().toISOString().slice(0, 10);
+  return event.startAt ? Date.parse(event.startAt) <= workspaceNow().getTime() : event.date <= workspaceUtcDay();
 }
 type Kind = "open" | "implement" | "verify" | "revise" | "reschedule";
 interface Work {

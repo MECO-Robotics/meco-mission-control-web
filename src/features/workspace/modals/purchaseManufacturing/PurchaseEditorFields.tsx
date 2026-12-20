@@ -1,3 +1,4 @@
+import { workspaceNow } from "@/lib/dateUtils";
 import { purchaseTaskError } from "@/lib/purchaseTask";
 import type { Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -35,7 +36,7 @@ export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraf
     const existing = current.quotes.find((quote) => quote.vendorId === vendorId && quote.id === current.selectedQuoteId) ??
       current.quotes.find((quote) => quote.vendorId === vendorId);
     if (existing) return { ...current, selectedQuoteId: existing.id };
-    const quote = { id: newQuoteId(), vendorId, reference: null, amount: null, quotedAt: new Date().toISOString() };
+    const quote = { id: newQuoteId(), vendorId, reference: null, amount: null, quotedAt: workspaceNow().toISOString() };
     return { ...current, quotes: [...current.quotes, quote], selectedQuoteId: quote.id };
   });
 

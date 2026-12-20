@@ -10,7 +10,7 @@ Contributor setup, review expectations and validation are in [CONTRIBUTING.md](C
 
 ## Local demo and tutorials
 
-Task logged hours are derived from work logs in both demo and tutorial workspaces, including after reload. Reset existing demos to receive corrected example dates and QA records.
+Task logged hours are derived from work logs in both demo and tutorial workspaces, including after reload. The demo and tutorial use April 8, 2026 as today so deadlines, attendance and new reports line up with the sample season. Elapsed timers still use real time. On first load, older demo snapshots reset automatically along with pending demo stock retries and the demo timer. Signed-in data is unaffected.
 
 Unsigned demo users edit an isolated workspace in browser `sessionStorage`. The initial anonymized examples are downloaded with a read-only bootstrap request; subsequent workspace reads, edits, photos, and refreshes stay in that tab. Nothing is queued or uploaded when signing in. Reload keeps demo changes; **Reset demo** downloads the current anonymized examples with a read-only request, and closing the tab ends its storage lifetime.
 

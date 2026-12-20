@@ -1,3 +1,4 @@
+import { workspaceNow } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPlanningState } from "@/types/common";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -73,7 +74,7 @@ function getCriticalPathHours(
 export function getTaskPlanningState(
   task: TaskRecord,
   bootstrap: BootstrapPayload,
-  now: Date = new Date(),
+  now: Date = workspaceNow(),
 ): TaskPlanningState {
   if (task.status === "complete") {
     return "ready";

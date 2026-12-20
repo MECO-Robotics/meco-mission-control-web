@@ -1,3 +1,7 @@
+import { localTodayDate, formatLocalDate, workspaceNow, workspaceUtcDay } from "@/lib/dateUtils";
+import { buildEmptyWorkLogPayload } from "@/lib/appUtils/reportPayloadBuilders";
+import { isDateOverdue } from "@/features/workspace/views/attention/attentionViewHelpers";
+import { timerDraft, timerKey } from "@/lib/workTimer";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { requestApi } from "@/lib/auth/core/request";
@@ -57,15 +61,33 @@ it("keeps linked tasks and parts after deleting a mechanism and reopening the of
 });
 
 it("isolates tutorial changes, resets its baseline, and restores demo edits on exit", async () => {
-  await read(); await write("Demo edit");
+  const stale = { ...seed, materials: [] };
+  data.set("meco.local-demo.v1", JSON.stringify({ schemaVersion: 4, baseline: stale, snapshot: stale }));
+  data.set(timerKey("demo"), "old task");
+  data.set(timerKey("signed-in"), "independent");
+  expect((await read()).materials[0].name).toBe("Original");
+  expect(data.has(timerKey("demo"))).toBe(false);
+  expect(data.get(timerKey("signed-in"))).toBe("independent");
+  expect(localTodayDate()).toBe("2026-04-08");
+  expect(workspaceUtcDay()).toBe("2026-04-08");
+  expect([workspaceNow().getHours(), workspaceNow().getMinutes()]).toEqual([19, 30]);
+  expect(isDateOverdue("2026-04-07")).toBe(true);
+  expect(isDateOverdue("2026-04-08")).toBe(false);
+  await write("Demo edit");
   await requestApi("/tutorial/session/start", { method: "POST" });
   expect(getLocalWorkspaceMode()).toBe("tutorial");
   expect((await read()).materials[0].name).toBe("Original");
+  expect(buildEmptyWorkLogPayload(seed).date).toBe("2026-04-08");
   await write("Tutorial edit");
   await requestApi("/tutorial/session/reset", { method: "POST", body: JSON.stringify({ mode: "baseline" }) });
   expect((await read()).materials[0].name).toBe("Original");
   await requestApi("/tutorial/session/reset", { method: "POST", body: JSON.stringify({ mode: "session" }) });
   expect((await read()).materials[0].name).toBe("Demo edit");
+  const timer = { taskId: "task", started: new Date(2026, 10, 14).getTime(), minutes: 30, submissionId: "log" };
+  expect(timerDraft(timer)).toMatchObject({ date: "2026-04-08", hours: 0.5 });
+  leaveLocalWorkspace();
+  expect(timerDraft(timer).date).toBe("2026-11-14");
+  expect(localTodayDate()).toBe(formatLocalDate(new Date()));
 });
 
 it("does not publish a write if browser storage rejects it", async () => {

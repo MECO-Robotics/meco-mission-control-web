@@ -1,3 +1,4 @@
+import { workspaceNow } from "@/lib/dateUtils";
 import { isOpenHelp } from "@/features/workspace/shared/task/taskRequests";
 import type { ComponentPropsWithoutRef } from "react";
 import { CircleHelp, TriangleAlert } from "lucide-react";
@@ -16,7 +17,7 @@ function getTaskCardDeadline(task: TaskRecord) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate) || Number.isNaN(date.getTime()) || date.getDate() !== Number(task.dueDate.slice(-2))) {
     return { text: "No due date", tone: "neutral" };
   }
-  const today = new Date();
+  const today = workspaceNow();
   today.setHours(0, 0, 0, 0);
   if (task.status !== "complete") {
     if (date < today) return { text: `Overdue · ${formatDate(task.dueDate)}`, tone: "danger" };

@@ -1,3 +1,4 @@
+import { workspaceUtcDay } from "@/lib/dateUtils";
 import { useRef, useState, type FormEvent } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { isMemberActiveInSeason, toErrorMessage } from "@/lib/appUtils/common";
@@ -8,7 +9,7 @@ import type { MeetingRecord } from "@/types/recordsExecution";
 export function attendanceDay(meeting: MeetingRecord, bootstrap: BootstrapPayload) {
   const date = (meeting.startAt || meeting.date || "").slice(0, 10);
   const season = bootstrap.seasons.find(item => item.id === meeting.seasonId);
-  return season && date >= season.startDate && date <= season.endDate && date <= new Date().toISOString().slice(0, 10)
+  return season && date >= season.startDate && date <= season.endDate && date <= workspaceUtcDay()
     ? date : null;
 }
 

@@ -1,4 +1,4 @@
-import { formatLoggedTime } from "@/lib/dateUtils";
+import { formatLoggedTime, workspaceNow } from "@/lib/dateUtils";
 import { formatTaskDetailStatus } from "@/features/workspace/shared/model/workspaceOptions";
 import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
 import type { ReactNode } from "react";
@@ -26,7 +26,7 @@ function getTaskDetailDatePresentation(dateValue: string) {
     return { text: dateValue, isOverdue: false, isToday: false };
   }
 
-  const today = new Date();
+  const today = workspaceNow();
   today.setHours(0, 0, 0, 0);
   return {
     text: parsedDate.toLocaleDateString(),

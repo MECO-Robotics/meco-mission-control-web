@@ -1,5 +1,5 @@
 import { createClientOperationId } from "./appUtils/clientOperationId";
-import { formatLocalDate } from "./dateUtils";
+import { localTodayDate, workspaceNow } from "./dateUtils";
 
 export interface WorkTimer {
   taskId: string;
@@ -40,7 +40,7 @@ export function stopTimer(key: string, timer: WorkTimer) {
 export type TimedLogDraft = ReturnType<typeof timerDraft>;
 
 export function timerDraft(timer: WorkTimer & { minutes: number }) {
-  return { date: formatLocalDate(new Date(timer.started)), hours: timer.minutes / 60, submissionId: timer.submissionId };
+  return { date: localTodayDate(workspaceNow(new Date(timer.started))), hours: timer.minutes / 60, submissionId: timer.submissionId };
 }
 
 export function clearTimer(key: string, submissionId: string) {
