@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { requestApi } from "@/lib/auth/core/request";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
 
-const stations = ["Red 1", "Red 2", "Red 3", "Blue 1", "Blue 2", "Blue 3"];
+import { stations } from "./qualifications";
 interface Shift {
   previousId: string | null; canManage: boolean; crew: { id: string; name: string }[];
   slots: { complete: boolean; match: number; station: string; scoutId: string | null; scoutName: string | null;

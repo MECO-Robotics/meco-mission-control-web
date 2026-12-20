@@ -1,3 +1,4 @@
+import { formatLoggedTime } from "@/lib/dateUtils";
 import { formatTaskDetailStatus } from "@/features/workspace/shared/model/workspaceOptions";
 import { includeSelectedOptions } from "../../shared/filters/workspaceFilterUtils";
 import type { ReactNode } from "react";
@@ -232,7 +233,7 @@ export function TaskDetailsHeaderSection({
             <TaskDetailsStatusIcon label={detailStatusLabel} signal={detailStatusSignal} status={statusText} />
             <span className="task-detail-header-hours-inline task-detail-header-hours-right">
               <span className="task-detail-header-hours-label">Logged:</span>
-              <span className={loggedHoursClassName}>{actualHours}h</span>
+              <span className={loggedHoursClassName}>{formatLoggedTime(actualHours)}</span>
               <span className="task-detail-hour-separator">/</span>
               <span className="task-detail-hours-estimate">{estimatedHours}h</span>
             </span>

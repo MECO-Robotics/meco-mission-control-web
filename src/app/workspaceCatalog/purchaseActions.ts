@@ -10,7 +10,7 @@ import type { WorkspaceLoader } from "@/app/hooks/workspace/loader/useAppWorkspa
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
 import { useCatalogEditorLifecycle } from "./useCatalogEditorLifecycle";
 import type { PurchaseItemPayload } from "@/types/payloads";
-import type { PurchaseItemRecord } from "@/types/recordsInventory";
+import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { useCatalogDraftEditor } from "./useCatalogDraftEditor";
 
 export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspace, setDataMessage, selectedProjectId, selectedSeasonId }: {
@@ -43,10 +43,14 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     selectedSeasonId,
     toDraft: purchaseToPayload,
   });
-  const openCreatePurchaseModalAndResetFinalCost = useCallback(() => {
+  const openCreatePurchaseModalAndResetFinalCost = useCallback((material?: MaterialRecord) => {
     openCreatePurchaseModal();
+    if (material && material.reorderPoint !== null && material.onHandQuantity !== null) {
+      const deficit = Number((material.reorderPoint - material.onHandQuantity).toFixed(12));
+      setPurchaseDraft(current => ({ ...current, materialId: material.id, title: `Reorder ${material.name}`, quantity: Math.max(1, deficit) }));
+    }
     setPurchaseFinalCost("");
-  }, [openCreatePurchaseModal]);
+  }, [openCreatePurchaseModal, setPurchaseDraft]);
 
   const openEditPurchaseModalAndSetFinalCost = useCallback((item: PurchaseItemRecord) => {
     openEditPurchaseModal(item);

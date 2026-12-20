@@ -7,7 +7,7 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { ModalDialog } from "@/components/ModalDialog";
 import { IconChevronRight } from "@/components/shared/Icons";
-import { localTodayDate } from "@/lib/dateUtils";
+import { formatLoggedTime, localTodayDate } from "@/lib/dateUtils";
 import { endOfTimelineWeek } from "@/features/workspace/shared/timeline/timelineDateUtils";
 import { TimelineDateHeader, TimelineDayGrid, TimelineHoverRegion } from "./TimelineDayColumns";
 import { indexRecordsById } from "@/lib/recordIds";
@@ -199,6 +199,8 @@ const TimelineTaskRows = React.memo(function TimelineTaskRows({
     const context = contexts[task.id];
     const { span, signal } = context;
     const rowKey = `${groupKey}:${task.id}`;
+    const logged = formatLoggedTime(task.actualHours);
+    const hoursLabel = `${logged} logged / ${task.estimatedHours}h allocated`;
     const warning = [context.overdueLabel, context.unavailableTargets.length ? `Unavailable target: ${context.unavailableTargets.join(", ")}` : ""].filter(Boolean).join(" · ");
     return <div key={rowKey} className="product-timeline-row product-timeline-task" data-task-id={task.id} data-group-key={groupKey}>
         <div className="product-timeline-work">
@@ -206,7 +208,7 @@ const TimelineTaskRows = React.memo(function TimelineTaskRows({
             <TaskAssigneeSummary compact task={task} membersById={membersById} />
             {warning && <span className={`product-timeline-warning${context.overdue ? " is-overdue" : ""}`} role="img" aria-label={warning} title={warning}><TriangleAlert size={14} aria-hidden="true" /></span>}
             {context.hasHandoffs && <button type="button" className="product-timeline-inspect" aria-haspopup="dialog" aria-label={`Inspect handoffs for ${task.title}`} title="Inspect handoffs" onClick={() => onInspect(task.id)}><Link2 size={14} aria-hidden="true" /></button>}
-            <span className="product-timeline-hours" role="img" aria-label={`${task.actualHours}h logged / ${task.estimatedHours}h allocated`} title={`${task.actualHours}h logged / ${task.estimatedHours}h allocated`}>{task.actualHours}h/{task.estimatedHours}h</span>
+            <span className="product-timeline-hours" role="img" aria-label={hoursLabel} title={hoursLabel}>{logged}/{task.estimatedHours}h</span>
           </span>
         </div>
         <div className="product-timeline-track">

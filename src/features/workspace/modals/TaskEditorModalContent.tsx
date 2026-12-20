@@ -1,3 +1,4 @@
+import { PhotoTextField } from "../shared/media/PhotoTextField";
 import { taskCreationProblem } from "@/lib/appUtils/taskTargets/commands";
 import { useCallback, useLayoutEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -165,6 +166,22 @@ export function TaskEditorModal(props: TaskEditorModalProps) {
                 setTaskDraft={updateDraftWhenIdle}
                 taskDraft={taskDraft}
               />
+              {!taskDraft.title.trim() && <details className="modal-wide" key={taskDraft.projectId}>
+                <summary>Read title from photo</summary>
+                <PhotoTextField label="Whiteboard or printed task list">{text => {
+                  const lines = [...new Set(text.split("\n").map(line => line.trim()).filter(line => line.length >= 3))];
+                  if (!lines.length) return <p role="status">No task lines found. Enter a title manually.</p>;
+                  return <label className="field">Use a line as the task title
+                    <select defaultValue="" onChange={event => {
+                      const title = event.target.value;
+                      updateDraftWhenIdle(current => current.title.trim() ? current : { ...current, title });
+                    }}>
+                      <option value="">Choose a line…</option>
+                      {lines.map(line => <option key={line} value={line}>{line}</option>)}
+                    </select>
+                  </label>;
+                }}</PhotoTextField>
+              </details>}
               <details className="modal-wide">
                 <summary>Optional task details</summary>
                 <PhotoUploadField

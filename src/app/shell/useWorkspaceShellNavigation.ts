@@ -68,6 +68,7 @@ export function useWorkspaceShellNavigation(c: WorkspaceShellController) {
   };
   const navigationRef = useRef({ navigate: handleSelectNavigationTarget, restore: restoreNavigation });
   navigationRef.current = { navigate: handleSelectNavigationTarget, restore: restoreNavigation };
+  const pendingLabel = useRef<string | null>(null);
   const locationInitialized = useRef(false);
   const restoringLocation = useRef<NavigationTarget | null>(null);
   const restoringTask = useRef<string | null | undefined>(undefined);
@@ -86,7 +87,12 @@ export function useWorkspaceShellNavigation(c: WorkspaceShellController) {
     if (!locationInitialized.current) {
       locationInitialized.current = true;
       const target = readNavigationLocation(window.location.search, navigationContext);
-      const requestedTask = new URLSearchParams(window.location.search).get("task");
+      const params = new URLSearchParams(window.location.search);
+      const requestedTask = params.get("task");
+      const materialId = params.get("material");
+      if (materialId && (target.inventoryView === "materials" || target.inventoryView === "tools")) {
+        pendingLabel.current = materialId;
+      }
       const taskId = requestedTask && c.scopedBootstrap.tasks.some((task) => task.id === requestedTask) ? requestedTask : null;
       if (!targetMatchesNavigationState(target, navigationState) || taskId !== c.activeTimelineTaskDetailId) {
         restoringLocation.current = target;
@@ -123,6 +129,14 @@ export function useWorkspaceShellNavigation(c: WorkspaceShellController) {
       window.history.pushState({ scrollY: sameSurface ? window.scrollY : 0 }, "", `${window.location.pathname}${currentSearch}${window.location.hash}`);
       if (!sameSurface) window.scrollTo({ top: 0, behavior: "instant" });
     }
+  });
+
+  useEffect(() => {
+    if (!pendingLabel.current || c.isLoadingData || activeTab !== "inventory" || restoringLocation.current) return;
+    const item = c.scopedBootstrap.materials.find((record) => record.id === pendingLabel.current);
+    pendingLabel.current = null;
+    if (item && (item.category === "tool") === (inventoryView === "tools")) c.openEditMaterialModal(item);
+    else c.setDataMessage("This inventory label is unavailable in the current workspace.");
   });
 
   useEffect(() => {

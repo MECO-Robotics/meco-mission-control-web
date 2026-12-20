@@ -49,3 +49,10 @@ export function addMonthsToLocalDate(day: string, monthCount: number) {
   targetMonthStart.setDate(Math.min(date, targetMonthEnd.getDate()));
   return formatLocalDate(targetMonthStart);
 }
+
+export function formatLoggedTime(hours: number) {
+  const minutes = Math.round(hours * 60);
+  const remainder = minutes % 60;
+  if (!remainder) return `${minutes / 60}h`;
+  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${remainder}m`;
+}

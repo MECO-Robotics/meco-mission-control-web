@@ -22,16 +22,25 @@ The web app owns cross-project planning, coordination, resource management, evid
 
 ## Current Navigation Contract
 
-The app uses the original sidebar implementation: Home shortcut, expandable Work/Resources/Team sections, icon subitems, compact flyouts, and its existing responsive overlay. The topbar displays the current page title. Workspace views use the shared search, controls, and plus slots for functional view actions; the topbar title is not repeated inside the view. The native mobile app retains labeled bottom navigation.
+The expanded sidebar has six primary choices. Today and Schedule open directly. Work, Robot, Shop and Team expand in place. Icon-only navigation and the guided tutorial expose individual destinations directly. The shared topbar owns the title, search, controls and plus menu.
 
-| Area | Views | Consolidation |
-| --- | --- | --- |
-| Home | Action Required, next four milestone timeline, task status distribution | Uses selected project scope; one attention row per source record; Risks provides build review and linked work |
-| Work | Kanban, Schedule, Risks, Work logs | Schedule combines a product timeline with compact Agenda; both share search, filters and dates, with Agenda available in a modal on phones; Work logs has its own filters. Audit log opens from sidebar settings, and Results contains QA and milestone reports |
-| Resources | Materials/Documents, Parts, Purchases, Manufacturing, Structure | Manufacturing uses a process filter; installed parts live under their definition; CAD import opens from Structure |
-| Team | People, Teams | People combines directory, presence, availability and individual workload; Teams manages ResponsibleGroups, adds or reuses matching WorkType disciplines, and derives team workload/capacity |
+| Area | Views |
+| --- | --- |
+| Today | Dashboard and action queue |
+| Work | Kanban, Work logs, Risks, Results |
+| Robot | Structure, Parts and Documents |
+| Shop | Materials, Tools and Purchases |
+| Team | People and Teams |
+| Schedule | Timeline, agenda and competition events |
 
-Use the sidebar scope selector to switch seasons and projects. Kanban is the task queue in Work. Robot-only Parts and Manufacturing require a robot project. Structure uses the robot map in a selected robot project or all-project scope, where it shows only robot projects from the active season; non-robot projects use the workflow view. All-project Resources exposes Materials and Purchases. Non-robot projects use Documents and Purchases. Home remains available without a season; other collections require season data. Help and account controls remain utilities.
+Keep season and project scope in the sidebar selector. Open a competition milestone in Schedule for scouting, packing and turnaround. Existing destination URLs still resolve.
+
+### Quick entry
+
+- Open a task to record work in minutes. The default participant is the signed-in member. Work logs → plus → Draft daily recap summarizes recorded entries across all filtered pages for the chosen date. Shared task time counts once and inferred hours are excluded.
+- When the task title is empty, choose Read title from photo and select one recognized line. In Purchases, users with receiving access can choose Scan packing slip from the plus menu. The English reader runs on demand in a local browser worker. Review suggested quantities against the shipment and confirm the location. Use manual entry for unclear images or missing order matches.
+- Download a bin label from a material or tool editor using a shared workspace address. A scan identifies an item and never changes stock. Materials → plus → Reorder low stock prepares a purchase draft for review. Check outstanding orders before requesting more.
+- In Match scouting, paste qualification rows before downloading a worksheet. Use match number followed by the three red and three blue team numbers, separated by commas, tabs or spaces. Official assignments take precedence. Without assigned shifts, scouts can use the same priority list and choose different ranks. The offline worksheet offers the next uncovered match and preselects the team. Verify substitutions before saving. Export and import submissions as before.
 
 Retrying a task save in the same open editor reuses the original creation request after a lost response. Once the task exists, its dependency list is saved in a conditional edit. If someone changes that list concurrently, refresh and reopen the task before replacing their changes.
 
@@ -88,7 +97,7 @@ When changing data contracts:
 ## UI and Interaction Principles
 
 - Optimize for decision-making, not raw record display.
-- Keep structure editing inside Resources → Structure, with readiness evidence linked from the relevant task or milestone.
+- Keep structure editing inside Robot → Structure, with readiness evidence linked from the relevant task or milestone.
 - Do not create another standalone page when a workflow can be handled inside the responsible domain view.
 - Prefer derived signals over new entities when the same meaning can be computed from tasks, work logs, QA, risks, manufacturing, purchases, and audit actions.
 - Preserve keyboard and responsive behavior in topbar and timeline interactions.

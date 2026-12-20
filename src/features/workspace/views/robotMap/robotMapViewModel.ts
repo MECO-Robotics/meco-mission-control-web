@@ -1,3 +1,4 @@
+import { formatLoggedTime } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { SubsystemRecord } from "@/types/recordsOrganization";
 import type { SubsystemLayoutFields } from "@/lib/appUtils/subsystemLayout";
@@ -232,7 +233,7 @@ export function buildRobotSubsystems(
           .map<RobotConfigurationDrilldownLinkModel>((workLog) => ({
             id: workLog.id,
             label: workLog.notes || workLog.date || "Work record",
-            meta: `${workLog.recordType === "reconstructed" ? "reconstructed coverage" : workLog.hours === null ? "time not recorded" : `${workLog.hours}h`} / ${workLog.date ?? "date not recorded"}`,
+            meta: `${workLog.recordType === "reconstructed" ? "reconstructed coverage" : workLog.hours === null ? "time not recorded" : formatLoggedTime(workLog.hours)} / ${workLog.date ?? "date not recorded"}`,
           }))
           .sort(sortLinks),
         record: subsystem,

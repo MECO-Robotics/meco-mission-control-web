@@ -1,6 +1,6 @@
 import { ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
-import { useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkLogPayload } from "@/types/payloads";
 import { PhotoUploadField } from "@/features/workspace/shared/media/PhotoUploadField";
@@ -31,6 +31,11 @@ export function WorkLogEditorModal({
     if (JSON.stringify(workLogDraft) !== initialDraft.current && !window.confirm("Discard unsaved changes?")) return;
     onClose();
   };
+  const [minutes, setMinutesText] = useState(() => String(Math.round(workLogDraft.hours * 60)));
+  function setMinutes(value: string) {
+    setMinutesText(value);
+    setWorkLogDraft((current) => ({ ...current, hours: Number(value) / 60 }));
+  }
   const selectedTask = bootstrap.tasks.find((task) => task.id === workLogDraft.taskId);
   const participantOptions = bootstrap.members.map((member) => ({ id: member.id, name: member.name }));
 
@@ -40,12 +45,7 @@ export function WorkLogEditorModal({
         className="modal-card modal-panel-surface"
       >
         <div className="panel-header compact-header">
-          <div>
-            <p className="eyebrow" style={{ color: "var(--meco-blue)" }}>
-              Work log editor
-            </p>
-            <h2 style={{ color: "var(--text-title)" }}>Add work log</h2>
-          </div>
+          <h2 style={{ color: "var(--text-title)" }}>Add work log</h2>
           <button
             className="icon-button"
             onClick={closeWorkLogModal}
@@ -83,22 +83,25 @@ export function WorkLogEditorModal({
               value={workLogDraft.date}
             />
           </label>
-          <label className="field">
-            <span>Hours</span>
+          <div className="field">
+            <label htmlFor="work-log-minutes">Minutes</label>
             <input
-              min="0.5"
-              onChange={(milestone) =>
-                setWorkLogDraft((current) => ({
-                  ...current,
-                  hours: Number(milestone.target.value),
-                }))
-              }
+              id="work-log-minutes"
+              min="1"
+              inputMode="numeric"
+              onChange={(event) => setMinutes(event.currentTarget.value)}
               required
-              step="0.5"
               type="number"
-              value={workLogDraft.hours}
+              value={minutes}
             />
-          </label>
+            <div role="group" aria-label="Quick duration" style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+              {[5, 15, 30, 60].map((value) => (
+                <button key={value} type="button" className="secondary-action"
+                  aria-pressed={minutes === String(value)}
+                  onClick={() => setMinutes(String(value))}>{value}m</button>
+              ))}
+            </div>
+          </div>
           <label className="field modal-wide">
             <span>Participants</span>
             <FilterDropdown allLabel="Select participants" ariaLabel="Participants" portalMenu compactSummary buttonContent={<span>{workLogDraft.participantIds.length ? `Participants (${workLogDraft.participantIds.length})` : "Select participants"}</span>} onChange={(selection) => setWorkLogDraft((current) => ({ ...current, participantIds: selection }))} options={participantOptions} showAllOption={false} value={workLogDraft.participantIds} />

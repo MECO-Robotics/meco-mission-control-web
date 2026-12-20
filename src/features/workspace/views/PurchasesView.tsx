@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { PurchaseItemRecord } from "@/types/recordsInventory";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
-import { buildSingleAddMenuAction } from "@/features/workspace/shared/topbar";
+import { SlipDialog } from "./purchases/SlipDialog";
 import { useWorkspacePagination } from "@/features/workspace/shared/table/workspaceTableChrome";
 import { filterSelectionIncludes, filterSelectionMatchesTaskPeople, useFilterChangeMotionClass } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
@@ -45,6 +45,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   const [columnFilters, setColumnFilters] = useState<PurchaseColumnFilters>({});
   const [sortField, setSortField] = useState<PurchaseColumn>("item");
   const [sortDirection, setSortDirection] = useState<ResourceSortDirection>("ascending");
+  const [scanning, setScanning] = useState(false);
   const [receivingItem, setReceivingItem] = useState<PurchaseItemRecord | null>(null);
   const [receiptQuantity, setReceiptQuantity] = useState("1");
   const [receiptLocation, setReceiptLocation] = useState("");
@@ -74,6 +75,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   useEffect(() => {
     if (!receiptScopeChanged) return;
     receiptOperations.clear();
+    setScanning(false);
     setReceivingItem(null);
     receivingItemRef.current = null;
     setReceiptOutcomeUnknown(false);
@@ -84,6 +86,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   }, [bootstrap.purchaseItems, receiptOperationScope, receiptOperations, receiptScopeChanged]);
   useEffect(() => {
     if (!receiptViewScopeChanged) return;
+    setScanning(false);
     setReceivingItem(null);
     receivingItemRef.current = null;
     setReceiptOutcomeUnknown(false);
@@ -167,7 +170,8 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     setReceiptStorageBlocked(false);
     setIsReceiving(false);
   };
-  const openReceipt = (item: PurchaseItemRecord) => {
+  const openReceipt = (item: PurchaseItemRecord, suggestedQuantity = "1") => {
+    setScanning(false);
     dialogGeneration.current += 1;
     const storage = getReceiptStorage();
     if (reconcileAcknowledgedReceiptOperation(storage, receiptOperationScope, item.id, item.receipts)) {
@@ -184,7 +188,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
       receiptOperations.set(mapKey, operation);
     }
     const savedPayload = operation.currentPayload();
-    setReceiptQuantity(savedPayload ? String(savedPayload.quantity) : "1");
+    setReceiptQuantity(savedPayload ? String(savedPayload.quantity) : suggestedQuantity);
     setReceiptLocation(savedPayload?.location ?? "");
     setReceiptStorageBlocked(invalidSavedOperation);
     setReceiptOutcomeUnknown(operation.isOutcomeUnknown() || invalidSavedOperation);
@@ -284,8 +288,13 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   return (
     <section className={`panel dense-panel ${WORKSPACE_PANEL_CLASS}`}>
       <PurchaseFiltersToolbar activeFilterCount={activeFilterCount} onClearFilters={clearFilters} approval={approval} bootstrap={bootstrap} search={search} setApproval={setApproval} setSearch={setSearch} setOrderStatus={setOrderStatus} setProject={setProject} setVendor={setVendor} orderStatus={orderStatus} project={project} uniqueVendors={uniqueVendors} vendor={vendor} sortField={sortField} sortDirection={sortDirection} onSortFieldChange={(field) => setSortField(field as PurchaseColumn)} onSortDirectionChange={setSortDirection} />
-      <WorkspaceTopbarAddMenu actions={buildSingleAddMenuAction({ label: "Add purchase", onSelect: openCreatePurchaseModal })} ariaLabel="Add purchase" title="Add purchase" tutorialTarget="create-purchase-button" />
+      <WorkspaceTopbarAddMenu actions={[
+        { label: "Add purchase", onSelect: openCreatePurchaseModal },
+        ...(canReceivePurchases ? [{ label: "Scan packing slip", onSelect: () => setScanning(true) }] : []),
+      ]} ariaLabel="Add purchase" title="Add purchase" tutorialTarget="create-purchase-button" />
       <PurchaseTable onClearResults={activeFilterCount || search.trim() ? clearResults : undefined} bootstrap={bootstrap} filterMotionClass={filterMotionClass} searchMatchCount={matches.length} context={context} openEditPurchaseModal={openEditPurchaseModal} canReceivePurchases={canReceivePurchases} onReceive={openReceipt} acknowledgedReceiptIds={acknowledgedReceiptIds} pagination={pagination} columnFilters={columnFilters} columnOptions={columnOptions} setColumnFilter={setColumnFilter} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+      {scanning && canReceivePurchases && !receiptScopeChanged && !receiptViewScopeChanged &&
+        <SlipDialog items={filtered} acknowledged={acknowledgedReceiptIds} onReceive={openReceipt} onClose={() => setScanning(false)} />}
       {receivingItem ? <ModalDialog label={`Receive ${receivingItem.title}`} onClose={closeReceiptDialog} dismissOnBackdrop><form className="modal-card" onSubmit={submitReceipt}>
         <div className="panel-header compact-header"><h2>Receive {receivingItem.title}</h2><button className="secondary-action" type="button" onClick={closeReceiptDialog}>Close</button></div>
         <label className="field"><span>Quantity received ({receiptUnit})</span><input autoFocus disabled={isReceiving || receiptOutcomeUnknown || receiptStorageBlocked || receiptAlreadyRecorded || receivingItem.quantity === null} min={isDiscreteReceipt ? 1 : undefined} max={receivingItem.quantity === null ? undefined : Math.min(1000, sumReceiptQuantities([receivingItem.quantity - sumReceiptQuantities((receivingItem.receipts ?? []).map((receipt) => receipt.quantity))]))} step={isDiscreteReceipt ? "1" : "any"} required type="number" value={receiptQuantity} onChange={(event) => { setReceiptQuantity(event.target.value); beginNewReceiptOperation(); }} /></label>
