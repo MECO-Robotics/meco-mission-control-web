@@ -13,9 +13,14 @@ async function recognize(file: File) {
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
   const [engine, response, png] = await Promise.all([core(), fetch(languageUrl), canvas.convertToBlob()]);
-  if (!response.ok || !response.body) throw new Error("Missing language data.");
-  const language = response.body.pipeThrough(new DecompressionStream("gzip"));
-  engine.FS.writeFile("eng.traineddata", new Uint8Array(await new Response(language).arrayBuffer()));
+  if (!response.ok) throw new Error("Missing language data.");
+  // Vite serves .gz with Content-Encoding, so fetch may have decoded it already.
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const compressed = bytes[0] === 0x1f && bytes[1] === 0x8b;
+  const language = compressed
+    ? new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())
+    : bytes;
+  engine.FS.writeFile("eng.traineddata", language);
   engine.FS.writeFile("/input", new Uint8Array(await png.arrayBuffer()));
   const api = new engine.TessBaseAPI();
   if (api.Init(null, "eng", 1, null) || api.SetImageFile(1, 0)) throw new Error("OCR failed.");
