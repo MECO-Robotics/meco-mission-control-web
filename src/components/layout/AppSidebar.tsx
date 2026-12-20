@@ -176,6 +176,7 @@ export function AppSidebar({
         />
 
         <AppSidebarSections
+          tutorial={localMode === "tutorial"}
           activeSubItemId={activeSubItemId}
           isCollapsed={isCollapsed}
           onSubItemSelect={handleSubItemSelect}

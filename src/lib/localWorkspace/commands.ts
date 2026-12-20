@@ -229,7 +229,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
   }
   if (resource === "work-logs") {
     if (!snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("The work log Task no longer exists.");
-    if (typeof item.hours !== "number" || !Number.isFinite(item.hours) || item.hours <= 0) throw new Error("Work log hours must be a positive number.");
+    if (typeof item.hours !== "number" || !Number.isFinite(item.hours) || item.hours < 1 / 60) throw new Error("Work logs require at least one minute.");
   }
   if (resource === "purchases" && item.taskId !== null && !snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("Purchasing records must link to a procurement or manufacturing Task.");
   if (resource === "purchases" && item.taskId === null && !item.sourceReference) throw new Error("Purchasing records must link to a procurement Task or a source record.");

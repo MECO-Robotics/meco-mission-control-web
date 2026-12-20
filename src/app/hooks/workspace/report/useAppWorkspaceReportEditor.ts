@@ -91,7 +91,7 @@ export function useAppWorkspaceReportEditor(model: AppWorkspaceModel) {
   }, [model, resetEditor]);
 
   const openCreateWorkLogModal = useCallback((taskId?: string) => {
-    const draft = buildEmptyWorkLogPayload(model.scopedBootstrap, model.activePersonFilter.length === 1 ? model.activePersonFilter[0] : model.signedInMember?.id);
+    const draft = buildEmptyWorkLogPayload(model.scopedBootstrap, model.signedInMember?.id ?? (model.activePersonFilter.length === 1 ? model.activePersonFilter[0] : null));
     const task = model.scopedBootstrap.tasks.find((candidate) => candidate.id === taskId);
     leaveTaskDetails(task?.id);
     model.setWorkLogDraft({ ...draft, taskId: task?.id ?? "" });

@@ -57,7 +57,7 @@ export function useAppSidebarNavigationModels({
   );
   const sectionModels = useMemo(
     () =>
-      NAVIGATION_SECTION_ORDER.filter(section => section !== "home").map((section) => {
+      NAVIGATION_SECTION_ORDER.map((section) => {
         const subItems = getSectionSubItems(section);
         return {
           section,

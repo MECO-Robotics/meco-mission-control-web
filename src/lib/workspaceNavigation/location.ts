@@ -1,5 +1,13 @@
+import type { MaterialRecord } from "@/types/recordsInventory";
 import { getActiveNavigationSubItemId, getNavigationTarget, isNavigationSubItemAvailable, isNavigationSubItemId } from "./helpers";
 import type { NavigationState, NavigationTarget, ViewAvailabilityContext } from "./types";
+
+export function inventoryLabelUrl(origin: string, item: Pick<MaterialRecord, "id" | "category">) {
+  const url = new URL("/", origin);
+  url.searchParams.set("view", item.category === "tool" ? "resources-tools" : "resources-materials");
+  url.searchParams.set("material", item.id);
+  return url.href;
+}
 
 export function readNavigationLocation(search: string, context: ViewAvailabilityContext): NavigationTarget {
   const params = new URLSearchParams(search);
@@ -23,6 +31,7 @@ export function writeNavigationLocation(state: NavigationState, search: string):
   params.set("view", id ?? "home");
   if (id !== "work-schedule") params.delete("milestone");
   if (id !== "work-risks") params.delete("risk");
+  params.delete("material");
   params.delete("mode");
   params.delete("presentation");
   params.delete("utility");

@@ -59,6 +59,7 @@ export type WorkLogsViewState = {
   projectById: Record<string, DropdownOption>;
   taskById: Record<string, BootstrapPayload["tasks"][number]>;
   workLogFilterMotionClass: string;
+  filteredLogs: WorkLogRecord[];
   workLogPagination: WorkLogPaginationState;
 };
 
@@ -204,6 +205,7 @@ export function useWorkLogsViewState({
     projectById,
     taskById,
     workLogFilterMotionClass,
+    filteredLogs,
     workLogPagination,
   };
 }

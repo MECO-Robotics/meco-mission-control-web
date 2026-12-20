@@ -1,3 +1,4 @@
+import { formatLoggedTime } from "@/lib/dateUtils";
 import { ReportHistoryList } from "../views/workLogs/ReportHistoryList";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
@@ -140,7 +141,7 @@ export function TaskDetailsModal({
               <li key={log.id}>
                 <details>
                   <summary>
-                    {log.date || "date not recorded"} · {log.recordType === "reconstructed" ? "reconstructed coverage, no time recorded" : log.hours === null ? "time not recorded" : `${log.hours}h`} · {log.participantIds.map(id => bootstrap.members.find(member => member.id === id)?.name ?? "Unknown member").join(", ") || "participants unknown"}
+                    {log.date || "date not recorded"} · {log.recordType === "reconstructed" ? "reconstructed coverage, no time recorded" : log.hours === null ? "time not recorded" : formatLoggedTime(log.hours)} · {log.participantIds.map(id => bootstrap.members.find(member => member.id === id)?.name ?? "Unknown member").join(", ") || "participants unknown"}
                   </summary>
                   <p>{log.notes || "No notes."}</p>
                   {log.sourceReference && /^https?:\/\//i.test(log.sourceReference)

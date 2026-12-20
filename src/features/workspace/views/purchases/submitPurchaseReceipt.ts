@@ -177,3 +177,10 @@ export async function submitPersistedPurchaseReceipt(options: SubmitPurchaseRece
   }
   return submitPurchaseReceipt(options);
 }
+
+export function receiptBalance(item: PurchaseItemRecord) {
+  const received = sumReceiptQuantities((item.receipts ?? []).map(receipt => receipt.quantity));
+  const remaining = item.quantity === null ? null : Math.max(0, normalizeReceiptQuantity(item.quantity - received));
+  const outstanding = remaining !== null && remaining > 0 && ["ordered", "shipped", "delivered"].includes(item.orderStatus);
+  return { received, remaining, outstanding };
+}

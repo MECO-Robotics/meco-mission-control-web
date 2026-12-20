@@ -1,3 +1,4 @@
+import { formatLoggedTime } from "@/lib/dateUtils";
 import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import { GRID_TEMPLATE } from "./workLogsTableLayout";
 import type { CSSProperties } from "react";
@@ -67,7 +68,7 @@ function WorkLogsRow({
           <small className="requested-item-subtitle font-mono">
             {workLog.recordType === "reconstructed"
               ? "Reconstructed coverage · no time recorded"
-              : workLog.hours === null ? "Time not recorded" : `${workLog.hours.toFixed(1)}h logged`}
+              : workLog.hours === null ? "Time not recorded" : `${formatLoggedTime(workLog.hours)} logged`}
           </small>
           {workLog.recordType === "reconstructed" ? <small>Not evidence of work. Date basis: {workLog.dateBasis ?? "unknown"}.</small> : null}
           {workLog.sourceReference ? <small>Source: {workLog.sourceReference}</small> : null}

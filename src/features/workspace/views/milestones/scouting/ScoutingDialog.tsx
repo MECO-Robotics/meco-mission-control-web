@@ -1,3 +1,4 @@
+import { qualifications, scoutPlan } from "./qualifications";
 import { PitInterviews } from "./PitInterviews";
 import { AllianceSelection } from "./AllianceSelection";
 import { MatchBriefs } from "./MatchBriefs";
@@ -25,6 +26,9 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
   const path = "/milestones/" + encodeURIComponent(eventId) + "/scouting";
   const [data, setData] = useState<Register>();
   const [error, setError] = useState("");
+  const [schedule, setSchedule] = useState("");
+  const [priority, setPriority] = useState("");
+  const [scout, setScout] = useState(1);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -53,11 +57,18 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
         setMessage(saved ? saved + " new observations received." : "All observations in this file were already received.");
         setRevision(current => current + 1);
       } else {
+        const matches = qualifications(schedule);
+        const targets = priority.trim() ? priority.trim().split(/[,\s]+/) : [];
+        if (targets.some(team => !/^\d{1,5}$/.test(team) || Number(team) < 1) ||
+          new Set(targets.map(Number)).size !== targets.length || (targets.length && !matches.size)) {
+          throw new Error("Provide a qualification schedule and unique priority team numbers.");
+        }
         const { default: template } = await import("./worksheet.html?raw");
         const bytes = crypto.getRandomValues(new Uint8Array(32));
         const token = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
         const { scoutName, assignments, form } = await submit<{ form?:FormVersion; scoutName: string; assignments: { match: number; station: string }[] }>("/prepare", { token });
-        const payload = JSON.stringify({ token, scoutName, eventId, eventTitle, assignments, form }).replaceAll("<", "\\u003c");
+        const plan = scoutPlan(matches, assignments, targets.map(Number), scout);
+        const payload = JSON.stringify({ plan, token, scoutName, eventId, eventTitle, assignments, form }).replaceAll("<", "\\u003c");
         const content = template.replace("SCOUT_DATA", () => payload);
         const link = document.createElement("a");
         link.href = URL.createObjectURL(new Blob([content], { type: "text/html" }));
@@ -73,6 +84,20 @@ export function ScoutingDialog({ eventId, eventTitle, onClose, onUnauthorized }:
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {local || data && !data.actor ? <p>Sign in with an active season roster account to prepare or import worksheets.</p> : null}
     {data?.actor && <fieldset disabled={busy}><legend>Scout submissions</legend>
+      <details><summary>Prefill qualification matches</summary>
+        <label className="field">Match, Red 1–3, Blue 1–3 (paste rows without headers)
+          <textarea rows={4} value={schedule} maxLength={20000} placeholder="1,101,102,103,201,202,203"
+            onChange={event => setSchedule(event.target.value)} />
+        </label>
+        <label className="field">Priority teams in order, for scouts without assigned shifts
+          <input value={priority} maxLength={1000} placeholder="201, 103" onChange={event => setPriority(event.target.value)} />
+        </label>
+        <label className="field">Which priority team to watch in each match
+          <select value={scout} onChange={event => setScout(Number(event.target.value))}>
+            {[1,2,3,4,5,6].map(rank => <option key={rank}>{rank}</option>)}
+          </select>
+        </label>
+      </details>
       <button type="button" className="secondary-action" onClick={() => void act()}>Download offline worksheet</button>
       <label className="field">Import completed submissions<input type="file" accept=".json,application/json" onChange={event => {
         const file = event.target.files?.[0]; event.target.value = ""; if (file) void act(file);

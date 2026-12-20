@@ -1,3 +1,4 @@
+import { formatLoggedTime } from "@/lib/dateUtils";
 import { PitAssistancePanel } from "./PitAssistancePanel";
 import { ScoutingDialog } from "./scouting/ScoutingDialog";
 import { MatchTurnaroundDialog } from "./MatchTurnaroundDialog";
@@ -226,7 +227,7 @@ export function MilestonesEventDetailsModal({
                 <MilestoneDetailsStatusIcon label={statusText} state={milestoneTaskState} />
                 <span className="task-detail-header-hours-inline task-detail-header-hours-right">
                   <span className="task-detail-header-hours-label">Logged:</span>
-                  <span className={milestoneLoggedHoursClassName}>{milestoneActualHours}h</span>
+                  <span className={milestoneLoggedHoursClassName}>{formatLoggedTime(milestoneActualHours)}</span>
                   <span className="task-detail-hour-separator">/</span>
                   <span className="task-detail-hours-estimate">{milestoneEstimatedHours}h</span>
                 </span>

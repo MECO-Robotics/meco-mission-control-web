@@ -1,10 +1,16 @@
 import {
-  getActiveNavigationSubItemId, readNavigationLocation, writeNavigationLocation,
+  getActiveNavigationSubItemId, inventoryLabelUrl, readNavigationLocation, writeNavigationLocation,
   type NavigationState,
 } from "@/lib/workspaceNavigation";
 const state: NavigationState = { activeTab: "home", taskView: "kanban", worklogsView: "logs", inventoryView: "materials" };
 describe("canonical workspace navigation", () => {
-  it("retains schedule presentation and unrelated URL parameters on refresh", () => {
+  it("preserves scope across navigation and consumes scanned inventory only once", () => {
+    const label = new URL(inventoryLabelUrl("https://shop.example/?task=old", { category: "tool", id: "A & B" }));
+    expect(label.searchParams.get("material")).toBe("A & B");
+    expect(label.searchParams.has("task")).toBe(false);
+    expect(readNavigationLocation(label.search, "all-project")).toEqual({ tab: "inventory", inventoryView: "tools" });
+    expect(writeNavigationLocation({ ...state, activeTab: "inventory", inventoryView: "tools" }, label.search)).toBe("?view=resources-tools");
+
     const next = { ...state, activeTab: "tasks" as const, taskView: "timeline" as const };
     const search = writeNavigationLocation(next, "?season=s&project=p");
     expect(new URLSearchParams(search).get("project")).toBe("p");

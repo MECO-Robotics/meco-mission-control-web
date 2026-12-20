@@ -1,3 +1,4 @@
+import { slipMatches } from "../slipMatches";
 import { filterPurchaseItems, searchPurchases, sortPurchaseItems } from "../purchaseListModel";
 import { materialSupplyPlan } from "../../materials/materialSupplyPlan";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
@@ -30,6 +31,15 @@ describe("purchase receiving UI", () => {
     const matches = searchPurchases(sorted, "  po-1  ", context);
     expect(matches).toEqual([shipment]);
     expect(searchPurchases(orders, "box-901", context)).toEqual(matches);
+    const scanned = slipMatches("BOX-901\nBearing 2 Qty 2", orders, new Set());
+    expect(scanned.map(row => row.item)).toEqual(matches);
+    expect(scanned[0].quantity).toBe("2");
+    expect(slipMatches("PO-1", orders, new Set([shipment.id]))).toEqual([]);
+    expect(slipMatches("PO-1", [shipment, { ...item, id: "other" }], new Set())
+      .map(row => row.quantity)).toEqual(["", ""]);
+    for (const suffix of ["Qty 3", "Qty 1.5", "Qty 1 Shipped 2", "Qty 1\nBearing 2 Qty 2"]) {
+      expect(slipMatches("Bearing 2 " + suffix, [{ ...shipment, partDefinitionId: "part" }], new Set())[0].quantity).toBe("");
+    }
 
     const reportError = jest.fn();
     const write = jest.fn();

@@ -5,6 +5,7 @@
 <style>
 :root{color-scheme:light dark}body{font:1rem/1.45 system-ui,sans-serif;max-width:38rem;margin:2rem auto;padding:0 1rem;color:CanvasText;background:Canvas}h1{font-size:1.5rem}form{display:grid;gap:.75rem}label{display:grid;gap:.2rem}input,textarea,select,button{font:inherit;box-sizing:border-box;padding:.45rem}button{cursor:pointer}ul{padding-inline-start:1.5rem}li{margin-block:.4rem}[role=status]{min-height:1.25rem}
 </style></head><body><main><h1>Match scouting worksheet</h1><p id="context"></p>
+<button type="button" id="next" hidden></button>
 <form id="entry">
 <label>Match label<input id="match" required maxlength="50" placeholder="Qualification 12"></label>
 <label>Driver station (optional)<select id="station" aria-label="Driver station"><option value="">No station</option><option>Red 1</option><option>Red 2</option><option>Red 3</option><option>Blue 1</option><option>Blue 2</option><option>Blue 3</option></select></label>
@@ -40,11 +41,38 @@ if (sheet.form) {
 }
 function matchKey(label) { return label.toLowerCase().trim().replace(/\s+/g, " ").replace(/^(?:qualification|qual|qm|q)\s*0*(\d+)(?=$|[^a-z0-9])/, "q$1"); }
 field("context").textContent = sheet.eventTitle + " · Prepared for " + sheet.scoutName;
-field("match").onchange = () => {
+function currentMatch() {
   const match = /^q(\d+)$/.exec(matchKey(field("match").value));
-  const assigned = match && sheet.assignments?.find(slot => slot.match === Number(match[1]));
+  return match ? Number(match[1]) : null;
+}
+function fillTeam() {
+  const game = sheet.plan.find(row => row.match === currentMatch());
+  const index = field("station").selectedIndex - 1;
+  field("team").value = game?.teams[index] ?? "";
+}
+field("station").onchange = () => { if (sheet.plan.length) fillTeam(); };
+field("match").onchange = () => {
+  const match = currentMatch();
+  const assigned = sheet.assignments?.find(slot => slot.match === match) ?? sheet.plan.find(row => row.match === match);
   field("station").value = assigned?.station ?? "";
+  if (sheet.plan.length) fillTeam();
 };
+function showNext(rows) {
+  const next = field("next");
+  const slot = [...sheet.plan.filter(row => row.station),
+    ...sheet.assignments.filter(a => !sheet.plan.some(row => row.match === a.match))]
+    .sort((a,b) => a.match - b.match)
+    .find(a => !rows.some(row => matchKey(row.match) === "q" + a.match && row.station === a.station));
+  next.hidden = !slot;
+  if (!slot) return;
+  next.textContent = "Next · Q" + slot.match + " · " + slot.station;
+  next.onclick = () => {
+    field("match").value = "Q" + slot.match;
+    field("match").onchange();
+    (field("team").value ? field("cycles") : field("team")).focus();
+    next.hidden = true;
+  };
+}
 function read() {
   const memory = new Map();
   try {
@@ -62,6 +90,7 @@ function read() {
 function refresh() {
   const list = field("history"); list.replaceChildren();
   const rows = read();
+  if (!editing && !field("match").value) showNext(rows);
   for (const row of rows) {
     const li = document.createElement("li");
     li.textContent = row.match + " · Team " + row.team + (row.station ? " · " + row.station : "") + " · " + row.status + (row.cycles === null ? "" : " · Cycles " + row.cycles) + (row.note ? " · " + row.note : "");
@@ -72,7 +101,7 @@ function refresh() {
     include.setAttribute("aria-label", "Include " + row.match + " team " + row.team);
     include.onchange = () => { if (include.checked) excluded.delete(row.id); else excluded.add(row.id); refresh(); };
     const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
-    edit.onclick = () => { editing = row.id; field("match").value = row.match; field("team").value = row.team;
+    edit.onclick = () => { field("next").hidden = true; editing = row.id; field("match").value = row.match; field("team").value = row.team;
       field("station").value = row.station ?? ""; field("status").value = row.status; field("status").onchange(); field("cycles").value = row.cycles ?? "";
       for (const [id,input] of metricInputs) input.value = row.metrics?.[id] ?? "";
       field("note").value = row.note; field("cancel").hidden = false; field("match").focus(); };
@@ -90,7 +119,8 @@ field("status").onchange = () => {
   for (const input of metricInputs.values()) { input.disabled = field("cycles").disabled; if (input.disabled) input.value = ""; }
 };
 function reset() { editing = null; field("entry").reset(); field("status").onchange(); field("cancel").hidden = true; }
-field("cancel").onclick = reset;
+field("entry").oninput = () => { field("next").hidden = true; };
+field("cancel").onclick = () => { reset(); refresh(); };
 field("entry").onsubmit = event => {
   event.preventDefault();
   const match = field("match").value.trim(), team = Number(field("team").value);

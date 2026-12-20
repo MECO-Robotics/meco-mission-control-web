@@ -6,20 +6,23 @@ import { fileURLToPath, URL } from "node:url";
 // OCCT's Embind bindings require dynamic functions. Scope that allowance to
 // the worker response; it cannot execute in the document or spawn workers.
 const cadWorkerPolicy = "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self'; worker-src 'none'; object-src 'none';";
-function cadWorkerHeaders(): Plugin {
+function workerHeaders(): Plugin {
   const middleware = (request: IncomingMessage, response: ServerResponse, next: () => void) => {
     const path = request.url?.split("?")[0] ?? "";
-    if (path === "/src/features/workspace/views/cad/viewer/cadStep.worker.ts"
+    const photo = path === "/src/features/workspace/shared/media/photo.worker.ts"
+      || /^\/assets\/photo\.worker-[\w-]+\.js$/.test(path);
+    if (photo || path === "/src/features/workspace/views/cad/viewer/cadStep.worker.ts"
       || /^\/assets\/cadStep\.worker-[\w-]+\.js$/.test(path)) {
+      const policy = photo ? "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self';" : cadWorkerPolicy;
       const setHeader = response.setHeader.bind(response);
       response.setHeader = (name, value) => setHeader(name,
-        name.toLowerCase() === "content-security-policy" ? cadWorkerPolicy : value);
-      response.setHeader("Content-Security-Policy", cadWorkerPolicy);
+        name.toLowerCase() === "content-security-policy" ? policy : value);
+      response.setHeader("Content-Security-Policy", policy);
     }
     next();
   };
   return {
-    name: "cad-worker-policy",
+    name: "worker-policy",
     configureServer(server) { server.middlewares.use(middleware); },
     configurePreviewServer(server) { server.middlewares.use(middleware); },
   };
@@ -43,7 +46,7 @@ export default defineConfig(({ mode }) => {
     ?? ["llmhost2", "llmhost2.tail72a2a1.ts.net", "brianlee1731-andes.nord"]);
   const securityHeaders = {
     "Content-Security-Policy":
-      `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; require-trusted-types-for 'script'; trusted-types meco-mission-control-web-google goog#html meco-cad-worker; script-src ${scriptSource}; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src ${connectSource}; frame-src https://accounts.google.com;`,
+      `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; require-trusted-types-for 'script'; trusted-types meco-mission-control-web-google goog#html meco-cad-worker meco-photo-worker; script-src ${scriptSource}; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src ${connectSource}; frame-src https://accounts.google.com;`,
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
     "Cross-Origin-Resource-Policy": "same-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -58,7 +61,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
-    plugins: [react(), cadWorkerHeaders()],
+    plugins: [react(), workerHeaders()],
     // Discover lazy viewer dependencies up front so opening a model cannot
     // replace React's optimized module mid-session.
     optimizeDeps: { include: ["@react-three/fiber", "@react-three/drei", "three", "three/examples/jsm/loaders/GLTFLoader.js", "occt-import-js"] },

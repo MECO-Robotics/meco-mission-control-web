@@ -1,3 +1,4 @@
+import { ModalDialog } from "@/components/ModalDialog";
 import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import { PitLoanDesk } from "./materials/PitLoanDesk";
 import { MaterialBuildPlan } from "./materials/MaterialBuildPlan";
@@ -15,7 +16,7 @@ import { useFilterChangeMotionClass } from "@/features/workspace/shared/filters/
 import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/TopbarResponsiveSearch";
 import {
   WorkspaceTopbarControls,
-  buildSingleAddMenuAction,
+  buildTopbarAddMenuActions,
   buildTopbarSearchProps,
 } from "@/features/workspace/shared/topbar";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
@@ -38,6 +39,7 @@ import {
 interface MaterialsViewProps {
   bootstrap: BootstrapPayload;
   loanScope?: string;
+  onReorder?: (material: MaterialRecord) => void;
   handleUnauthorized?: () => void;
   loadWorkspace?: () => Promise<unknown>;
   inventoryKind?: "materials" | "tools";
@@ -47,10 +49,11 @@ interface MaterialsViewProps {
 
 export function MaterialsView({
   bootstrap,
-  inventoryKind = "materials", loanScope, handleUnauthorized, loadWorkspace,
+  onReorder, inventoryKind = "materials", loanScope, handleUnauthorized, loadWorkspace,
   openCreateMaterialModal,
   openEditMaterialModal,
 }: MaterialsViewProps) {
+  const [reordering, setReordering] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [loansOpen, setLoansOpen] = useState(false);
   const isToolsView = inventoryKind === "tools";
@@ -61,6 +64,7 @@ export function MaterialsView({
     () => bootstrap.materials.filter((item) => (item.category === "tool") === isToolsView),
     [bootstrap.materials, isToolsView],
   );
+  const lowStock = onReorder ? inventoryItems.filter(isMaterialBelowReorder) : [];
   const [search, setSearch] = useState("");
   const [name, setName] = useState<FilterSelection>([]);
   const [category, setCategory] = useState<FilterSelection>([]);
@@ -161,7 +165,10 @@ export function MaterialsView({
           {!isToolsView && <button type="button" className="secondary-action" onClick={() => setPlanning(true)}>Plan build</button>}
           {isToolsView && loanScope && <button type="button" className="secondary-action" onClick={() => setLoansOpen(true)}>Pit loans</button>}
           <WorkspaceTopbarAddMenu
-            actions={buildSingleAddMenuAction({ label: `Add ${itemLabel.toLowerCase()}`, onSelect: () => openCreateMaterialModal(isToolsView ? "tool" : undefined) })}
+            actions={buildTopbarAddMenuActions(
+              { label: `Add ${itemLabel.toLowerCase()}`, onSelect: () => openCreateMaterialModal(isToolsView ? "tool" : undefined) },
+              ...(lowStock.length ? [{ label: "Reorder low stock", onSelect: () => setReordering(true) }] : []),
+            )}
             ariaLabel={`Add ${itemLabel.toLowerCase()}`}
             title={`Add ${itemLabel.toLowerCase()}`}
             tutorialTarget={isToolsView ? "create-tool-button" : "create-material-button"}
@@ -169,6 +176,24 @@ export function MaterialsView({
         </WorkspaceTopbarControls>
       </AppTopbarSlotPortal>
 
+      {reordering && onReorder && <ModalDialog label="Reorder low stock" onClose={() => setReordering(false)}>
+        <section className="modal-card modal-panel-surface">
+          <div className="panel-header compact-header">
+            <h2>Reorder low stock</h2>
+            <button type="button" className="icon-button" onClick={() => setReordering(false)}>Close</button>
+          </div>
+          {lowStock.map(item => {
+            const pending = bootstrap.purchaseItems.some(order =>
+              order.materialId === item.id && order.approvalStatus !== "rejected" && order.orderStatus !== "cancelled" &&
+              (order.quantity === null || (order.receipts ?? []).reduce((total, receipt) => total + receipt.quantity, 0) < order.quantity));
+            return <button className="secondary-action" type="button" key={item.id}
+              onClick={() => { setReordering(false); onReorder(item); }}>
+              {item.name} · {item.onHandQuantity} / {item.reorderPoint} {item.unit}
+              {pending && " · Purchase outstanding"}
+            </button>;
+          })}
+        </section>
+      </ModalDialog>}
       {planning && !isToolsView && <MaterialBuildPlan materials={inventoryItems} purchases={bootstrap.purchaseItems} onClose={() => setPlanning(false)} />}
       {isToolsView && loansOpen && loanScope && <PitLoanDesk key={loanScope} scope={loanScope} materials={bootstrap.materials} onUnauthorized={handleUnauthorized} refresh={loadWorkspace} onClose={() => setLoansOpen(false)} />}
       <div className={`table-shell ${materialsFilterMotionClass}`}>

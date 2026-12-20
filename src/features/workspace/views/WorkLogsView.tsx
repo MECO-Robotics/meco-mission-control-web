@@ -1,3 +1,4 @@
+import { WorkRecap } from "./workLogs/WorkRecap";
 import { EventRetrospectivesDialog } from "./workLogs/EventRetrospectivesDialog";
 import { ModalDialog } from "@/components/ModalDialog";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
@@ -65,6 +66,7 @@ interface WorkLogsViewProps {
   view: WorklogsViewTab;
 }
 export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings, canCreateQaReport = true, localActorMemberId, operationScope = "local-anonymous", viewScope = "", selectedSeasonId = null, selectedProjectId = null, handleUnauthorized, loadWorkspace, setDataMessage, membersById, openCreateMilestoneReportModal, openCreateQaReportModal, openCreateWorkLogModal, openEditTaskModal, onOpenSchedule, subsystemsById, view }: WorkLogsViewProps) {
+  const [recap, setRecap] = useState(false);
   const state = useWorkLogsViewState({ activePersonFilter, bootstrap, membersById, subsystemsById });
   const readFinding = useCallback((findingId: string, sourceType: "qa" | "test") => fetchFindingForRetest(findingId, sourceType, selectedSeasonId, selectedProjectId, handleUnauthorized), [handleUnauthorized, selectedProjectId, selectedSeasonId]);
   const [reportSort, setReportSort] = useRememberedViewState("history.sort", "recent");
@@ -103,6 +105,7 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
         ...(driveSources.length && !getLocalWorkspaceMode()?[makeAddMenuAction("Align video and log",()=>setAlignmentDialog(""))]:[]),
       )} ariaLabel={addReportLabel} title={addReportLabel} /> : view === "logs" ? <WorkspaceTopbarAddMenu actions={buildTopbarAddMenuActions(
         makeAddMenuAction("Log work",openCreateWorkLogModal),
+        makeAddMenuAction("Draft daily recap", () => setRecap(true)),
         ...(projectChoices.length && !getLocalWorkspaceMode() ? [makeAddMenuAction("Plan corrective action",()=>setRetrospectives("plan"))] : []),
       )} ariaLabel="Log work" title="Log work" /> : null}
       {view === "logs" && projectChoices.length > 0 && <button type="button" className="secondary-action" onClick={() => setRetrospectives("browse")}>Event retrospectives</button>}
@@ -114,6 +117,7 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
     </section></ModalDialog>}
     {view === "logs" && retrospectives && <EventRetrospectivesDialog key={String(selectedProjectId) + String(selectedSeasonId)} create={retrospectives==="plan"} projects={projectChoices} selectedId={selectedProjectId} onClose={() => setRetrospectives(null)} />}
     {view === "logs" ? <>
+      {recap && <WorkRecap logs={state.filteredLogs} tasks={state.taskById} onClose={() => setRecap(false)} />}
       <WorkLogsTableSection
         membersById={membersById}
         openEditTaskModal={openEditTaskModal}

@@ -10,7 +10,7 @@ import { EditableHoverIndicator, PaginationControls, TableCell, type useWorkspac
 import { formatCurrency } from "@/lib/appUtils/common";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { PurchaseItemRecord } from "@/types/recordsInventory";
-import { sumReceiptQuantities } from "./submitPurchaseReceipt";
+import { receiptBalance } from "./submitPurchaseReceipt";
 import { ResourceRecordCell } from "@/features/workspace/shared/resourceList/ResourceRecordCell";
 import { ResourceColumnHeader, type ResourceSortDirection } from "@/features/workspace/shared/resourceList/ResourceColumnHeader";
 import { getPurchaseVendorName, getSelectedPurchaseQuote, type PurchaseColumn, type PurchaseColumnFilters, type PurchaseListContext } from "./purchaseListModel";
@@ -61,9 +61,8 @@ export function PurchaseTable({ bootstrap, filterMotionClass, searchMatchCount, 
         const quote = getSelectedPurchaseQuote(item);
         const finalCost = item.finalCost ? `${formatCurrency(item.finalCost.amount)} ${item.finalCost.currency ?? ""}`.trim() : "Pending";
         const receipts = item.receipts ?? [];
-        const received = sumReceiptQuantities(receipts.map((receipt) => receipt.quantity));
-        const remaining = item.quantity === null ? null : Math.max(0, sumReceiptQuantities([item.quantity - received]));
-        const canReceive = canReceivePurchases && item.quantity !== null && !acknowledgedReceiptIds.has(item.id) && remaining! > 0 && ["ordered", "shipped", "delivered"].includes(item.orderStatus);
+        const { received, remaining, outstanding } = receiptBalance(item);
+        const canReceive = canReceivePurchases && outstanding && !acknowledgedReceiptIds.has(item.id);
         return (
           <Fragment key={item.id}>
           <button className="ops-table ops-row materials-table editable-hover-target editable-hover-target-row" data-tutorial-target="edit-purchase-row" disabled={Boolean(item.sourceReference)} onClick={() => openEditPurchaseModal(item)} style={{ "--workspace-grid-template": PURCHASE_GRID_TEMPLATE } as CSSProperties} title={item.sourceReference ? `Source record: ${item.title}` : `Edit ${item.title}`} type="button">

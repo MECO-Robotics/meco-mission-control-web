@@ -94,7 +94,7 @@ export interface WorkspaceContentProps {
   handleEditSelectedRobot: () => void;
   handleDeleteMechanism: (mechanismId: string) => Promise<void>;
   openCreatePartDefinitionModal: () => void;
-  openCreatePurchaseModal: () => void;
+  openCreatePurchaseModal: (material?: MaterialRecord) => void;
   openCreateTaskModal: () => void;
   openCreateTaskModalForMember: (memberId: string) => void;
   openCreateTaskModalFromTimeline: () => void;

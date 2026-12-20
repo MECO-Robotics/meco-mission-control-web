@@ -1,3 +1,4 @@
+import { InventoryLabel } from "./InventoryLabel";
 import { EventSparePanel } from "./EventSparePanel";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
 import { PhysicalCountPanel } from "./PhysicalCountPanel";
@@ -102,6 +103,7 @@ export function MaterialEditorModal({
       title={materialModalMode === "create" ? isTool ? "Add tool" : "Add material" : isTool ? "Edit tool" : "Edit material"}
       onClose={closeMaterialModal}
     >
+      {materialModalMode === "edit" && activeInventoryItem && <InventoryLabel key={activeInventoryItem.id} item={activeInventoryItem} />}
       <form className="modal-form" aria-label="Inventory item details" onSubmit={handleMaterialSubmit}>
         <label className="field modal-wide">
           <span style={{ color: "var(--text-title)" }}>Name <small aria-hidden="true">(required)</small></span>

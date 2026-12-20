@@ -96,7 +96,9 @@ beforeEach(() => jest.clearAllMocks());
 it("requires an explicit scoped work log task and closes an acknowledged save even if refresh fails", async () => {
   const { state, render, task } = setup();
   const form = { preventDefault: jest.fn() } as never;
+  state.activePersonFilter = [state.bootstrap.members[1].id];
   render().openCreateWorkLogModal();
+  expect(state.workLogDraft.participantIds).toEqual([state.signedInMember!.id]);
   expect(state.workLogDraft.taskId).toBe("");
   await render().handleWorkLogSubmit(form);
   render().openCreateWorkLogModal(task.id);

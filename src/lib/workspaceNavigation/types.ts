@@ -13,7 +13,7 @@ export type ViewTab =
   | "teams"
   | "help";
 
-export type NavigationSection = "home" | "work" | "resources" | "team";
+export type NavigationSection = "home" | "work" | "robot" | "shop" | "team" | "events";
 
 export type ViewAvailabilityContext =
   | "all-project"
