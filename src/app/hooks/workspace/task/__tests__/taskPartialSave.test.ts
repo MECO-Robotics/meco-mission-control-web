@@ -3,7 +3,7 @@ import { useTaskEditor } from "../useTaskEditor";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import { createTask, updateTaskRecord } from "@/lib/auth/records/task";
 
-jest.mock("react", () => ({ ...jest.requireActual("react"), useState: jest.fn(), useRef: jest.fn(), useEffect: jest.fn(), useCallback: jest.fn() }));
+jest.mock("react", () => ({ ...jest.requireActual("react"), useState: jest.fn(), useRef: jest.fn(), useEffect: jest.fn(), useLayoutEffect: (effect: () => void) => effect(), useCallback: jest.fn() }));
 jest.mock("@/lib/auth/records/task");
 jest.mock("@/lib/auth/records/reporting");
 

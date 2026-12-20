@@ -1,5 +1,5 @@
 import { robotManufacturingProject } from "@/lib/taskDisciplines";
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { toErrorMessage } from "@/lib/appUtils/common";
 import { createTask, updateTaskRecord, deleteTaskRecord } from "@/lib/auth/records/task";
@@ -47,10 +47,10 @@ export function useTaskEditor({ canApplyTaskDelta, bootstrap, scopedBootstrap, s
   const [timelineMilestoneCreateSignal, setTimelineMilestoneCreateSignal] = useState(0);
   const { beginOperation, captureWorkspace, captureEditor, resetEditor, isSaving: isSavingTask, isDeleting: isDeletingTask } =
     useCatalogEditorLifecycle({ loadWorkspace, selectedProjectId, selectedSeasonId });
-  const currentSnapshot = useRef(bootstrap);
-  const allowDelta = useRef(canApplyTaskDelta);
-  currentSnapshot.current = bootstrap;
-  allowDelta.current = canApplyTaskDelta;
+  const editableSnapshot = useRef<BootstrapPayload | null>(null);
+  useLayoutEffect(() => {
+    editableSnapshot.current = canApplyTaskDelta ? bootstrap : null;
+  }, [bootstrap, canApplyTaskDelta]);
   const activeTask = activeTaskId ? scopedBootstrap.tasks.find(task => task.id === activeTaskId) ?? null : null;
   const activeTimelineTaskDetail = activeTimelineTaskDetailId
     ? scopedBootstrap.tasks.find(task => task.id === activeTimelineTaskDetailId) ?? null : null;
@@ -173,8 +173,8 @@ export function useTaskEditor({ canApplyTaskDelta, bootstrap, scopedBootstrap, s
         const { item, delta } = await updateTaskRecord(initial.taskId, change.command, handleUnauthorized);
         if (!workspace.isCurrent()) return;
         // A replay, changed filter or intervening command needs authoritative reconciliation.
-        appliedDelta = isEdit && attempts.length === 1 && canApplyTaskDelta && allowDelta.current &&
-          currentSnapshot.current === bootstrap && operation.isCurrent() &&
+        appliedDelta = isEdit && attempts.length === 1 && operation.isCurrent() &&
+          canApplyTaskDelta && editableSnapshot.current === bootstrap &&
           delta?.previousActionId === (bootstrap.actions[0]?.id ?? null);
         publish(item, appliedDelta ? delta?.action : undefined);
         initial = change.nextOpening;
