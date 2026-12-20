@@ -3,7 +3,7 @@ import { useTaskEditor } from "../useTaskEditor";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import { createTask, updateTaskRecord } from "@/lib/auth/records/task";
 
-jest.mock("react", () => ({ ...jest.requireActual("react"), useState: jest.fn(), useRef: jest.fn(), useEffect: jest.fn(), useCallback: jest.fn() }));
+jest.mock("react", () => ({ ...jest.requireActual("react"), useState: jest.fn(), useRef: jest.fn(), useEffect: jest.fn(), useLayoutEffect: (effect: () => void) => effect(), useCallback: jest.fn() }));
 jest.mock("@/lib/auth/records/task");
 jest.mock("@/lib/auth/records/reporting");
 
@@ -21,7 +21,7 @@ function setup(selectedProjectId: string | null = null) {
   jest.mocked(useCallback).mockImplementation((callback) => callback);
   const bootstrap = createBootstrap();
   const dependencies: Parameters<typeof useTaskEditor>[0] = {
-    bootstrap, scopedBootstrap: bootstrap, selectedProjectId, selectedSeasonId: null,
+    canApplyTaskDelta: true, bootstrap, scopedBootstrap: bootstrap, selectedProjectId, selectedSeasonId: null,
     setBootstrap: (next) => {
       dependencies.bootstrap = typeof next === "function" ? next(dependencies.bootstrap) : next;
       dependencies.scopedBootstrap = dependencies.bootstrap;
@@ -31,7 +31,7 @@ function setup(selectedProjectId: string | null = null) {
   const Render = () => { cursor = 0; return useTaskEditor(dependencies); };
   const saved = { ...bootstrap.tasks[0], id: "new-task" };
   jest.mocked(createTask).mockResolvedValue(saved);
-  jest.mocked(updateTaskRecord).mockResolvedValue(saved);
+  jest.mocked(updateTaskRecord).mockResolvedValue({ item: saved });
   Render().openCreateTaskModal();
   Render().setTaskDraft((draft) => ({
   ...draft, title: "Retry task", summary: "Retain writes", taskDependencies: [{ id: "draft-edge", kind: "task", refId: bootstrap.tasks[0].id, requiredState: "complete", dependencyType: "hard" }] }));
@@ -40,8 +40,8 @@ function setup(selectedProjectId: string | null = null) {
 const event = { preventDefault: jest.fn() } as never;
 beforeEach(() => jest.resetAllMocks());
 
-it("retries dependency creation after the Task write has succeeded", async () => {
-  const { render } = setup();
+it("retries partial task saves and reconciles subsequent edits against audit history", async () => {
+  const { render, dependencies } = setup();
   jest.mocked(createTask).mockRejectedValueOnce(new Error("Lost create response"));
   await render().handleTaskSubmit(event);
   expect(render().taskSaveError).toBe("Lost create response");
@@ -72,6 +72,31 @@ it("retries dependency creation after the Task write has succeeded", async () =>
     command, command, { expected: {}, dependencyEdit: { before: command.dependencyEdit.after, after: [] } },
   ]);
   expect(render().taskModalMode).toBeNull();
+
+  // A subsequent text-only edit can update the existing row and its history together.
+  const firstTask = dependencies.bootstrap.tasks[0];
+  const item = { ...firstTask, title: "Revised" };
+  const action = {
+    id: "revision", timestamp: "2026-01-01", operation: "update" as const, entityType: "task",
+    entityId: item.id, entityLabel: item.title, message: "update task", changedFields: ["title"],
+    taskId: item.id, projectId: item.projectId, subsystemId: null, actorMemberId: null, memberIds: [],
+  };
+  render().openEditTaskModal(firstTask);
+  render().setTaskDraft(draft => ({ ...draft, title: item.title }));
+  const previousActionId = dependencies.bootstrap.actions[0]?.id ?? null;
+  jest.mocked(updateTaskRecord).mockResolvedValueOnce({ item, delta: { action, previousActionId } });
+  await render().handleTaskSubmit(event);
+  expect(dependencies.bootstrap.tasks[0]).toBe(item);
+  expect(dependencies.bootstrap.actions[0]).toBe(action);
+  expect(dependencies.loadWorkspace).toHaveBeenCalledTimes(1);
+
+  render().openEditTaskModal(item);
+  render().setTaskDraft(draft => ({ ...draft, title: "Again" }));
+  jest.mocked(updateTaskRecord).mockResolvedValueOnce({
+    item: { ...item, title: "Again" }, delta: { action, previousActionId: "intervening-write" },
+  });
+  await render().handleTaskSubmit(event);
+  expect(dependencies.loadWorkspace).toHaveBeenCalledTimes(2);
 });
 
 it("keeps the opening values across workspace refresh, a lost reply and a conflicting retry", async () => {

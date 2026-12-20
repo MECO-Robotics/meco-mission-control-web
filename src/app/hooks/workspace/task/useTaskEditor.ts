@@ -1,5 +1,5 @@
 import { robotManufacturingProject } from "@/lib/taskDisciplines";
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { toErrorMessage } from "@/lib/appUtils/common";
 import { createTask, updateTaskRecord, deleteTaskRecord } from "@/lib/auth/records/task";
@@ -21,9 +21,10 @@ import type { OpenEditTaskModalOptions } from "@/types/taskEditIntent";
 import type { WorkspaceLoader } from "@/app/hooks/workspace/loader/useAppWorkspaceLoaderWorkspaceTypes";
 import type { WorkspaceEditToastNotice } from "@/features/workspace/workspaceEditToastNotice";
 
-export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, selectedSeasonId,
+export function useTaskEditor({ canApplyTaskDelta, bootstrap, scopedBootstrap, selectedProjectId, selectedSeasonId,
   setBootstrap, handleUnauthorized, loadWorkspace, setDataMessage, enqueueTaskEditNotice,
 }: {
+  canApplyTaskDelta: boolean;
   bootstrap: BootstrapPayload;
   scopedBootstrap: BootstrapPayload;
   selectedProjectId: string | null;
@@ -46,8 +47,13 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
   const [timelineMilestoneCreateSignal, setTimelineMilestoneCreateSignal] = useState(0);
   const { beginOperation, captureWorkspace, captureEditor, resetEditor, isSaving: isSavingTask, isDeleting: isDeletingTask } =
     useCatalogEditorLifecycle({ loadWorkspace, selectedProjectId, selectedSeasonId });
-  const activeTask = scopedBootstrap.tasks.find((task) => task.id === activeTaskId) ?? null;
-  const activeTimelineTaskDetail = scopedBootstrap.tasks.find((task) => task.id === activeTimelineTaskDetailId) ?? null;
+  const editableSnapshot = useRef<BootstrapPayload | null>(null);
+  useLayoutEffect(() => {
+    editableSnapshot.current = canApplyTaskDelta ? bootstrap : null;
+  }, [bootstrap, canApplyTaskDelta]);
+  const activeTask = activeTaskId ? scopedBootstrap.tasks.find(task => task.id === activeTaskId) ?? null : null;
+  const activeTimelineTaskDetail = activeTimelineTaskDetailId
+    ? scopedBootstrap.tasks.find(task => task.id === activeTimelineTaskDetailId) ?? null : null;
 
   const resetTaskEditor = useCallback(() => {
     resetEditor();
@@ -119,9 +125,13 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
     const operation = beginOperation();
     if (!operation) return;
     const workspace = captureWorkspace();
-    const publish = (record: TaskRecord) => setBootstrap(current => workspace.isCurrent()
-      ? { ...current, tasks: [...current.tasks.filter(task => task.id !== record.id), record] }
-      : current);
+    const publish = (record: TaskRecord, action?: BootstrapPayload["actions"][number]) => setBootstrap(current => {
+      if (!workspace.isCurrent()) return current;
+      const index = current.tasks.findIndex(task => task.id === record.id);
+      const tasks = current.tasks.slice();
+      tasks[index < 0 ? tasks.length : index] = record;
+      return { ...current, tasks, actions: action ? [action, ...current.actions] : current.actions };
+    });
     setTaskSaveError(null);
 
     try {
@@ -155,20 +165,25 @@ export function useTaskEditor({ bootstrap, scopedBootstrap, selectedProjectId, s
       // A lost acknowledgement can make a later revert look unchanged. Resolve the earlier
       // command first, then compare the current draft against what was actually submitted.
       const attempts = isEdit && pendingEdit.current ? [pendingEdit.current, payload] : [payload];
+      let appliedDelta = false;
       for (const draft of attempts) {
         const change = taskChanges(initial, draft);
         if (!change) continue;
         if (operation.isCurrent() && !shouldHandleLocally("/tasks")) pendingEdit.current = draft;
-        const saved = await updateTaskRecord(initial.taskId, change.command, handleUnauthorized);
+        const { item, delta } = await updateTaskRecord(initial.taskId, change.command, handleUnauthorized);
         if (!workspace.isCurrent()) return;
-        publish(saved);
+        // A replay, changed filter or intervening command needs authoritative reconciliation.
+        appliedDelta = isEdit && attempts.length === 1 && operation.isCurrent() &&
+          canApplyTaskDelta && editableSnapshot.current === bootstrap &&
+          delta?.previousActionId === (bootstrap.actions[0]?.id ?? null);
+        publish(item, appliedDelta ? delta?.action : undefined);
         initial = change.nextOpening;
         if (operation.isCurrent()) {
           pendingEdit.current = null;
           opening.current = initial;
         }
       }
-      const refreshed = await operation.refresh();
+      const refreshed = appliedDelta || await operation.refresh();
       if (operation.isCurrent()) {
         if (isEdit && refreshed) enqueueTaskEditNotice(buildTaskEditSuccessNotice());
         closeTaskModal();
