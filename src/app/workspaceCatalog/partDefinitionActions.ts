@@ -73,7 +73,7 @@ export function usePartDefinitionActions({ bootstrap, handleUnauthorized, loadWo
     setBootstrap((current) => ({ ...current, partDefinitions: current.partDefinitions.map((part) => part.id === saved.id ? saved : part) }));
   }, [handleUnauthorized, setBootstrap]);
 
-  const handlePartDefinitionSubmit = useCallback(async (milestone: React.FormEvent<HTMLFormElement>) => {
+  const handlePartDefinitionSubmit = useCallback(async (milestone: React.FormEvent<HTMLFormElement>, revisionBasis?: string) => {
     milestone.preventDefault();
     if (partDefinitionModalMode === "create" && !selectedSeasonId) {
       setDataMessage("Pick a season before adding a part definition.");
@@ -100,7 +100,7 @@ export function usePartDefinitionActions({ bootstrap, handleUnauthorized, loadWo
       } else if (partDefinitionModalMode === "edit" && activePartDefinitionId) {
         await updatePartDefinitionRecord(
           activePartDefinitionId,
-          partDefinitionDraft,
+          revisionBasis ? { ...partDefinitionDraft, revisionBasis } : partDefinitionDraft,
           handleUnauthorized,
         );
       }

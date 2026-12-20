@@ -5,8 +5,8 @@ import { requestApi } from "@/lib/auth/core/request";
 import { requestItem } from "@/lib/auth/records/common";
 
 interface Station { name: string; waiting: number; rework: number }
-interface Movement { actor: string | null; operationId: string; stage: number; source: string; advance: number; rework: number; scrap: number; note: string; recordedAt: string }
-interface Traveler { quantity: number; stages: Station[]; history: Movement[]; finished: number; scrapped: number }
+interface Movement { holdId?: string; actor: string | null; operationId: string; stage: number; source: string; advance: number; rework: number; scrap: number; note: string; recordedAt: string }
+interface Traveler { holds: { id: string; stage: number; remaining: number; reason: string }[]; quantity: number; stages: Station[]; history: Movement[]; finished: number; scrapped: number }
 interface Access { item: Traveler | null; canMove: boolean; canStart: boolean }
 
 export function BatchTraveler({ taskId, quantity, process, members }: { taskId: string; quantity: number; process: string; members: { id: string; name: string }[] }) {
@@ -25,9 +25,15 @@ export function BatchTraveler({ taskId, quantity, process, members }: { taskId: 
   const pending = useRef(false);
   const path = "/tasks/" + encodeURIComponent(taskId) + "/traveler";
   const traveler = access?.item;
-  const available = (traveler?.stages ?? []).flatMap((station, index) =>
-    (["waiting", "rework"] as const).filter(source => station[source] > 0)
-      .map(source => ({ key: index + "-" + source, stage: index, source, name: station.name, quantity: station[source] })));
+  const available = traveler ? [
+    ...traveler.stages.flatMap((station, stage) => station.waiting ? [{
+      key: "waiting-" + stage, stage, source: "waiting", name: station.name, quantity: station.waiting, holdId: undefined,
+    }] : []),
+    ...traveler.holds.map(hold => ({
+      key: "hold-" + hold.id, stage: hold.stage, source: "rework", name: traveler.stages[hold.stage].name + " · " + hold.reason,
+      quantity: hold.remaining, holdId: hold.id,
+    })),
+  ] : [];
   const from = available.find(item => item.key === selected);
 
   function clearMovement() {
@@ -67,7 +73,7 @@ export function BatchTraveler({ taskId, quantity, process, members }: { taskId: 
   const moved = [advance, rework, scrap].map(Number);
   const total = moved.reduce((sum, value) => sum + value, 0);
   const movementValid = from && moved.every(value => Number.isSafeInteger(value) && value >= 0) &&
-    total > 0 && total <= from.quantity && ((moved[1] + moved[2] === 0) || note.trim());
+    total > 0 && total <= from.quantity && ((from.source !== "rework" && moved[1] + moved[2] === 0) || note.trim());
 
   return <details className="task-details-section-collapse modal-wide" onToggle={event => {
     setOpen(event.currentTarget.open);
@@ -94,14 +100,15 @@ export function BatchTraveler({ taskId, quantity, process, members }: { taskId: 
             <input type="number" min="0" step="1" value={advance} onChange={event => setAdvance(event.target.value)} /></label>
           {from.source === "waiting" && <label className="field">Hold for rework<input type="number" min="0" step="1" value={rework} onChange={event => setRework(event.target.value)} /></label>}
           <label className="field">Scrap<input type="number" min="0" step="1" value={scrap} onChange={event => setScrap(event.target.value)} /></label>
-          <label className="field">Reason for rework or scrap<input maxLength={300} value={note} onChange={event => setNote(event.target.value)} /></label>
+          {from.source === "rework" && <p>Reinspect before advancing. Record the correction, check performed and result for this quantity.</p>}
+          <label className="field">{from.source === "rework" ? "Reinspection evidence or scrap reason" : "Reason for rework or scrap"}<input maxLength={300} value={note} onChange={event => setNote(event.target.value)} /></label>
           <button type="button" className="secondary-action" disabled={busy || !movementValid}
-            onClick={() => void submit({ kind: "move", version: traveler.history.length, stage: from.stage, source: from.source,
-              advance: moved[0], rework: moved[1], scrap: moved[2], note: note.trim() })}>Record movement</button>
+            onClick={() => void submit({ kind: "move", version: traveler.history.length, stage: from.stage, source: from.source, holdId: from.holdId,
+              advance: moved[0], rework: moved[1], scrap: moved[2], note: note.trim() })}>{from.source === "rework" ? "Record reinspection" : "Record movement"}</button>
           </>}
         </>}
         {traveler.history.length > 0 && <details><summary>Movement history ({traveler.history.length})</summary>
-          <ol>{traveler.history.map(entry => <li key={entry.operationId}>{new Date(entry.recordedAt).toLocaleString()} · {members.find(member => member.id === entry.actor)?.name ?? entry.actor ?? "Unlinked operator"} · {traveler.stages[entry.stage].name} ({entry.source}) · Advanced {entry.advance}, rework {entry.rework}, scrapped {entry.scrap}{entry.note && " · " + entry.note}</li>)}</ol>
+          <ol>{traveler.history.map(entry => <li key={entry.operationId}>{new Date(entry.recordedAt).toLocaleString()} · {members.find(member => member.id === entry.actor)?.name ?? entry.actor ?? "Unlinked operator"} · {traveler.stages[entry.stage].name} ({entry.source}){entry.holdId && " · Reinspection for " + traveler.history.find(row => row.operationId === entry.holdId)?.note} · Advanced {entry.advance}, rework {entry.rework}, scrapped {entry.scrap}{entry.note && " · " + entry.note}</li>)}</ol>
         </details>}
       </>}
       <button type="button" className="ghost-button" disabled={busy} onClick={() => void submit()}>{busy ? "Loading…" : "Refresh traveler"}</button>

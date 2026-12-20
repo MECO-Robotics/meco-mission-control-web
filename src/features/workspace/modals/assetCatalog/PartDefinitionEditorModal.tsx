@@ -1,4 +1,5 @@
-import { RevisionDispositions } from "./RevisionDispositions";
+import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
+import { RevisionDispositions, useRevisionSheet } from "./RevisionDispositions";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -12,7 +13,7 @@ interface PartDefinitionEditorModalProps {
   closePartDefinitionModal: () => void;
   handleDeletePartDefinition: (id: string) => void;
   handleTogglePartDefinitionArchived: (id: string) => void;
-  handlePartDefinitionSubmit: (milestone: FormEvent<HTMLFormElement>) => void;
+  handlePartDefinitionSubmit: (milestone: FormEvent<HTMLFormElement>, revisionBasis?: string) => void;
   isDeletingPartDefinition: boolean;
   isSavingPartDefinition: boolean;
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
@@ -32,7 +33,11 @@ const checkboxLabelStyle = {
   color: "var(--text-title)",
 } as const;
 
-export function PartDefinitionEditorModal({
+export function PartDefinitionEditorModal(props: PartDefinitionEditorModalProps) {
+  return <PartEditor key={props.activePartDefinitionId} {...props} />;
+}
+
+function PartEditor({
   bootstrap,
   activePartDefinitionId,
   closePartDefinitionModal,
@@ -52,13 +57,18 @@ export function PartDefinitionEditorModal({
   );
   const partDefinitionPhotoProjectId = bootstrap.projects[0]?.id ?? null;
 
+  const sheet = useRevisionSheet(activePartDefinitionId);
+  const original = bootstrap.partDefinitions.find(part => part.id === activePartDefinitionId);
+  const changing = original && !getLocalWorkspaceMode() && original.revision !== partDefinitionDraft.revision.trim();
+  const preview = sheet.data?.preview;
+  const blocked = changing && (!preview || sheet.busy || preview.revision !== original.revision);
   return (
     <EditorModalShell
       dialogLabel="Part definition editor"
       eyebrowLabel="Part definition editor"
       title={partDefinitionModalMode === "create" ? "Add part definition" : "Edit part definition"}
       onClose={closePartDefinitionModal}
-      onSubmit={handlePartDefinitionSubmit}
+      onSubmit={event => blocked ? event.preventDefault() : handlePartDefinitionSubmit(event, changing ? preview?.basis : undefined)}
     >
       <label className="field modal-wide">
         <span style={{ color: "var(--text-title)" }}>Name</span>
@@ -95,6 +105,18 @@ export function PartDefinitionEditorModal({
           value={partDefinitionDraft.revision}
         />
       </label>
+      {changing && <section className="modal-wide">
+        <strong>Revision impact · {original.revision} → {partDefinitionDraft.revision}</strong>
+        {sheet.message && <p role="alert">{sheet.message}</p>}
+        {preview && (preview.revision !== original.revision ? <p role="alert">The saved revision changed. Reload the workspace and reopen this part.</p> :
+          preview.targets.length ? <ul>{preview.targets.map(target => <li key={target.id}>
+            {target.label} · {target.context}
+            {target.priorEvidence.map(row => <div key={row.kind + row.id}>{row.kind} · {row.title} · {row.result}</div>)}
+          </li>)}</ul> : <p>No affected instances or open jobs found.</p>)}
+        <button type="button" className="secondary-action" disabled={sheet.busy || isSavingPartDefinition} onClick={() => void sheet.load()}>
+          {sheet.busy ? "Checking impact…" : preview ? "Refresh impact" : "Preview impact before saving"}
+        </button>
+      </section>}
       {partDefinitionModalMode === "edit" ? (
         <label className="field">
           <span style={{ color: "var(--text-title)" }}>Iteration</span>
@@ -206,7 +228,7 @@ export function PartDefinitionEditorModal({
           value={partDefinitionDraft.description}
         />
       </label>
-      {activePartDefinitionId && partDefinitionModalMode === "edit" && <RevisionDispositions key={activePartDefinitionId} partId={activePartDefinitionId} />}
+      {activePartDefinitionId && partDefinitionModalMode === "edit" && <RevisionDispositions key={activePartDefinitionId} sheet={sheet} />}
       <PhotoUploadField
         currentUrl={partDefinitionDraft.photoUrl}
         label="Part photo"
@@ -253,7 +275,7 @@ export function PartDefinitionEditorModal({
         </button>
         <button
           className="primary-action"
-          disabled={isSavingPartDefinition || isDeletingPartDefinition}
+          disabled={blocked || isSavingPartDefinition || isDeletingPartDefinition}
           type="submit"
         >
           {isSavingPartDefinition
