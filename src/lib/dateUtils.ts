@@ -6,7 +6,23 @@ export function formatLocalDate(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-export function localTodayDate(date = new Date()) {
+// Only calendar decisions use the example day. Elapsed timers and audit stamps use real time.
+const DEMO_DAY = "2026-04-08";
+let localExamples = false;
+
+export function setExampleCalendar(enabled: boolean) {
+  localExamples = enabled;
+}
+
+export function workspaceNow(actual = new Date()) {
+  return localExamples ? new Date(DEMO_DAY + "T19:30:00") : actual;
+}
+
+export function workspaceUtcDay() {
+  return localExamples ? DEMO_DAY : new Date().toISOString().slice(0, 10);
+}
+
+export function localTodayDate(date = workspaceNow()) {
   return formatLocalDate(date);
 }
 

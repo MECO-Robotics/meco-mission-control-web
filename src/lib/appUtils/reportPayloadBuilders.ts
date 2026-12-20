@@ -1,6 +1,6 @@
 import type { QaReportPayload, ReportPayload, TestResultPayload, WorkLogPayload } from "@/types/payloads";
 import type { BootstrapPayload } from "@/types/bootstrap";
-import { localTodayDate } from "@/lib/dateUtils";
+import { localTodayDate, workspaceNow } from "@/lib/dateUtils";
 
 export function buildEmptyWorkLogPayload(
   bootstrap: BootstrapPayload,
@@ -30,7 +30,7 @@ function buildEmptyReportBase(bootstrap: BootstrapPayload) {
     summary: "",
     notes: "",
     photoUrl: "",
-    createdAt: new Date().toISOString(),
+    createdAt: workspaceNow().toISOString(),
     participantIds: [] as string[],
     mentorId: null,
     requestedById: null,

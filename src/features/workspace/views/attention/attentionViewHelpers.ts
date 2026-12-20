@@ -1,4 +1,4 @@
-import { parseLocalDate } from "@/lib/dateUtils";
+import { parseLocalDate, workspaceNow } from "@/lib/dateUtils";
 
 export function parseAttentionDate(value: string | null | undefined) {
   if (!value) {
@@ -20,7 +20,7 @@ export function parseAttentionDate(value: string | null | undefined) {
   return Number.isFinite(timestamp) ? timestamp : null;
 }
 
-export function isDateOverdue(value: string, today = new Date()) {
+export function isDateOverdue(value: string, today = workspaceNow()) {
   const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const dueDate = parseAttentionDate(value);
   if (dueDate === null) {

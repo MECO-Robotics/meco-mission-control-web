@@ -1,5 +1,5 @@
 import type { PlannedAttendanceDay } from "@/types/common";
-import { formatLocalDate } from "@/lib/dateUtils";
+import { formatLocalDate, workspaceNow } from "@/lib/dateUtils";
 
 const WEEK_DAYS: Array<{ key: PlannedAttendanceDay; label: string }> = [
   { key: "monday", label: "Mon" },
@@ -20,7 +20,7 @@ export interface AttendanceWeekDay {
 export function buildAttendanceWeek(
   member: { plannedAttendanceDays?: PlannedAttendanceDay[] | null },
   records: ReadonlyArray<{ date: string; totalHours: number }>,
-  today = new Date(),
+  today = workspaceNow(),
 ) {
   const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const mondayOffset = (weekStart.getDay() + 6) % 7;

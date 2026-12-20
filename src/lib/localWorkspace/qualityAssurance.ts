@@ -1,3 +1,4 @@
+import { workspaceUtcDay } from "../dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
 import { isMemberActiveInSeason, isStudentRole } from "@/lib/appUtils/common";
@@ -81,7 +82,7 @@ export function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<str
         title: typeof body.followUpTaskTitle === "string" && body.followUpTaskTitle.trim() || `${title}: ${reportTask.title}`,
         summary: [report.summary, report.notes, report.evidenceNotes].filter(Boolean).join("\n"),
         priority: iteration ? "high" as const : "medium" as const, status: "not-started" as const,
-        startDate: now.slice(0, 10), dueDate: now.slice(0, 10), createdAt: now, checklistItems: [],
+        startDate: workspaceUtcDay(), dueDate: workspaceUtcDay(), createdAt: now, checklistItems: [],
         estimatedHours: 0, actualHours: 0, isBlocked: false, isWaitingOnDependency: false,
       };
       delete correctiveTask.serial;

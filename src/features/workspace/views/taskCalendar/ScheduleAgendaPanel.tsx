@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { ModalDialog } from "@/components/ModalDialog";
-import { addDaysToLocalDate, formatLocalDate } from "@/lib/dateUtils";
+import { addDaysToLocalDate, localTodayDate } from "@/lib/dateUtils";
 import { indexRecordsById } from "@/lib/recordIds";
 import type { MeetingPayload, MilestonePayload } from "@/types/payloads";
 import type { TaskRecord } from "@/types/recordsExecution";
@@ -53,7 +53,7 @@ function nextWeek(value: string) {
 }
 
 function createDefaultMeetingDraft(bootstrap: BootstrapPayload, allProjects: boolean, day: string | null): MeetingPayload {
-  const dateKey = day || formatLocalDate(new Date());
+  const dateKey = day || localTodayDate();
   const project = allProjects ? undefined : bootstrap.projects[0];
   const candidates = bootstrap.seasons.length === 1 ? bootstrap.seasons :
     bootstrap.seasons.filter(season => dateKey >= season.startDate && dateKey <= season.endDate);

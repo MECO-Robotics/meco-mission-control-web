@@ -5,7 +5,7 @@ import {
 } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { isInProjectScope, projectContextLabel } from "@/lib/projectScope";
 import { getMilestoneTasksForState } from "@/features/workspace/shared/milestones/milestoneTaskState";
-import { parseLocalDate } from "@/lib/dateUtils";
+import { parseLocalDate, workspaceNow } from "@/lib/dateUtils";
 
 export type TaskCalendarEventType =
   | "milestone"
@@ -156,7 +156,7 @@ export function buildTaskCalendarEvents({
   return [...milestoneEvents, ...taskEvents, ...meetingEvents, ...eventEvents];
 }
 
-export function isTaskDueSoon(dueDate: string | null, today = new Date()) {
+export function isTaskDueSoon(dueDate: string | null, today = workspaceNow()) {
   if (!dueDate) return false;
   const parsedDue = parseLocalDate(asDateOnly(dueDate));
   if (!parsedDue) {

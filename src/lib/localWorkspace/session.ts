@@ -1,3 +1,4 @@
+import { setExampleCalendar } from "../dateUtils";
 import { timerKey } from "../workTimer";
 import type { MaterialTransactionPayload } from "@/types/payloads";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -9,7 +10,7 @@ import { refreshLocalTaskState } from "./taskState";
 
 const STORAGE_KEY = "meco.local-demo.v1";
 export const DEMO_STOCK_RETRY_PREFIX = "meco.local-demo.stock-retry.v1:";
-const SNAPSHOT_SCHEMA_VERSION = 4;
+const SNAPSHOT_SCHEMA_VERSION = 5;
 export type LocalWorkspaceMode = "demo" | "tutorial" | null;
 type Workspace = { mode: Exclude<LocalWorkspaceMode, null>; snapshot: BootstrapPayload | null; tutorialStockRetries?: Map<string, MaterialTransactionPayload>; readError?: Error; ready: Promise<void> | null };
 let active: Workspace | null = null;
@@ -23,7 +24,8 @@ export function getTutorialStockRetries() {
   return active?.mode === "tutorial" ? (active.tutorialStockRetries ??= new Map<string, MaterialTransactionPayload>()) : null;
 }
 
-function clearDemoStockRetries() {
+function clearDemoExtras() {
+  window.sessionStorage.removeItem(timerKey("demo"));
   const storage = window.sessionStorage;
   for (let index = storage.length - 1; index >= 0; index--) {
     const key = storage.key(index);
@@ -36,7 +38,11 @@ export function subscribeLocalWorkspace(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
-function changed() { generation += 1; listeners.forEach((listener) => listener()); }
+function changed() {
+  setExampleCalendar(active !== null);
+  generation += 1;
+  listeners.forEach((listener) => listener());
+}
 
 export function enterLocalDemo() {
   if (active) return;
@@ -99,6 +105,7 @@ async function initialize(workspace: Workspace, loadSeed: () => Promise<Bootstra
               archiveError = error;
               // Removing the invalid snapshot takes priority when storage is full.
             }
+            clearDemoExtras();
             window.sessionStorage.removeItem(STORAGE_KEY);
             const recovery = archived ? `archived as ${archiveKey}` : "removed without an archive because browser storage rejected the archive";
             const warning = `Local demo snapshot schema ${version} is incompatible with schema ${SNAPSHOT_SCHEMA_VERSION}; ${recovery} and reset to the current examples.`;
@@ -133,8 +140,7 @@ async function initialize(workspace: Workspace, loadSeed: () => Promise<Bootstra
 
 export function resetLocalDemo() {
   // Remove first: storage failure must not report a successful reset.
-  clearDemoStockRetries();
-  window.sessionStorage.removeItem(timerKey("demo"));
+  clearDemoExtras();
   window.sessionStorage.removeItem(STORAGE_KEY);
   seed = null;
   active = { mode: "demo", snapshot: null, ready: null };

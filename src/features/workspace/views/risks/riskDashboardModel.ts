@@ -1,6 +1,6 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
-import { parseLocalDate } from "@/lib/dateUtils";
+import { parseLocalDate, workspaceNow } from "@/lib/dateUtils";
 import { buildAttentionQueue, type AttentionQueueRow } from "../attention/attentionQueue";
 import { filterRiskTriageRows, type RiskTriageFilters } from "./riskTriageModel";
 
@@ -35,7 +35,7 @@ function deadlineBucket(value: string | null, today: Date): DeadlineBucketId {
   return difference < 0 ? "overdue" : difference === 0 ? "today" : difference <= 7 ? "soon" : "later";
 }
 
-export function buildRiskDashboard({ bootstrap, activePersonFilter, filters, includeResolvedRisks = false, selection = null, today = new Date() }: {
+export function buildRiskDashboard({ bootstrap, activePersonFilter, filters, includeResolvedRisks = false, selection = null, today = workspaceNow() }: {
   bootstrap: BootstrapPayload;
   activePersonFilter: FilterSelection;
   filters: RiskTriageFilters;

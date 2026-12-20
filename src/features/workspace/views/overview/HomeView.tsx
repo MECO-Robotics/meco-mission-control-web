@@ -1,3 +1,4 @@
+import { workspaceNow } from "@/lib/dateUtils";
 import { useMemo, useState } from "react";
 import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/TopbarResponsiveSearch";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
@@ -33,7 +34,7 @@ interface HomeViewProps {
 }
 
 export function HomeView({ activePersonFilter = [], bootstrap, onOpenActionItem, onOpenAllActions, onOpenTask,
-  onOpenSchedule, signedInMemberId = null, projectId = null, scopeLabel = "All projects", today = new Date() }: HomeViewProps) {
+  onOpenSchedule, signedInMemberId = null, projectId = null, scopeLabel = "All projects", today = workspaceNow() }: HomeViewProps) {
   const [search, setSearch] = useRememberedViewState("home.search", "");
   const [workGroup, setWorkGroup] = useRememberedViewState<HomePressureBucket>("home.work.group", "team");
   const [selection, setSelection] = useState<HomeDashboardSelection | null>(null);

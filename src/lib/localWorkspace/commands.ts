@@ -5,7 +5,7 @@ import type { PracticeComparison } from "@/types/recordsReporting";
 import { comparisonProblem } from "@/lib/practiceComparison";
 import { isPackingMilestone, preservesPackedItems, packingProblem, type PackingLine, type PackingManifest } from "../packingManifest";
 import { checkMemberAssignments, checkTaskAssignment, reconcileTeamPrimaries, teamSelection } from "./teamMembership";
-import { localTodayDate } from "@/lib/dateUtils";
+import { localTodayDate, workspaceUtcDay } from "@/lib/dateUtils";
 import { applyLocalTaskEdit, checkedTaskSelections } from "./taskEdit";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
@@ -69,7 +69,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     const season = snapshot.seasons.find((row) => row.id === meeting?.seasonId);
     const { date, entries } = body;
     if (!season || typeof date !== "string" || (meeting?.startAt ?? meeting?.date)?.slice(0, 10) !== date ||
-        date < season.startDate || date > season.endDate || date > new Date().toISOString().slice(0, 10) ||
+        date < season.startDate || date > season.endDate || date > workspaceUtcDay() ||
         !Array.isArray(entries) || !entries.length || entries.length > 500) throw new Error("Check the meeting date and attendees.");
     const seen = new Set<string>();
     let updated = 0;

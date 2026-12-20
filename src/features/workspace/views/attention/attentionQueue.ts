@@ -1,3 +1,4 @@
+import { workspaceNow } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { filterSelectionMatchesTaskPeople } from "@/features/workspace/shared/filters/workspaceFilterUtils";
@@ -47,7 +48,7 @@ const signalLabels: Record<string, string> = {
 };
 
 // Derive each record once so every consumer shares scope, signals and priority.
-export function buildAttentionQueue({ bootstrap, activePersonFilter, projectId, today = new Date(), includeResolvedRisks = false, includeAllUnfinishedTasks = false }: AttentionQueueOptions): AttentionQueueRow[] {
+export function buildAttentionQueue({ bootstrap, activePersonFilter, projectId, today = workspaceNow(), includeResolvedRisks = false, includeAllUnfinishedTasks = false }: AttentionQueueOptions): AttentionQueueRow[] {
   const members = new Map(bootstrap.members.map(member => [member.id, member.name]));
   const projects = new Map(bootstrap.projects.map(project => [project.id, project.name]));
   const tasks = bootstrap.tasks.filter(task => (!projectId || task.projectId === projectId) && filterSelectionMatchesTaskPeople(activePersonFilter, task));

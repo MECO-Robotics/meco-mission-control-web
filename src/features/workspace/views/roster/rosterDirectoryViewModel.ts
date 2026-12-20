@@ -2,7 +2,7 @@ import { isStudentRole } from "@/lib/appUtils/common";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MemberRecord, ResponsibleGroupRecord } from "@/types/recordsOrganization";
 import type { RosterInsightsMember } from "@/types/rosterInsights";
-import { formatLocalDate } from "@/lib/dateUtils";
+import { localTodayDate } from "@/lib/dateUtils";
 
 export type RosterPeopleFilter = "all" | "present" | "available" | "overloaded";
 
@@ -45,7 +45,7 @@ interface DirectoryOptions {
   searchText: string;
 }
 
-export function buildRosterDirectory(options: DirectoryOptions, today = formatLocalDate(new Date())) {
+export function buildRosterDirectory(options: DirectoryOptions, today = localTodayDate()) {
   const { team, peopleFilter, peopleSort, insightById } = options;
   const presentMemberIds = new Set((team.attendanceRecords ?? [])
     .filter(record => record.date === today && record.totalHours > 0)

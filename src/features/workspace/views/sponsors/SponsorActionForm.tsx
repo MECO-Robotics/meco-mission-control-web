@@ -1,3 +1,4 @@
+import { workspaceUtcDay } from "@/lib/dateUtils";
 import { useRef, useState } from "react";
 import { newLocalId } from "@/lib/localWorkspace/commandValues";
 import { actionLabels, type SponsorAgreement, type SponsorCommand, type SponsorDesk } from "./sponsorDesk";
@@ -44,7 +45,7 @@ export function SponsorActionForm({ desk, projectId, record, action, busy, onCha
     {action === "complete" && <>
       <label className="field">Outstanding commitment<select name="commitment" required defaultValue=""><option value="">Select a commitment</option>
         {pending.map(c => <option value={c.id} key={c.id}>{c.title} · due {c.due}</option>)}</select></label>
-      <label className="field">Fulfilled on<input name="date" required type="date" max={new Date().toISOString().slice(0,10)} /></label>
+      <label className="field">Fulfilled on<input name="date" required type="date" max={workspaceUtcDay()} /></label>
     </>}
     {(action === "complete" || action === "handoff" || action === "accept" || action === "withdraw") && <label className="field">
       {action === "complete" ? "Completion evidence or reference" : "Handoff note"}<textarea name="note" required maxLength={600} /></label>}
