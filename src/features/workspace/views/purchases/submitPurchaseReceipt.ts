@@ -1,4 +1,4 @@
-import type { PurchaseItemRecord } from "@/types/recordsInventory";
+import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 
 interface SubmitPurchaseReceiptOptions {
   write: () => Promise<unknown>;
@@ -26,6 +26,28 @@ export function isValidReceiptQuantity(quantity: number, remaining: number, disc
   return Number.isFinite(quantity) && quantity > 0 && quantity <= 1000 &&
     (discretePart ? Number.isInteger(quantity) : normalizeReceiptQuantity(quantity) === quantity) &&
     quantity <= remaining + Number.EPSILON * Math.max(1, Math.abs(remaining)) * 8;
+}
+
+export function receiptStock(item: PurchaseItemRecord, materials: MaterialRecord[]) {
+  return item.kind === "cots-goods" && !item.partDefinitionId && item.materialId
+    ? materials.find(material => material.id === item.materialId) : undefined;
+}
+
+// Pack entry is only a calculator. The order, receipt and retries always count inventory units.
+export function receiptPreview(item: PurchaseItemRecord, materials: MaterialRecord[], count: string, packSize: string | null) {
+  const stock = receiptStock(item, materials);
+  const { remaining } = receiptBalance(item);
+  const discrete = isDiscretePurchaseReceipt(item);
+  const quantity = packSize === null ? Number(count)
+    : stock && Number.isSafeInteger(Number(count)) && Number(count) > 0 &&
+      Number.isSafeInteger(Number(packSize)) && Number(packSize) > 0 ? Number(count) * Number(packSize) : NaN;
+  const valid = remaining !== null && isValidReceiptQuantity(quantity, remaining, discrete);
+  return {
+    stock, discrete, quantity, valid, remaining,
+    unit: discrete ? "parts" : stock?.unit || (item.materialId ? "inventory units" : "service units"),
+    after: valid && stock?.onHandQuantity != null ? sumReceiptQuantities([stock.onHandQuantity, quantity]) : null,
+    outstanding: valid ? Math.max(0, normalizeReceiptQuantity(remaining - quantity)) : null,
+  };
 }
 
 export interface StableReceiptPayload { operationId: string; quantity: number; location: string }
@@ -183,6 +205,6 @@ export async function submitPersistedPurchaseReceipt(options: SubmitPurchaseRece
 export function receiptBalance(item: PurchaseItemRecord) {
   const received = sumReceiptQuantities((item.receipts ?? []).map(receipt => receipt.quantity));
   const remaining = item.quantity === null ? null : Math.max(0, normalizeReceiptQuantity(item.quantity - received));
-  const outstanding = remaining !== null && remaining > 0 && ["ordered", "shipped", "delivered"].includes(item.orderStatus);
+  const outstanding = !item.sourceReference && item.approvalStatus === "approved" && remaining !== null && remaining > 0 && ["ordered", "shipped", "delivered"].includes(item.orderStatus);
   return { received, remaining, outstanding };
 }

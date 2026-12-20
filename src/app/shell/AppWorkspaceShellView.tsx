@@ -136,7 +136,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           bootstrap={c.scopedBootstrap}
           canAssignTasks={Boolean(localMode || canManageTasks)}
           canRecordAttendance={isMentorOrAdmin || localMode === "demo"}
-          canReceivePurchases={c.signedInMember?.role === "mentor" || c.signedInMember?.role === "admin"}
+          canReceivePurchases={isMentorOrAdmin || localMode === "demo"}
           onDeleteRisk={c.handleDeleteRisk}
           onCreateRisk={c.handleCreateRisk}
           onUpdateRisk={c.handleUpdateRisk}

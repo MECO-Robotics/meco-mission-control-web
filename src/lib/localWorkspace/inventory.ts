@@ -1,3 +1,4 @@
+import { workspaceNow } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
 import { refreshLocalTaskState } from "./taskState";
@@ -76,6 +77,9 @@ export function receiveLocalPurchase(snapshot: BootstrapPayload, itemId: string,
     if (prior.quantity !== quantity || prior.location !== location) throw localCommandError("This operationId was already used with a different receipt payload.", 409);
     return { item, receipt: prior };
   }
+  if (item.approvalStatus !== "approved" || item.sourceReference) {
+    throw localCommandError("Choose an approved, active purchase to receive.", 409);
+  }
   const discretePart = item.kind !== "manufacturing-service" && item.partDefinitionId !== null;
   if (discretePart && !Number.isSafeInteger(quantity)) throw localCommandError("Part-instance receipts require a whole number.", 400);
   if (!["ordered", "shipped", "delivered"].includes(item.orderStatus)) throw localCommandError("Only ordered purchases can be received.", 409);
@@ -101,7 +105,7 @@ export function receiveLocalPurchase(snapshot: BootstrapPayload, itemId: string,
       snapshot.partInstances.push({ id: partInstanceId, partDefinitionId: item.partDefinitionId!, intendedSubsystemId: task?.subsystemIds[0] ?? null, intendedMechanismId: null, location: { kind: "stock", location } });
     }
   }
-  const receipt = { id: newLocalId(), operationId, quantity, location, receivedAt: new Date().toISOString(), partInstanceIds };
+  const receipt = { id: newLocalId(), operationId, quantity, location, receivedAt: workspaceNow().toISOString(), partInstanceIds };
   item.receipts = [...receipts, receipt];
   if (material) {
     snapshot.materialTransactions.push({

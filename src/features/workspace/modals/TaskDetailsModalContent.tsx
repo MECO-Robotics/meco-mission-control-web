@@ -1,3 +1,4 @@
+import { taskHandoff } from "../shared/task/handoff";
 import { formatLoggedTime } from "@/lib/dateUtils";
 import { ReportHistoryList } from "../views/workLogs/ReportHistoryList";
 import { ModalDialog } from "@/components/ModalDialog";
@@ -65,13 +66,9 @@ export function TaskDetailsModal({
   const requestLock = useRef(false);
   const qa = onRequestQa ? getTaskQaRequestState(activeTask, signedInMemberId, bootstrap, acknowledgedQaTaskIds) : null;
   const canInlineEdit = Boolean(taskDraft && setTaskDraft);
-  const workHistory = canInlineEdit ? [] : bootstrap.workLogs
-    .filter(log => log.taskId === activeTask.id)
-    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
-  const taskRisks = bootstrap.risks.filter((risk) => risk.relatedTargets.some(
-    (target) => target.kind === "task" && target.id === activeTask.id,
-  ));
-  const linkedRiskIds = new Set(taskRisks.map(risk => risk.id));
+  const { history: workHistory, latest, part, blockers, mitigations, findings, linkedRisks } = taskHandoff(bootstrap, activeTask);
+  const linkedRiskIds = new Set(linkedRisks.map(risk => risk.id));
+  const taskRisks = linkedRisks.filter(risk => !blockers.includes(risk) && !mitigations.includes(risk));
   const taskAuditActions = bootstrap.actions.filter(
     (action) =>
       action.taskId === activeTask.id ||
@@ -116,6 +113,30 @@ export function TaskDetailsModal({
 
         <div className="modal-form task-details-grid" style={{ color: "var(--text-copy)" }}>
           {beforeOverviewContent}
+
+          {showDependencyBlockersSection && (latest || part || blockers.length + mitigations.length + findings.length > 0) && (
+            <section className="modal-wide task-detail-list-shell task-handoff" aria-label="Shift handoff">
+              {latest && <p className="task-detail-copy"><strong>Latest work note · {latest.date}</strong> {latest.notes}
+                {latest.photoUrl && <> <a href={latest.photoUrl} target="_blank" rel="noreferrer">View work evidence</a></>}
+              </p>}
+              {part && <p className="task-detail-copy"><strong>Part</strong> {part.partNumber}{part.revision && " · Rev " + part.revision}</p>}
+              {[...blockers, ...mitigations].map(risk => {
+                const owner = bootstrap.members.find(member => member.id === risk.ownerMemberId)?.name
+                  ?? bootstrap.responsibleGroups.find(group => group.id === risk.ownerGroupId)?.name;
+                const followUp = risk.mitigationTaskId && risk.mitigationTaskId !== activeTask.id
+                  ? bootstrap.tasks.find(task => task.id === risk.mitigationTaskId) : null;
+                return <p className="task-detail-copy" key={risk.id}>
+                  <strong>{blockers.includes(risk) ? "Blocked by" : "This task addresses"}</strong> {risk.title}
+                  {owner && " · " + owner} · {risk.severity} · {risk.status.replaceAll("-", " ")}
+                  {risk.detail && <><br />{risk.detail}</>}
+                  {followUp && <><br /><strong>Follow-up</strong> {followUp.title} · {bootstrap.members.find(member => member.id === followUp.ownerId)?.name ?? "Unassigned"} · {followUp.status.replaceAll("-", " ")}</>}
+                </p>;
+              })}
+              {findings.map(finding => <p key={finding.id} className="task-detail-copy">
+                <strong>Linked QA · {finding.status}</strong> {finding.title}
+              </p>)}
+            </section>
+          )}
 
           <TaskDetailsOverviewSectionView {...sectionProps} />
 

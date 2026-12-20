@@ -22,7 +22,12 @@ export function slipMatches(text: string, items: PurchaseItemRecord[], acknowled
     const rows = title ? lines.filter((_, i) => searchable[i].includes(` ${words(item.title)} `)) : [];
     const quantities = rows.length === 1 ? [...rows[0].matchAll(/\b(?:qty|quantity|shipped)\s*[:#]?\s*(\d+(?:\.\d+)?)(?=\s|$)/gi)] : [];
     const value = Number(quantities[0]?.[1]);
-    const quantity = quantities.length === 1 && isValidReceiptQuantity(value, remaining, isDiscretePurchaseReceipt(item)) ? String(value) : "";
+    const continuation = rows.length === 1 ? lines.slice(lines.indexOf(rows[0]) + 1).find(line => line.trim()) : "";
+    const packaging = /\b(?:packs?|packages?|pkgs?|pks?|boxes|box|cases?|cartons?|bags?|sets?|bundles?)\b|\d\s*(?:pk|pack|[x×]\s*\d|\/?\s*ct\b)/i;
+    const packaged = packaging.test(rows[0] ?? "") ||
+      (!!continuation && !/\b(?:qty|quantity|shipped)\b/i.test(continuation) &&
+        (packaging.test(continuation) || /^\s*[x×]\s*\d/i.test(continuation)));
+    const quantity = !packaged && quantities.length === 1 && isValidReceiptQuantity(value, remaining, isDiscretePurchaseReceipt(item)) ? String(value) : "";
     return [{ item, quantity, reference, row: rows.length === 1 ? rows[0] : "" }];
   });
   // Overlapping product names can match the same line on two orders.

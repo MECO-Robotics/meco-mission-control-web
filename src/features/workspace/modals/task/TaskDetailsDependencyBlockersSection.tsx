@@ -30,14 +30,12 @@ export function TaskDetailsDependencyBlockersSection({
         taskDraft={taskDraft}
         setTaskDraft={setTaskDraft}
       />
-      <section aria-label="Risks affecting this task" className="task-details-risk-links">
-        <h4>Risks affecting this task</h4>
-        {taskRisks.length ? (
-          <ul>{taskRisks.map((risk) => (
-            <li key={risk.id}><strong>{risk.title}</strong> · {risk.severity} · {risk.status}</li>
-          ))}</ul>
-        ) : <p>No linked risks.</p>}
-      </section>
+      {taskRisks.length > 0 && <section aria-label="Other linked risks" className="task-details-risk-links">
+        <h4>Other linked risks</h4>
+        <ul>{taskRisks.map((risk) => (
+          <li key={risk.id}><strong>{risk.title}</strong> · {risk.severity} · {risk.status}</li>
+        ))}</ul>
+      </section>}
     </div>
   );
 }

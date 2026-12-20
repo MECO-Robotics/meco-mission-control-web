@@ -330,6 +330,10 @@ A traveler reinspection identifies the original hold and records the outcome for
 
 ## Running a small meeting
 
+Open a task to see its latest dated work note, owner, related QA and risks. A task assigned to mitigate a risk can proceed unless separately blocked. Schedule offers one Daily recap per meeting day with recorded work. It covers that day across the workspace scope. Work logs uses the current filters. Edit the draft before copying it to Slack. Nothing posts automatically.
+
+In Purchases, review matched slip lines and enter units or count full packs for a linked stock item. Confirm the projected balance and remaining order before submitting. Only inventory units go into the receipt, including on retry. Connected receiving retains its role checks. Demo receipts stay in the tab.
+
 Use Team to assign an existing unowned task to a member or create work for them. In a task, request help through a linked risk. The notification menu gathers assigned help and QA requests. Start a task timer and return to it from the sidebar in the same tab. Review the duration before logging work.
 
 From the Schedule agenda, repeat a meeting as an editable draft for next week. Mentors and administrators can record attendance in one pass for an eligible day. Check only people who attended and adjust the suggested duration to their total for the day across all meetings. Existing totals can be corrected. A conflict requires refreshing before trying again. The demo keeps these edits in the browser.

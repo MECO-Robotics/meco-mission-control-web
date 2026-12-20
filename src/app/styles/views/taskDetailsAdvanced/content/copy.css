@@ -70,3 +70,15 @@
   white-space: nowrap;
   flex: 0 0 auto;
 }
+
+.task-handoff {
+  border-inline-start: 3px solid var(--border-base);
+  padding-inline-start: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.task-handoff strong {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-copy);
+}

@@ -9,6 +9,7 @@ import type { TaskRecord } from "@/types/recordsExecution";
 import { toErrorMessage } from "@/lib/appUtils/common";
 import { MilestonesMilestoneModal } from "@/features/workspace/views/milestones/MilestonesEventModal";
 import { useMilestonesMilestoneModalState } from "@/features/workspace/views/milestones/sections/useMilestonesEventModalState";
+import { isRecapLog, WorkRecap } from "../workLogs/WorkRecap";
 import { MeetingAttendanceModal, attendanceDay } from "./MeetingAttendanceModal";
 import { MeetingScheduleModal } from "./MeetingScheduleModal";
 import { ScheduleAgendaMonthList } from "./ScheduleAgendaMonthList";
@@ -94,6 +95,8 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
   onTaskEditCanceled = () => {},
   onTaskEditSaved = () => {},
 }, ref) {
+  const [recapDay, setRecapDay] = useState<string | null>(null);
+  const recordedDays = useMemo(() => new Set(bootstrap.workLogs.filter(isRecapLog).map(log => log.date)), [bootstrap.workLogs]);
   const [attendanceId, setAttendanceId] = useState<string | null>(null);
   const eligibleMeetings = useMemo(() => new Map((bootstrap.meetings ?? [])
     .filter(meeting => attendance && attendanceDay(meeting, attendance.bootstrap))
@@ -267,6 +270,7 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
             <p className="section-copy">Adjust search, filters, or dates to see more schedule items.</p>
           </div>
         ) : <ScheduleAgendaMonthList groups={agendaMonths} onOpenEvent={openEvent} onRepeatMeeting={repeatMeeting}
+          onRecap={day => recordedDays.has(day) ? () => setRecapDay(day) : undefined}
           onAttendance={id => eligibleMeetings.has(id) ? () => setAttendanceId(id) : undefined} />}
 
       </aside>
@@ -321,6 +325,7 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
         onSubmit={(event) => void handleMeetingSubmit(event)}
         setDraft={setMeetingDraft}
       />
+      {recapDay && <WorkRecap bootstrap={bootstrap} initialDate={recapDay} onClose={() => setRecapDay(null)} />}
       {attendance && attendanceMeeting && (
         <MeetingAttendanceModal key={attendanceMeeting.id} meeting={attendanceMeeting} {...attendance}
           onUnauthorized={onUnauthorized} onClose={() => setAttendanceId(null)} />
