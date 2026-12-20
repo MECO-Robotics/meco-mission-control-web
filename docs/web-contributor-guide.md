@@ -62,6 +62,8 @@ Task search reuses normalized text while the query is active. Replace changed ta
 
 Kanban columns, schedule counts and status sorting follow `shared/task/taskStatusOrder.ts`. Completed and unrecorded tasks keep their status even with stale blocker flags. The board and milestone views share status labels except for the expanded QA label. The status icon derives a default style from its signal when the caller has no underlying task.
 
+For a confirmed title or summary edit, the task editor replaces the row in place and prepends its server audit entry. A matching predecessor lets the editor skip downloading the workspace. Person filters, pending workspace loads, ambiguous retries, audit gaps and changes that can affect other records retain the scoped workspace refresh.
+
 A task creation retry in the same editor reuses the original POST and operation ID. Once the server acknowledges creation, the editor sends changes and dependencies through the same conditional PATCH used for an existing task. The initial dependency list is empty. After a lost PATCH response, retry the submitted edit before applying further changes, including reverts. Every dependency needs a target until explicitly removed. Conflicting additions require a refresh and review.
 
 Milestone task matching evaluates requirement targets once and includes explicit schedule links. Custom requirements associate work without certifying readiness. Published task artifacts satisfy complete and QA-passed requirements. Part iterations come from the part definition.
