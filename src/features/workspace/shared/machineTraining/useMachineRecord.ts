@@ -10,7 +10,7 @@ export interface Qualification {
   id: string; memberId: string; machineId: string; machineName: string; level: Level;
   evidence: string; actorName: string; recordedAt: string;
 }
-export interface Pairing {
+export interface Pairing { machineId: string; operatorId: string; supervisorId: string | null;
   id: string; machineName: string; operatorName: string; supervisorName: string | null; actorName: string; recordedAt: string;
 }
 export interface MachinesProps { machines: { id: string; name: string; location: string }[] }

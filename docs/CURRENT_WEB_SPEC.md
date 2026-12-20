@@ -303,3 +303,13 @@ On a saved outsourced Manufacturing task, open External drawing releases to issu
 ## Part revision dispositions
 
 Edit a saved Parts definition and open Revision change dispositions to review affected jobs and physical parts after changing its catalog revision. Each item retains the location, earlier evidence and decisions for that change. Leads can accept by exception, assign rework or replacement, or change an outstanding assignment. The assigned member signs completion. A different lead or mentor verifies the work or sends it back. Prior inspection evidence keeps its original revision.
+
+## Shop planning and verification
+
+Materials → Material build plan compares named, dated demands for each stock item. Enter additional totals in the material's unit. The temporary plan groups same-day requests, holds back current event spares and the optional reorder floor once, and counts only outstanding visible deliveries due by each date. The download includes the same daily shortages. No inventory is committed.
+
+In the connected part editor, preview an edited revision before saving. The current impact includes affected physical parts, work in progress, outstanding released quantities and prior evidence. If the basis changes, refresh the impact and review it again. Local demo edits have no authoritative preview.
+
+In a paired manufacturing task, enter a future window and duration including setup to find an uninterrupted opening around machine, operator and mentor bookings. Applying a suggestion fills the time fields. Booking still requires a separate confirmation and server checks. Confirm availability, stock and prerequisites separately.
+
+A traveler reinspection identifies the original hold and records the outcome for the quantity advanced or scrapped. The web and platform changes must ship together. Compare fitted hardware identifies changed revisions, different units of the same design and missing revision information. Evidence remains attached to the original capture.

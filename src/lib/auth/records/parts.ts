@@ -16,7 +16,7 @@ export function createPartDefinitionRecord(
 
 export function updatePartDefinitionRecord(
   partDefinitionId: string,
-  payload: Partial<PartDefinitionPayload>,
+  payload: Partial<PartDefinitionPayload> & { revisionBasis?: string },
   onUnauthorized?: () => void,
 ) {
   return requestItem<PartDefinitionRecord, Partial<PartDefinitionPayload>>(
