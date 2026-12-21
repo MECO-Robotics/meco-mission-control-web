@@ -36,7 +36,9 @@ export function TaskEditorCreateProjectSection({
           showAllOption={false}
           singleSelect
           onChange={([id]) => {
-            if (id) applyTaskSelection(bootstrap, changeTaskProject(taskDraft, bootstrap, id), setTaskDraft);
+            if (!id || id === taskDraft.projectId) return;
+            if (taskDraft.photoUrl && !window.confirm("Remove the task photo and switch projects?")) return;
+            applyTaskSelection(bootstrap, changeTaskProject(taskDraft, bootstrap, id), setTaskDraft);
           }}
           options={projectOptions(bootstrap)}
           value={taskDraft.projectId ? [taskDraft.projectId] : []}

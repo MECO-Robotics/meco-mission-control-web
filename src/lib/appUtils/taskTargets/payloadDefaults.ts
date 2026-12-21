@@ -58,6 +58,7 @@ export function changeTaskProject(current: TaskPayload, bootstrap: BootstrapPayl
   return {
     ...current,
     ...projectFields(bootstrap, project, current),
+    photoUrl: "",
     ownerId: owners.find(member => member.id === current.ownerId)?.id ?? null,
     mentorId: mentors.find(member => member.id === current.mentorId)?.id ?? null,
     assigneeIds: current.assigneeIds.filter(id => eligible.has(id)),

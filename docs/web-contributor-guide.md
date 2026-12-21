@@ -56,7 +56,7 @@ Escape in a populated topbar search clears only the query. In compact mode, Esca
 
 Work logs match the displayed project and date, raw date, source reference, record type, participant, task, notes and subsystem. Work logs, Purchases, Parts, Materials and Tools use the same reset behavior as planning views. The filter menu clears view and column filters. The empty result action also clears the query. Parts returns to hiding archived definitions. Purchase column choices use the same labels as their filter predicates, including “Quantity not listed”.
 
-Kanban and Schedule share task search across title, summary, project, subsystem, workstream, priority and status. Clearing menu filters keeps the query. Clearing from an empty result also removes the query. Keep workspace scope, sorting and grouping unchanged.
+Kanban and Schedule share task search across title, summary, checklist steps, project, subsystem, workstream, priority and status. Clearing menu filters keeps the query. Clearing from an empty result also removes the query. Keep workspace scope, sorting and grouping unchanged.
 
 Task search reuses normalized text while the query is active. Replace changed task and label arrays so both views refresh their search text. Schedule computes bar positions and display details only for tasks in the current date range. Agenda and handoff inspection keep their own scope. Draw dependency arrows only when both endpoints are in the grid. Recalculate their positions after layout changes and keep collapsed summary bars clickable through the transparent label layer.
 

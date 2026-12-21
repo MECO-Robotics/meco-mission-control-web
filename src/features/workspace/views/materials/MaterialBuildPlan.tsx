@@ -5,7 +5,7 @@ import { WorkspaceSessionExpiry } from "@/features/workspace/shared/WorkspaceSes
 import { useContext, useEffect, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
-import { materialSupplyPlan, type Demand } from "./materialSupplyPlan";
+import { materialSupplyPlan, planFromSheet, type Demand } from "./materialSupplyPlan";
 
 interface Props {
   materials: MaterialRecord[];
@@ -39,6 +39,9 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
     else rows.splice(index, 1);
     setExtras({ ...extras, [id]: rows });
   }
+  const [sheet, setSheet] = useState("");
+  const pasted = planFromSheet(sheet, materials, quantities);
+  const pastedCount = Object.keys(pasted.quantities).length;
   const [pick, setPick] = useState("");
   const selected = materials.filter(item => Object.hasOwn(quantities, item.id)).map(item => {
     if (local) return item;
@@ -85,6 +88,8 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
       rows.push("Additional request after open orders: " + (plan.requestQuantity === null ? "Review quantities" :
         plan.requestQuantity ? Math.max(1, plan.requestQuantity) : 0));
     }
+    rows.push("", "Reusable per-build quantities (paste the rows below into a new plan)",
+      ...lines.map(({ item }) => [item.name, quantities[item.id], item.unit].join("\t")));
     const url = URL.createObjectURL(new Blob([rows.join("\r\n")], { type: "text/plain;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
@@ -94,16 +99,18 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
   }
 
   return <ModalDialog label="Material build plan" onClose={onClose}>
-    <section className="modal-card modal-panel-surface stock-dialog" style={{ color: "var(--text-copy)" }}>
+    <section className="modal-card modal-panel-surface stock-dialog material-plan" style={{ color: "var(--text-copy)" }}>
       <div className="panel-header compact-header">
         <h2>Material build plan</h2>
-        <button type="button" className="icon-button" onClick={onClose}>Close</button>
+        <button type="button" className="icon-button" aria-label="Close material build plan" onClick={onClose}>×</button>
       </div>
       <div className="modal-form">
         {stockError && <p role="alert">Available stock could not be verified. {stockError}</p>}
-        <label className="field">Identical builds<input type="number" min="1" step="1" value={builds} onChange={event => setBuilds(event.target.value)} /></label>
-        <label className="field">Needed by<input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
-        <label className="checkbox-field modal-wide"><input type="checkbox" checked={keepReserve} onChange={event => setKeepReserve(event.target.checked)} /><span>Keep stock at or above its reorder point</span></label>
+        <div className="modal-wide material-plan-counts">
+          <label className="field">Builds<input type="number" min="1" step="1" value={builds} onChange={event => setBuilds(event.target.value)} /></label>
+          <label className="field">Needed by<input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
+        </div>
+        <label className="checkbox-field modal-wide"><input type="checkbox" checked={keepReserve} onChange={event => setKeepReserve(event.target.checked)} /><span>Keep reorder reserve</span></label>
         <label className="field">Material<select value={pick} onChange={event => setPick(event.target.value)}>
           <option value="">Select material</option>
           {materials.filter(item => !Object.hasOwn(quantities, item.id)).map(item => <option key={item.id} value={item.id}>{item.name} ({item.unit})</option>)}
@@ -112,6 +119,21 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
           setQuantities(current => ({ ...current, [pick]: "" }));
           setPick("");
         }}>Include in plan</button>
+        <details className="modal-wide">
+          <summary>Paste from spreadsheet{sheet.trim() && " · Review pending rows"}</summary>
+          <label className="field">Material name, quantity per build and optional unit (tab-separated, no header)
+            <textarea rows={3} value={sheet} onChange={event => setSheet(event.target.value)} />
+          </label>
+          {pasted.problems.length > 0 && <ul role="status">{pasted.problems.map(problem => <li key={problem}>{problem}</li>)}</ul>}
+          <button className="secondary-action" type="button" disabled={!pastedCount} onClick={() => {
+            setQuantities({ ...quantities, ...pasted.quantities });
+            setPick("");
+            setSheet("");
+          }}>Include {pastedCount} in plan</button>
+        </details>
+        {lines.length > 0 && <button type="button" className="secondary-action modal-wide"
+          disabled={!!sheet.trim() || lines.some(({ plan }) => plan.demand === null)}
+          onClick={downloadPickList}>Download pick and buy list</button>}
         {lines.map(({ item, plan }) => {
           const quantity = plan.requestQuantity ? Math.max(1, plan.requestQuantity) : null;
           return <fieldset key={item.id} className="field modal-wide">
@@ -122,9 +144,9 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
               <label className="field">Job or team<input value={row.label} onChange={e => changeDemand(item.id, i, { ...row, label: e.target.value })} /></label>
               <label className="field">Additional total ({item.unit})<input type="number" min={plan.discrete ? 1 : 0} step={plan.discrete ? 1 : "any"} value={row.quantity} onChange={e => changeDemand(item.id, i, { ...row, quantity: e.target.value })} /></label>
               <label className="field">Due date<input type="date" value={row.day} onChange={e => changeDemand(item.id, i, { ...row, day: e.target.value })} /></label>
-              <button type="button" className="ghost-button" onClick={() => changeDemand(item.id, i)}>Remove demand</button>
+              <button type="button" className="secondary-action" onClick={() => changeDemand(item.id, i)}>Remove demand</button>
             </fieldset>)}
-            <button type="button" className="ghost-button" onClick={() => changeDemand(item.id, extras[item.id]?.length ?? 0, { label: "", quantity: "", day: date })}>Compare another demand</button>
+            <button type="button" className="secondary-action" onClick={() => changeDemand(item.id, extras[item.id]?.length ?? 0, { label: "", quantity: "", day: date })}>Compare another demand</button>
             {plan.schedule.length > 0 && <ol>{plan.schedule.map(row => <li key={row.day}>{describeDay(row)}</li>)}</ol>}
             <p>Available stock: {plan.available ?? "Unknown"} {item.unit}{Boolean(stock[item.id]?.held) && " · Reserved for events: " + stock[item.id].held}</p>
             {Boolean(plan.uncoveredHolds) && <p>Event holds above counted stock: {plan.uncoveredHolds} {item.unit}</p>}
@@ -154,7 +176,6 @@ export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder
             }); }}>Remove {item.name}</button>
           </fieldset>;
         })}
-        <button type="button" className="secondary-action" disabled={!lines.length || lines.some(({ plan }) => plan.demand === null)} onClick={downloadPickList}>Download pick and buy list</button>
         <p className="muted-copy modal-wide">Stock is shared across projects. Incoming quantities use purchase orders visible in this workspace scope. Current holds apply throughout. Closing discards this scenario.</p>
       </div>
     </section>

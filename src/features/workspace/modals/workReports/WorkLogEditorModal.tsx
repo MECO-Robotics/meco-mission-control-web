@@ -1,11 +1,10 @@
-import { ReportTaskField } from "./ReportTaskField";
+import { ReportParticipants, ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkLogPayload } from "@/types/payloads";
 import { PhotoUploadField } from "@/features/workspace/shared/media/PhotoUploadField";
 import { WorkReportEditorActions } from "./WorkReportEditorActions";
-import { FilterDropdown } from "@/features/workspace/shared/filters/FilterDropdown";
 
 interface WorkLogEditorModalProps {
   bootstrap: BootstrapPayload;
@@ -37,7 +36,6 @@ export function WorkLogEditorModal({
     setWorkLogDraft((current) => ({ ...current, hours: Number(value) / 60 }));
   }
   const selectedTask = bootstrap.tasks.find((task) => task.id === workLogDraft.taskId);
-  const participantOptions = bootstrap.members.map((member) => ({ id: member.id, name: member.name }));
 
   return (
     <ModalDialog label="Add work log" onClose={closeWorkLogModal}>
@@ -103,11 +101,8 @@ export function WorkLogEditorModal({
               ))}
             </div>
           </div>
-          <label className="field modal-wide">
-            <span>Participants</span>
-            <FilterDropdown allLabel="Select participants" ariaLabel="Participants" portalMenu compactSummary buttonContent={<span>{workLogDraft.participantIds.length ? `Participants (${workLogDraft.participantIds.length})` : "Select participants"}</span>} onChange={(selection) => setWorkLogDraft((current) => ({ ...current, participantIds: selection }))} options={participantOptions} showAllOption={false} value={workLogDraft.participantIds} />
-            {workLogDraft.participantIds.length ? <small>{workLogDraft.participantIds.map((id) => participantOptions.find((option) => option.id === id)?.name).filter(Boolean).join(", ")}</small> : null}
-          </label>
+          <ReportParticipants members={bootstrap.members} task={selectedTask} value={workLogDraft.participantIds}
+            onChange={participantIds => setWorkLogDraft(current => ({ ...current, participantIds }))} />
           <label className="field modal-wide">
             <span>Notes</span>
             <textarea

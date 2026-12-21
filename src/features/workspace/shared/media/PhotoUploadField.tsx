@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 interface PhotoUploadFieldProps {
   accept?: string;
@@ -19,7 +19,7 @@ export function PhotoUploadField({
 }: PhotoUploadFieldProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ file: File; message: string } | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadGeneration = useRef(0);
@@ -27,17 +27,14 @@ export function PhotoUploadField({
 
   const isVideoUrl = (value: string) => /\.(mp4|mov|webm|m4v|ogv|avi)(\?.*)?$/i.test(value);
 
-  const handleFileChange = async (milestone: ChangeEvent<HTMLInputElement>) => {
-    const input = milestone.currentTarget;
-    const file = input.files?.[0];
-    if (!file) {
-      return;
-    }
+  const upload = async (file: File) => {
+    const input = fileInput.current;
+    if (!input) return;
 
     const generation = ++uploadGeneration.current;
     input.setCustomValidity("Wait for the upload to finish before saving.");
     setIsUploading(true);
-    setErrorMessage(null);
+    setFailure(null);
     setSelectedFileName(file.name);
 
     try {
@@ -48,9 +45,9 @@ export function PhotoUploadField({
     } catch (error) {
       if (generation === uploadGeneration.current) {
         const reason = error instanceof Error ? error.message : "Upload failed.";
-        const message = reason + " Choose a file again or discard the failed upload before saving.";
+        const message = reason + " Retry or discard the failed upload before saving.";
         input.setCustomValidity(message);
-        setErrorMessage(message);
+        setFailure({ file, message });
       }
     } finally {
       if (generation === uploadGeneration.current) {
@@ -104,22 +101,28 @@ export function PhotoUploadField({
         <input
           ref={fileInput}
           accept={accept}
-          onChange={handleFileChange}
+          onChange={event => {
+            const file = event.target.files?.[0];
+            if (file) void upload(file);
+          }}
           type="file"
         />
-        {!currentUrl && !isUploading && !errorMessage && emptyAction}
+        {failure && <button className="secondary-action" type="button" onClick={() => void upload(failure.file)}>
+          Retry upload
+        </button>}
+        {!currentUrl && !isUploading && !failure && emptyAction}
         <button
           className="secondary-action"
-          disabled={isUploading || (!currentUrl && !errorMessage)}
+          disabled={isUploading || (!currentUrl && !failure)}
           type="button"
           onClick={() => {
             fileInput.current?.setCustomValidity("");
             setSelectedFileName("");
-            setErrorMessage(null);
-            if (!errorMessage) onChange("");
+            setFailure(null);
+            if (!failure) onChange("");
           }}
         >
-          {errorMessage ? "Discard failed upload" : "Clear file"}
+          {failure ? "Discard failed upload" : "Clear file"}
         </button>
         {selectedFileName ? (
           <span style={{ color: "var(--text-copy)", fontSize: "0.85rem" }}>
@@ -130,9 +133,9 @@ export function PhotoUploadField({
       {isUploading ? (
         <p style={{ margin: 0, color: "var(--text-copy)" }}>Uploading...</p>
       ) : null}
-      {errorMessage ? (
+      {failure ? (
         <p role="alert" style={{ margin: 0, color: "var(--status-danger-text)" }}>
-          {errorMessage}
+          {failure.message}
         </p>
       ) : null}
     </label>

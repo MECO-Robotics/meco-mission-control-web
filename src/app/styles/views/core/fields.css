@@ -116,7 +116,32 @@ dialog.modal-scrim {
 dialog.modal-scrim:not([open]) { display: none; }
 dialog.modal-scrim::backdrop { background: transparent; }
 
+.material-plan-counts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.75rem;
+}
+
+.material-plan-counts .field,
+.material-plan-counts input {
+  min-width: 0;
+}
+
 @media (max-width: 640px), (pointer: coarse) {
+  .modal-card.material-plan .panel-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+  }
+
+  .material-plan .panel-header h2 {
+    font-size: 1.125rem;
+  }
+
+  .material-plan fieldset > p {
+    margin: 0.25rem 0;
+  }
+
   .modal-card.stock-dialog button,
   .modal-card.stock-dialog label:has(input[type="checkbox"]) {
     min-height: 44px;

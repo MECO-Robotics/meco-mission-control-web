@@ -34,7 +34,9 @@ export function BatchTraveler({ taskId, quantity, process, members }: { taskId: 
       quantity: hold.remaining, holdId: hold.id,
     })),
   ] : [];
-  const from = available.find(item => item.key === selected);
+  const singleStation = available.length === 1 && available[0].source === "waiting";
+  const from = singleStation ? available[0] : available.find(item => item.key === selected);
+  const remaining = from && from.quantity - Number(rework) - Number(scrap);
 
   function clearMovement() {
     setSelected("");
@@ -91,13 +93,17 @@ export function BatchTraveler({ taskId, quantity, process, members }: { taskId: 
         <p>{traveler.quantity} pieces · Finished {traveler.finished} · Scrapped {traveler.scrapped}</p>
         <ol>{traveler.stages.map((station, index) => <li key={index}>{station.name} · Waiting {station.waiting} · Rework {station.rework}</li>)}</ol>
         {access?.canMove && available.length > 0 && <>
-          <label className="field">Move from<select value={selected} onChange={event => { clearMovement(); setSelected(event.target.value); }}>
+          <label className="field">Move from<select disabled={singleStation || busy} value={from?.key ?? ""} onChange={event => { clearMovement(); setSelected(event.target.value); }}>
             <option value="">Select source operation</option>
             {available.map(item => <option key={item.key} value={item.key}>{item.name} · {item.source} ({item.quantity})</option>)}
           </select></label>
           {from && <>
           <label className="field">{from.stage === traveler.stages.length - 1 ? "Finish" : "Advance to " + traveler.stages[from.stage + 1].name}
             <input type="number" min="0" step="1" value={advance} onChange={event => setAdvance(event.target.value)} /></label>
+          {from.source === "waiting" && remaining !== undefined && Number.isSafeInteger(remaining) &&
+            remaining > 0 && remaining <= from.quantity && Number(advance) !== remaining &&
+            <button type="button" className="secondary-action" disabled={busy}
+              onClick={() => setAdvance(String(remaining))}>Fill remaining · {remaining}</button>}
           {from.source === "waiting" && <label className="field">Hold for rework<input type="number" min="0" step="1" value={rework} onChange={event => setRework(event.target.value)} /></label>}
           <label className="field">Scrap<input type="number" min="0" step="1" value={scrap} onChange={event => setScrap(event.target.value)} /></label>
           {from.source === "rework" && <p>Reinspect before advancing. Record the correction, check performed and result for this quantity.</p>}

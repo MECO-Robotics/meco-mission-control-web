@@ -39,7 +39,7 @@ Keep season and project scope in the sidebar selector. Open a competition milest
 
 - Start a timer on a task and stop it from the sidebar or task details. Review the start date and minutes before saving. The timer survives reloads in this tab until a confirmed save or explicit discard.
 - Open a task to record work in minutes. The default participant is the signed-in member. Work logs → plus → Draft daily recap includes board changes and recorded entries for the chosen date, even without a meeting. With filters, it summarizes matching entries across pages. Shared task time counts once and inferred hours are excluded.
-- Summary is optional. When the task title is empty, choose Read title from photo and select one recognized line. In Purchases, users with receiving access can choose Scan packing slip from the plus menu. The English reader runs on demand in a local browser worker. Review suggested quantities against the shipment and confirm the location. Reuse one scan for multiple lines and confirm each location. Enter unclear lines manually.
+- Summary is optional. Open Checklist or photo entry to paste one step per line or scan a printed list. With a blank title, choose a line or use the first line as title and review the rest as steps. With a title, import steps into an empty checklist. Steps are searchable from Kanban and Schedule. Changing projects removes attached task photos after confirmation. In Purchases, users with receiving access can choose Scan packing slip from the plus menu. The English reader runs on demand in a local browser worker. Review suggested quantities against the shipment and confirm the location. Reuse one scan for multiple lines and confirm each location. Enter unclear lines manually.
 - Download a bin label from a material or tool editor using a shared workspace address. A scan identifies an item and never changes stock. Materials → plus → Reorder low stock prepares a purchase draft for review. Review remaining quantities on linked orders before requesting more.
 - In Match scouting, import a single-event Blue Alliance match JSON file or paste qualification rows. Leads can share reviewed schedules across worksheets, match briefs and inspections. Redownload worksheets after changes. Use match number followed by the three red and three blue team numbers, separated by commas, tabs or spaces. Official assignments take precedence. Without assigned shifts, scouts can use the same priority list and choose different ranks. The offline worksheet offers the next uncovered match and preselects the team. Verify substitutions before saving. Export and import submissions as before.
 
@@ -225,6 +225,8 @@ The inventory item editor contains a physical count sheet for its bin. A signed-
 
 ## Material build planning
 
+Paste spreadsheet cells without headers using the exact material name, quantity per build and optional matching unit. Correct ambiguous names, duplicate lines, incompatible units and invalid quantities before including the rows. Pasting affects the scenario only. The downloaded pick list ends with reusable per-build rows for a future plan. Reconfirm dates, reserves and extra jobs each time. Historical purchases do not count as open supply.
+
 In Materials, **Plan build** compares per-build quantities for selected materials
 with shared stock and an optional reorder reserve. Countable items require whole numbers for each build and additional job. A fractional reserve rounds the shortage up to the next unit. Measured stock still permits fractions. Choosing a need-by date shows
 the unreceived quantities on visible raw-material orders due by that day. A downloadable pick and buy list records inputs, stock locations, dated
@@ -264,6 +266,8 @@ People records in a shared workspace retain machine-specific signed introduction
 In a saved in-house manufacturing task, Machine operator pairing uses the existing owner and assignees. A supervised operator needs a distinct, independently qualified task participant on the same machine. The signing mentor or admin chooses the supervisor. An independently qualified student assigned to the task can supervise a pairing when the reviewer authorizes it. The task mentor can also supervise when independently qualified. Pairings retain their sign-offs and flag a subsequent change in qualification or task participation when reopened or refreshed.
 
 ## Manufacturing batch travelers
+
+A new manufacturing draft uses the single active definition linked through the selected parts and its catalog stock where available. Choose unresolved fields explicitly. The traveler selects a sole waiting station. Fill remaining subtracts scrap and rework from its waiting count. Review counts and confirm the movement separately.
 
 In a shared workspace, open an in-house manufacturing task’s advanced details to see its batch traveler. A lead, mentor or admin starts the batch with its saved piece count and ordered operations. Assigned operators and those supervisors can move part of a batch forward, hold pieces at the current station for rework, or record scrap. A reason accompanies each hold or scrap. Advancing at the last operation records finished pieces. Movement history records the time, operator, quantities and reason. A stale movement requires refreshing and selecting a source again. Task completion and QA remain separate decisions.
 
@@ -330,7 +334,11 @@ A traveler reinspection identifies the original hold and records the outcome for
 
 ## Running a small meeting
 
-If a photo upload fails, choose the file again or discard the failed upload before saving. Discarding a failed replacement retains the earlier attachment.
+Work logs and QA reports list assigned people first. Choose actual participants individually. A help request can reuse the latest recorded note for review before sending.
+
+In event debriefs, logs in the event window come first. Use a short work note as a starting observation. Open pit defects link to the specific inspection. Sponsor agreements list outstanding commitments by due date and let their leads go directly to the evidence form. Grant applications show outstanding reports across awards, with the selected obligation ready for its lead to record a submission. For outreach, choose Period summary and award snapshot to copy saved figures and sources for a date range without freezing a snapshot.
+
+If a photo upload fails, retry the same file in the open editor, choose another or discard the failed upload before saving. Discarding a failed replacement retains the earlier attachment.
 
 Open a task to see the latest recorded note and photo independently, with assignments, open QA and test findings, and related risks. A task assigned to mitigate a risk can proceed unless separately blocked. Schedule offers one Daily recap per meeting day with logged work or dated task, risk or QA activity. The task handoff and recap identify pending QA requests and the assigned reviewer. A QA report can reuse a dated photo from the selected task’s recorded work. Changing tasks removes the attachment. Review the evidence and enter the inspection result separately. The recap lists open help requests with the reason and assigned mentor and flags attached photos without copying their URLs. Only work logs contribute time and participants. Current status may differ from the status on that date. It covers that day across the workspace scope. Applying a person, subsystem or search filter in Work logs excludes board updates from the recap. Edit the draft before copying it to Slack. Nothing posts automatically.
 
@@ -344,6 +352,6 @@ Repeat next week carries the displayed local start and end times forward seven c
 
 Attendance follows the Schedule day, including local times near UTC midnight. The first confirmation sets a missing meeting date. A reviewer seeing a different date cannot enter another batch for the same meeting.
 
-From the Schedule agenda, repeat a meeting as an editable draft for next week. Mentors and administrators can record attendance in one pass for an eligible day. Check only people who attended and adjust the suggested duration to their total for the day across all meetings. Existing totals can be corrected. A conflict requires refreshing before trying again. The demo keeps these edits in the browser.
+Expand a meeting in the Schedule agenda to read or copy its local time, location and description. Repeat a meeting as an editable draft for next week. Mentors and administrators can record attendance in one pass for an eligible day. Check only people who attended and adjust the suggested duration to their total for the day across all meetings. Existing totals can be corrected. Set default hours once for new entries. Individual corrections and existing totals stay separate. A failed save refreshes totals and preserves unaffected selections. Uncheck changed entries to review their current totals and remove unavailable attendees before retrying. The demo keeps these edits in the browser.
 
 A packing slip can suggest multiple lines. Check quantities and storage locations before receiving. Work photos and videos use configured media storage on the connected workspace. Slip and task text recognition can run without storing a photo.

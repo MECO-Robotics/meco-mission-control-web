@@ -4,7 +4,7 @@ import { dailyRecap } from "../../workLogs/WorkRecap";
 import { taskHelp } from "../../../shared/task/taskRequests";
 import { taskHandoff } from "../../../shared/task/handoff";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MeetingAttendanceModal } from "../MeetingAttendanceModal";
+import { attendanceBatch, MeetingAttendanceModal } from "../MeetingAttendanceModal";
 import { nextWeek, ScheduleAgendaPanel } from "../ScheduleAgendaPanel";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import type { TaskCalendarEvent } from "../taskCalendarEvents";
@@ -14,7 +14,10 @@ function renderAgenda(startDate: string, endDate: string | null, selectedDate?: 
     id: date,
     title: `Meeting ${date}`,
     start: `${date}T18:00:00`,
-    extendedProps: { recordId: date, type: "meeting", contextLabel: null },
+    extendedProps: { recordId: date, type: "meeting", contextLabel: null, meeting: {
+      id: date, seasonId: "season", projectIds: [], title: "Build", meetingType: "build",
+      startAt: date + "T18:00:00", endAt: "2026-05-01", location: "Tool room", description: "Bring guards",
+    } },
   }));
   const bootstrap = createBootstrap();
   const log = { id: "log", taskId: "task", participantIds: [], notes: "First sample cut.", hours: 1, date: "2026-04-30" };
@@ -43,6 +46,8 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   expect(markup).toContain('<dialog aria-label="Schedule agenda"');
   expect(markup).toContain('class="modal-card schedule-agenda-modal"');
   expect(markup).toContain("Repeat next week");
+  expect(markup).toContain("Copy meeting plan");
+  expect(markup).toContain("– 2026-05-01\nTool room\nBring guards");
   expect(markup).toContain("Daily recap");
   expect(renderAgenda("2026-04-01", "2026-04-30", "2026-04-01")).not.toContain("Daily recap");
   expect(markup).toContain('>Close</button>');
@@ -148,6 +153,23 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   expect(rows).toContain('value="2.5"');
   expect(rows).toContain("Save changes (0)");
   expect(rows).not.toContain("Past member");
+  const edits = new Map([
+    ["student-1", { previousHours: null, name: "Student" }],
+    ["lead-1", { previousHours: 1.5, name: "Lead Student", hours: "1.75" }],
+  ]);
+  const batch = () => attendanceBatch(bootstrap, meeting.seasonId, date, "2", edits);
+  expect(batch().entries).toEqual(expect.arrayContaining([
+    { memberId: "student-1", previousHours: null, totalHours: 2 },
+    { memberId: "lead-1", previousHours: 1.5, totalHours: 1.75 },
+  ]));
+  bootstrap.attendanceRecords[0].totalHours = 3;
+  expect(batch().entries).toHaveLength(0);
+  expect(batch().rows.find(row => row.memberId === "lead-1")?.changed).toBe(true);
+  edits.delete("lead-1");
+  expect(batch().entries).toEqual([{ memberId: "student-1", previousHours: null, totalHours: 2 }]);
+  edits.set("old", { name: "Past member", previousHours: null });
+  expect(batch().unavailable.has("old")).toBe(true);
+  expect(batch().entries).toHaveLength(0);
   Object.assign(meeting, { date: "2024-04-29" });
   expect(attendance()).toContain("Attendance · 2024-04-29");
   expect(attendance()).not.toContain("Save changes");

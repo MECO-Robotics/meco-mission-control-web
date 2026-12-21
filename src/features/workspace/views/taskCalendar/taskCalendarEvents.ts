@@ -16,6 +16,7 @@ export type TaskCalendarEventType =
 
 export interface TaskCalendarEventProps {
   contextLabel: string | null;
+  meeting?: BootstrapPayload["meetings"][number];
   priority?: string;
   recordId: string;
   status?: string;
@@ -130,6 +131,7 @@ export function buildTaskCalendarEvents({
       return {
         extendedProps: {
           contextLabel,
+          meeting,
           recordId: meeting.id,
           status: meeting.meetingType,
           type: "meeting",

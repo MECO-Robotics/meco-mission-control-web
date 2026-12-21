@@ -48,7 +48,7 @@ export function useFilteredWorkspaceTasks(bootstrap: BootstrapPayload, {
     const subsystemById = indexRecordsById(subsystems);
     const workstreamById = indexRecordsById(workstreams);
     return tasks.map(task => [
-      task.title, task.summary, task.status, task.priority, projectById[task.projectId]?.name,
+      task.title, task.summary, ...(task.checklistItems ?? []), task.status, task.priority, projectById[task.projectId]?.name,
       ...task.subsystemIds.map(id => subsystemById[id]?.name),
       ...task.workstreamIds.map(id => workstreamById[id]?.name),
     ].join(" ").toLowerCase());

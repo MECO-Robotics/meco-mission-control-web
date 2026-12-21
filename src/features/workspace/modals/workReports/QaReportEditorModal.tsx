@@ -1,12 +1,11 @@
 import { localTodayDate, parseLocalDate } from "@/lib/dateUtils";
 import { taskWorkHistory } from "../../shared/task/handoff";
-import { ReportTaskField } from "./ReportTaskField";
+import { ReportParticipants, ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
 import { useMemo, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { QaReportPayload } from "@/types/payloads";
 import { PhotoUploadField } from "@/features/workspace/shared/media/PhotoUploadField";
-import { FilterDropdown } from "@/features/workspace/shared/filters/FilterDropdown";
 
 interface QaReportEditorModalProps {
   bootstrap: BootstrapPayload;
@@ -40,7 +39,6 @@ export function QaReportEditorModal({
   const workPhoto = history?.photo;
   const source = qaReportDraft.photoUrl && history?.recorded.find(log => log.photoUrl === qaReportDraft.photoUrl);
   const disableSave = isSavingQaReport || !selectedTask || !qaReportDraft.participantIds.length || !bootstrap.members.length;
-  const participantOptions = bootstrap.members.map((member) => ({ id: member.id, name: member.name }));
 
   return (
     <ModalDialog label="Add QA report" onClose={closeQaReportModal}>
@@ -115,11 +113,8 @@ export function QaReportEditorModal({
               value={qaReportDraft.createdAt ? localTodayDate(new Date(qaReportDraft.createdAt)) : ""}
             />
           </label>
-          <label className="field modal-wide">
-            <span>Participants</span>
-            <FilterDropdown allLabel="Select participants" ariaLabel="Participants" portalMenu compactSummary buttonContent={<span>{qaReportDraft.participantIds.length ? `Participants (${qaReportDraft.participantIds.length})` : "Select participants"}</span>} onChange={(selection) => setQaReportDraft((current) => ({ ...current, participantIds: selection }))} options={participantOptions} showAllOption={false} value={qaReportDraft.participantIds} />
-            {qaReportDraft.participantIds.length ? <small>{qaReportDraft.participantIds.map((id) => participantOptions.find((option) => option.id === id)?.name).filter(Boolean).join(", ")}</small> : null}
-          </label>
+          <ReportParticipants members={bootstrap.members} task={selectedTask} value={qaReportDraft.participantIds}
+            onChange={participantIds => setQaReportDraft(current => ({ ...current, participantIds }))} />
           <small className="modal-wide">{canReviewQa ? "Choose whether to save, submit, or approve this report." : "Submit this report for review by a mentor or admin."}</small>
           <label className="field modal-wide">
             <span>Notes</span>
