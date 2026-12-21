@@ -145,7 +145,7 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     } finally {
       operation.finish();
     }
-  }, [activePurchaseId, bootstrap, closePurchaseModal, handleUnauthorized, purchaseDraft, purchaseFinalCost, purchaseModalMode, setDataMessage, beginOperation, acknowledgeCreate]);
+  }, [bootstrap, closePurchaseModal, handleUnauthorized, purchaseDraft, purchaseFinalCost, purchaseModalMode, setDataMessage, beginOperation, acknowledgeCreate]);
 
   return {
     purchaseModalMode,
