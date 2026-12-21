@@ -301,7 +301,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
       <PurchaseTable onClearResults={activeFilterCount || search.trim() ? clearResults : undefined} bootstrap={bootstrap} filterMotionClass={filterMotionClass} searchMatchCount={matches.length} context={context} openEditPurchaseModal={openEditPurchaseModal} canReceivePurchases={canReceivePurchases} onReceive={openReceipt} acknowledgedReceiptIds={acknowledgedReceiptIds} pagination={pagination} columnFilters={columnFilters} columnOptions={columnOptions} setColumnFilter={setColumnFilter} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
       {slip && !receivingItem && canReceivePurchases && !receiptScopeChanged && !receiptViewScopeChanged &&
         <SlipDialog materials={bootstrap.materials} lines={slip} onLines={setSlip} items={bootstrap.purchaseItems} acknowledged={acknowledgedReceiptIds} onReceive={openReceipt} onClose={() => setSlip(null)} />}
-      {receivingItem && preview && canReceivePurchases ? <ModalDialog label={`Receive ${receivingItem.title}`} onClose={closeReceiptDialog} dismissOnBackdrop><form className="modal-card" onSubmit={submitReceipt}>
+      {receivingItem && preview && canReceivePurchases ? <ModalDialog label={`Receive ${receivingItem.title}`} onClose={closeReceiptDialog} dismissOnBackdrop><form className="modal-card stock-dialog" onSubmit={submitReceipt}>
         <div className="panel-header compact-header"><h2>Receive {receivingItem.title}</h2><button className="secondary-action" type="button" onClick={closeReceiptDialog}>Close</button></div>
         {preview.stock && <>
           <p>{preview.stock.name} · {preview.remaining ?? "Unknown"} {preview.unit} remaining on order</p>

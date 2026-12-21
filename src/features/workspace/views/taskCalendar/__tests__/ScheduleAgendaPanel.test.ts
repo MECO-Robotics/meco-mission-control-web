@@ -1,6 +1,7 @@
 import { retestLocalFinding, submitLocalQaReport } from "@/lib/localWorkspace/qualityAssurance";
 import React from "react";
 import { dailyRecap } from "../../workLogs/WorkRecap";
+import { taskHelp } from "../../../shared/task/taskRequests";
 import { taskHandoff } from "../../../shared/task/handoff";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MeetingAttendanceModal } from "../MeetingAttendanceModal";
@@ -105,6 +106,13 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   bootstrap.testFindings[0].riskId = hold.id;
   retest("pass", "shared");
   expect(hold.status).toBe("open");
+  const request = taskHelp(task, "mentor-1", "Need alignment help");
+  bootstrap.risks.push({ ...request, id: "help", createdAt: "2026-04-06T18:00", updatedAt: "2026-04-07T18:00", resolvedAt: null });
+  expect(dailyRecap("2026-04-06", undefined, bootstrap)).toContain(request.title + " · Assigned to Mentor · Need alignment help");
+  const photoDay = dailyRecap("2026-04-07", undefined, bootstrap);
+  expect(photoDay.match(/Help requested/g)).toHaveLength(1);
+  expect(photoDay).toContain("Photo attached in Work logs");
+  expect(dailyRecap("2026-04-08", bootstrap.workLogs, bootstrap)).toContain("Assigned to Mentor");
   bootstrap.seasons[0].startDate = "2024-01-01";
   bootstrap.seasons[0].endDate = "2024-04-30";
   const date = "2024-04-30";

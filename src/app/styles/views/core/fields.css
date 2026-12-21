@@ -115,3 +115,18 @@ dialog.modal-scrim {
 
 dialog.modal-scrim:not([open]) { display: none; }
 dialog.modal-scrim::backdrop { background: transparent; }
+
+@media (max-width: 640px), (pointer: coarse) {
+  .modal-card.stock-dialog button,
+  .modal-card.stock-dialog label:has(input[type="checkbox"]) {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-card.stock-dialog label:has(input[type="checkbox"]) {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+}
