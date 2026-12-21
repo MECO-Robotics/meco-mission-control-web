@@ -132,7 +132,7 @@ export function TeamCard({
             aria-label={`${formatHours(capacity)} planned weekly capacity; one week covers ${Math.round(coverage)}% of ${formatHours(remaining)} estimated hours remaining`}
           >
             <span
-              className="team-metric-pie is-capacity"
+              className="team-metric-pie"
               style={{ "--team-metric-progress": `${coverage}%` } as React.CSSProperties}
               aria-hidden="true"
             />

@@ -63,7 +63,7 @@
 .worklog-summary-task-link {
   border: 0;
   background: transparent;
-  color: var(--meco-blue);
+  color: var(--text-accent);
   font: inherit;
   font-weight: 600;
   text-align: left;

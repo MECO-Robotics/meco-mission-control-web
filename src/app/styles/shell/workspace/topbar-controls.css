@@ -59,11 +59,11 @@
 
 .workspace-topbar-zoom-button.icon-button:hover:not(:disabled) {
   background: transparent;
-  color: var(--official-blue);
+  color: var(--text-accent);
 }
 
 .workspace-topbar-zoom-button.icon-button:focus-visible {
-  outline: 2px solid var(--official-blue);
+  outline: 2px solid var(--status-info-text);
   outline-offset: 1px;
 }
 
@@ -160,7 +160,7 @@
 
 .topbar-add-menu-icon {
   display: inline-flex;
-  color: var(--meco-blue);
+  color: var(--text-accent);
 }
 
 @media (max-width: 880px) {

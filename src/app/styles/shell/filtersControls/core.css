@@ -46,7 +46,7 @@
   max-width: 100%;
   min-width: 0;
   padding: 0.1rem 0.12rem 0.1rem 0.42rem;
-  border: 1px solid rgba(15, 28, 52, 0.12);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: var(--bg-row-alt);
   overflow: visible;
@@ -73,48 +73,38 @@
 }
 
 .toolbar-filter-dropdown.is-active {
-  background: rgba(22, 71, 142, 0.08);
-  border-color: var(--official-blue);
+  background: var(--meco-soft-blue);
+  border-color: var(--text-accent);
 }
 
 .filter-tone-info {
   --filter-tone-bg: var(--status-info-bg);
-  --filter-tone-bg-active: color-mix(in srgb, var(--status-info-bg) 72%, var(--status-info-text));
   --filter-tone-border: color-mix(in srgb, var(--status-info-text) 30%, transparent);
   --filter-tone-foreground: var(--status-info-text);
-  --filter-tone-check: var(--status-info-text);
 }
 
 .filter-tone-success {
   --filter-tone-bg: var(--status-success-bg);
-  --filter-tone-bg-active: color-mix(in srgb, var(--status-success-bg) 72%, var(--status-success-text));
   --filter-tone-border: color-mix(in srgb, var(--status-success-text) 30%, transparent);
   --filter-tone-foreground: var(--status-success-text);
-  --filter-tone-check: var(--status-success-text);
 }
 
 .filter-tone-warning {
   --filter-tone-bg: var(--status-warning-bg);
-  --filter-tone-bg-active: color-mix(in srgb, var(--status-warning-bg) 72%, var(--status-warning-text));
   --filter-tone-border: color-mix(in srgb, var(--status-warning-text) 30%, transparent);
   --filter-tone-foreground: var(--status-warning-text);
-  --filter-tone-check: var(--status-warning-text);
 }
 
 .filter-tone-danger {
   --filter-tone-bg: var(--status-danger-bg);
-  --filter-tone-bg-active: color-mix(in srgb, var(--status-danger-bg) 72%, var(--status-danger-text));
   --filter-tone-border: color-mix(in srgb, var(--status-danger-text) 30%, transparent);
   --filter-tone-foreground: var(--status-danger-text);
-  --filter-tone-check: var(--status-danger-text);
 }
 
 .filter-tone-neutral {
   --filter-tone-bg: var(--status-neutral-bg);
-  --filter-tone-bg-active: color-mix(in srgb, var(--status-neutral-bg) 72%, var(--status-neutral-text));
   --filter-tone-border: color-mix(in srgb, var(--status-neutral-text) 30%, transparent);
   --filter-tone-foreground: var(--status-neutral-text);
-  --filter-tone-check: var(--status-neutral-text);
 }
 
 .toolbar-filter-dropdown.filter-tone-info,
@@ -132,8 +122,7 @@
 .toolbar-filter-dropdown.filter-tone-warning.is-active,
 .toolbar-filter-dropdown.filter-tone-danger.is-active,
 .toolbar-filter-dropdown.filter-tone-neutral.is-active {
-  background: var(--filter-tone-bg-active);
-  border-color: var(--filter-tone-border);
+  background: color-mix(in srgb, var(--filter-tone-bg) 94%, var(--filter-tone-foreground));
 }
 
 .toolbar-filter-dropdown.filter-tone-info .toolbar-filter-icon,
@@ -163,5 +152,5 @@
 }
 
 .toolbar-filter-dropdown.is-active .toolbar-filter-icon {
-  color: var(--official-blue);
+  color: var(--text-accent);
 }

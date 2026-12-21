@@ -39,11 +39,10 @@
 .sidebar-project-option[data-active="true"] {
   background: var(--meco-soft-blue);
   border-color: rgba(22, 71, 142, 0.22);
-  color: var(--meco-blue);
+  color: var(--text-accent);
 }
 
 .sidebar-project-option:disabled {
   opacity: 0.64;
   cursor: not-allowed;
 }
-

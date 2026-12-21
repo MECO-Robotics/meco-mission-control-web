@@ -45,10 +45,22 @@
   --row-bg: var(--bg-row-stripe);
 }
 
-.ops-row:is(:hover, :focus-visible) {
+button.ops-row:disabled {
+  cursor: default;
+  transform: none;
+}
+
+.ops-row:is(button:enabled, summary, .editable-row-clickable):hover {
   position: relative;
   z-index: 1;
-  box-shadow: inset 0 0 0 1px var(--border-base);
+  box-shadow: inset 0 0 0 1px var(--border-grid);
+}
+
+.ops-row:focus-visible,
+.table-sort-button:focus-visible,
+.table-pagination :is(button, select):focus-visible {
+  outline: 2px solid var(--status-info-text);
+  outline-offset: -2px;
 }
 
 .purchase-table {
@@ -119,7 +131,7 @@
 .table-sort-arrow {
   display: inline-block;
   width: 0.55rem;
-  color: var(--official-blue);
+  color: var(--text-accent);
   font-size: 0.72rem;
   font-weight: 800;
   line-height: 1;

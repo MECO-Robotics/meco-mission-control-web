@@ -158,7 +158,7 @@ export function WorkflowView({
 
           {filteredRows.map((row) => (
             (() => {
-              const accentColor = row.workstream.color ?? "var(--meco-blue)";
+              const accentColor = row.workstream.color ?? "var(--text-accent)";
 
               return (
                 <div
@@ -184,7 +184,6 @@ export function WorkflowView({
                     borderBottom: "1px solid var(--border-base)",
                     color: "var(--text-copy)",
                     background: "var(--row-bg, var(--bg-panel))",
-                    boxShadow: `inset 4px 0 0 ${accentColor}`,
                   }}
                 >
                   <TableCell label="Workflow">
@@ -204,7 +203,7 @@ export function WorkflowView({
                           marginTop: "0.2rem",
                           flexShrink: 0,
                           background: accentColor,
-                          boxShadow: "0 0 0 1px rgba(15, 23, 42, 0.08)",
+                          boxShadow: "0 0 0 1px var(--border-strong)",
                         }}
                       />
                       <span style={{ display: "grid", gap: "0.2rem" }}>

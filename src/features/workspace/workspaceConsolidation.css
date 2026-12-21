@@ -17,8 +17,8 @@
 .people-attendance-summary { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; width: 100%; min-width: 0; }
 .people-attendance-days { display: flex; align-items: center; gap: .28rem; }
 .people-attendance-day { display: block; width: .78rem; height: .78rem; border: 1px solid var(--border-base); border-radius: 2px; background: var(--bg-panel); }
-.people-attendance-day.is-attended { border-color: var(--official-blue); background: var(--official-blue); }
-.people-attendance-day.is-missed { border-color: var(--official-red); background: var(--official-red); }
+.people-attendance-day.is-attended { border-color: var(--status-info-chart); background: var(--status-info-chart); }
+.people-attendance-day.is-missed { border-color: var(--status-danger-text); background: var(--status-danger-text); }
 .people-attendance-day.is-upcoming { border-color: var(--text-muted); background: var(--text-muted); }
 .people-attendance-day.is-not-scheduled { border-color: var(--border-base); background: var(--bg-panel); }
 .roster-section-title h2 { margin: 0; font-size: .95rem; }
@@ -48,23 +48,21 @@
 .team-actions-menu-panel .icon-button { width: 34px; height: 34px; }
 .team-card-header > .metric-grid { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.5rem; margin-left: auto; }
 .team-card .metric-grid > div { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--text-copy); }
-.team-card .team-task-pie { flex: 0 0 1.35rem; width: 1.35rem; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--team-task-open-chart) 0deg var(--team-task-open-end), var(--team-task-blocked-chart) var(--team-task-open-end) var(--team-task-blocked-end), var(--team-task-overdue-chart) var(--team-task-blocked-end) var(--team-task-overdue-end), var(--official-blue) var(--team-task-overdue-end) 360deg); }
+.team-card .team-task-pie { flex: 0 0 1.35rem; width: 1.35rem; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--team-task-open-chart) 0deg var(--team-task-open-end), var(--team-task-blocked-chart) var(--team-task-open-end) var(--team-task-blocked-end), var(--team-task-overdue-chart) var(--team-task-blocked-end) var(--team-task-overdue-end), var(--status-info-chart) var(--team-task-overdue-end) 360deg); }
 .team-card .team-task-pie.is-empty { background: var(--border-base); }
 .team-card .team-task-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; color: var(--text-copy); font-size: .72rem; white-space: nowrap; }
 .team-card .team-task-legend > span { display: inline-flex; align-items: baseline; gap: .18rem; }
 .team-card .team-task-legend > button { display: inline-flex; align-items: baseline; gap: .25rem; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; }
-.team-card .team-task-legend > button:focus-visible { outline: 2px solid var(--official-blue); outline-offset: 2px; }
-.team-card .team-task-open-filter:hover, .team-card .team-task-open-filter[aria-pressed="true"] { color: var(--official-blue); }
-.team-card .team-task-legend strong { color: var(--text-title); font-variant-numeric: tabular-nums; }
+.team-card .team-task-legend > button:focus-visible, .team-member-load:focus-visible { outline: 2px solid var(--status-info-text); outline-offset: 2px; }
+.team-card .team-task-legend > button[aria-pressed="true"] { color: var(--text-link); text-decoration: underline; text-underline-offset: .18em; }
+.team-card .team-task-legend > button:hover { color: var(--text-link-hover); }
+.team-member-load:hover { background: var(--bg-row-alt); }
+.team-card .metric-grid strong { color: var(--text-title); font-size: .92rem; font-variant-numeric: tabular-nums; }
 .team-card .team-task-open-filter strong { color: var(--team-task-open-text); }
 .team-card .team-task-status-filter strong.is-blocked { color: var(--team-task-blocked-text); }
 .team-card .team-task-status-filter strong.is-overdue { color: var(--team-task-overdue-text); }
-.team-card .team-task-status-filter:hover, .team-card .team-task-status-filter[aria-pressed="true"], .team-member-load:hover { background: var(--bg-row-alt); }
-.team-card .team-task-status-filter[aria-pressed="true"] { color: var(--official-blue); }
-.team-card .metric-grid .team-metric-label { color: var(--text-copy); font-size: .74rem; line-height: 1.15; }
-.team-card .metric-grid strong { color: var(--text-title); font-size: .92rem; font-variant-numeric: tabular-nums; }
-.team-card .team-metric-pie { flex: 0 0 1.15rem; width: 1.15rem; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--team-metric-color) var(--team-metric-progress), var(--border-base) 0); }
-.team-card .team-metric-pie.is-capacity { --team-metric-color: var(--official-blue); }
+.team-card .team-metric-label { font-size: .74rem; line-height: 1.15; }
+.team-card .team-metric-pie { flex: 0 0 1.15rem; width: 1.15rem; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--status-info-chart) var(--team-metric-progress), var(--border-base) 0); }
 .team-load { display: grid; grid-template-columns: minmax(0, 1fr); }
 .team-member-counts { margin-left: .45rem; color: var(--text-copy); font-size: .76rem; font-weight: 400; white-space: nowrap; }
 .team-member-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0 .75rem; }
@@ -81,7 +79,7 @@
 .team-member-capacity.is-at-capacity { color: var(--status-warning-text); font-weight: 600; }
 .team-member-capacity.is-over-capacity { color: var(--status-danger-text); font-weight: 600; }
 .team-capacity-track { flex-basis: 100%; height: .3rem; overflow: hidden; border-radius: 3px; background: var(--border-base); }
-.team-capacity-track i { display: block; height: 100%; background: var(--official-blue); }
+.team-capacity-track i { display: block; height: 100%; background: var(--status-info-chart); }
 .team-capacity-track.is-at-capacity i { background: var(--status-warning-text); }
 .team-capacity-track.is-over-capacity i { background: var(--status-danger-text); }
 .team-card > details, .team-member-section { border-top: 1px solid var(--border-base); }
@@ -110,7 +108,7 @@
 .workspace-presentation-controls button, .workspace-record-list .ghost-button, .people-member-context .ghost-button { font: inherit; min-height: 40px; padding: .45rem .8rem; border: 1px solid var(--border-base); border-radius: 7px; background: var(--bg-panel); color: var(--text-title); cursor: pointer; }
 .workspace-presentation-controls button:hover, .workspace-record-list .ghost-button:hover, .people-member-context .ghost-button:hover { background: var(--bg-row-alt); }
 .workspace-presentation-controls button:disabled { opacity: .55; cursor: default; }
-.workspace-presentation-controls button:focus-visible, .workspace-record-list button:focus-visible, .workspace-disclosure summary:focus-visible { outline: 2px solid var(--official-blue); outline-offset: 2px; }
+.workspace-presentation-controls button:focus-visible, .workspace-record-list button:focus-visible, .workspace-disclosure summary:focus-visible { outline: 2px solid var(--status-info-text); outline-offset: 2px; }
 @media (max-width: 700px) { .task-queue-view { --task-queue-board-mobile-column-width: min(13.5rem, calc(100vw - 3rem)); } .task-queue-view .task-queue-board-column { min-width: var(--task-queue-board-mobile-column-width); max-width: var(--task-queue-board-mobile-column-width); } .task-queue-view .task-queue-board-card { white-space: normal; } }
 
 .people-workload-details { overflow-wrap: anywhere; color: var(--text-copy); }

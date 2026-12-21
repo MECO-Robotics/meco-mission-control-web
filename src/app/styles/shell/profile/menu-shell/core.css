@@ -72,7 +72,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(22, 71, 142, 0.14);
-  color: var(--official-blue);
+  color: var(--text-accent);
   font-size: 1.1rem;
   font-weight: 700;
 }

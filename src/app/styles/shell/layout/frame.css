@@ -1,3 +1,7 @@
+:root.dark-mode {
+  color-scheme: dark;
+}
+
 .page-shell {
   --shell-topbar-height: 58px;
   --shell-sidebar-expanded-width: 156px;

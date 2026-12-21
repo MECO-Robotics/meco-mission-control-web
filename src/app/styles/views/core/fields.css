@@ -1,7 +1,7 @@
 .member-action-button:hover,
 .member-action-button:focus-visible {
   background: rgba(22, 71, 142, 0.08);
-  color: var(--official-blue);
+  color: var(--text-accent);
   outline: none;
 }
 
@@ -47,7 +47,6 @@
     var(--control-select-arrow-size) var(--control-select-arrow-size);
   background-repeat: no-repeat;
   cursor: pointer;
-  color-scheme: light;
   border-radius: var(--control-select-radius);
   padding: var(--control-select-form-padding-block) var(--control-select-padding-inline-end) var(--control-select-form-padding-block) var(--control-select-padding-inline-start);
 }
@@ -66,10 +65,6 @@
 .field select option {
   background: var(--bg-panel);
   color: var(--text-title);
-}
-
-.page-shell.dark-mode .field select {
-  color-scheme: dark;
 }
 
 .field textarea {

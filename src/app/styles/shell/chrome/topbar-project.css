@@ -2,7 +2,3 @@
   background: var(--bg-panel);
   color: var(--text-title);
 }
-
-.page-shell.dark-mode .table-pagination-size select {
-  color-scheme: dark;
-}
