@@ -101,6 +101,13 @@ describe("purchase receiving UI", () => {
     expect(receiptPreview(screws, [{ ...long, unit: "ft" }], "0.5", null)).toMatchObject({ valid: true, after: 68.5 });
     const line = { ...screws, title: "Socket screws" };
     expect(slipMatches("Socket screws Qty 0.5", [line], new Set(), stock)[0].quantity).toBe("");
+    const scannedCount = (title: string) => slipMatches(title + " Qty 25", [{ ...screws, title }], new Set(), stock)[0].quantity;
+    expect(scannedCount(long.name)).toBe("25");
+    expect(scannedCount(short.name)).toBe("25");
+    expect(scannedCount("M3 × 8 mm screw")).toBe("25");
+    for (const title of [long.name + " 25-pack", long.name + " 2 x 25", "2 x 25 socket screws", "10-32 x 25 screws"]) {
+      expect(scannedCount(title)).toBe("");
+    }
     const pack = receiptPreview(screws, stock, "1", "25");
     expect(pack).toMatchObject({ stock: long, quantity: 25, after: 93, outstanding: 25, valid: true });
     expect(pack).toEqual(receiptPreview(screws, stock, "25", null));

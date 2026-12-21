@@ -96,6 +96,12 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   expect(bootstrap.tasks[0].isBlocked).toBe(false);
   retest("fail", "reopened");
   expect(bootstrap.tasks[0].isBlocked).toBe(true);
+  bootstrap.testFindings[0].status = "open";
+  bootstrap.testFindings[0].retests?.pop();
+  const handoff = dailyRecap("2026-04-10", [{ ...log, id: "handoff", date: "2026-04-10", notes: "" }], bootstrap);
+  expect(handoff).toContain("Open Test: Spin");
+  expect(handoff).toContain("Open QA: " + bootstrap.qaFindings[1].title);
+  expect(handoff).not.toContain("Open QA: Bearing fit");
   bootstrap.testFindings[0].riskId = hold.id;
   retest("pass", "shared");
   expect(hold.status).toBe("open");

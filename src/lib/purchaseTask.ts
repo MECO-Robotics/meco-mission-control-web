@@ -1,6 +1,6 @@
 import { robotManufacturingProject } from "@/lib/taskDisciplines";
 import type { BootstrapPayload } from "@/types/bootstrap";
-import type { PurchaseKind } from "@/types/common";
+import type { PurchaseKind, PurchaseOrderStatus } from "@/types/common";
 import type { TaskRecord } from "@/types/recordsExecution";
 
 import type { PurchaseItemRecord } from "@/types/recordsInventory";
@@ -15,4 +15,13 @@ export function purchaseTaskError(kind: PurchaseKind, task: TaskRecord, bootstra
   }
   if (task.manufacturingDetails?.fulfillmentSource === "outsourced" && robotManufacturingProject(bootstrap, task)) return null;
   return "Outsourced manufacturing purchases require a Robot Manufacturing task marked for outsourced fulfillment.";
+}
+
+export function orderOptions(current: PurchaseOrderStatus, approved: boolean) {
+  const options: PurchaseOrderStatus[] = [current];
+  if (current === "not-ordered" && approved) options.push("ordered");
+  if (current === "ordered") options.push("shipped");
+  if (current === "shipped") options.push("delivered");
+  if (current !== "delivered" && current !== "cancelled") options.push("cancelled");
+  return options;
 }

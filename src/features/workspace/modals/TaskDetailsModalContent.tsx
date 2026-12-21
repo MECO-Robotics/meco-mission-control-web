@@ -131,8 +131,8 @@ export function TaskDetailsModal({
                   {followUp && <><br /><strong>Follow-up</strong> {followUp.title} · {assignmentLabel(bootstrap, followUp)} · {followUp.status.replaceAll("-", " ")}</>}
                 </p>;
               })}
-              {findings.map(finding => <p key={finding.id} className="task-detail-copy">
-                <strong>Linked QA · {finding.status}</strong> {finding.title}
+              {findings.map(finding => <p key={finding.kind + ":" + finding.id} className="task-detail-copy">
+                <strong>Linked {finding.kind} · {finding.status}</strong> {finding.title}
               </p>)}
             </section>
           )}
