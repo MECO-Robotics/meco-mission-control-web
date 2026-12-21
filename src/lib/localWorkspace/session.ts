@@ -10,7 +10,7 @@ import { refreshLocalTaskState } from "./taskState";
 
 const STORAGE_KEY = "meco.local-demo.v1";
 export const DEMO_STOCK_RETRY_PREFIX = "meco.local-demo.stock-retry.v1:";
-const SNAPSHOT_SCHEMA_VERSION = 5;
+const SNAPSHOT_SCHEMA_VERSION = 6;
 export type LocalWorkspaceMode = "demo" | "tutorial" | null;
 type Workspace = { mode: Exclude<LocalWorkspaceMode, null>; snapshot: BootstrapPayload | null; tutorialStockRetries?: Map<string, MaterialTransactionPayload>; readError?: Error; ready: Promise<void> | null };
 let active: Workspace | null = null;

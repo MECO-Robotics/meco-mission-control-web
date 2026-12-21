@@ -17,6 +17,8 @@ import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 
 interface RobotMapViewProps {
   onUnauthorized: () => void;
+  openTask: (task: BootstrapPayload["tasks"][number]) => void;
+  seasonId: string | null;
   bootstrap: BootstrapPayload;
   availableRobotProjects?: BootstrapPayload["projects"];
   onCreateRobot?: () => void;
@@ -51,6 +53,8 @@ interface RobotMapViewProps {
 
 export function RobotMapView({
   onUnauthorized,
+  openTask,
+  seasonId,
   bootstrap,
   availableRobotProjects,
   onCreateRobot,
@@ -244,8 +248,11 @@ export function RobotMapView({
             cadViewer={(onOrbitingChange) => (
               <CadFileViewer
                 embeddedInMap
-                importPlacement="topbar"
-                loadSeedMainAssembly={selectedProjectId === "project-robot-2026" || (selectedProjectId === null && availableRobotProjects?.length === 1 && availableRobotProjects[0]?.id === "project-robot-2026")}
+                seasonId={seasonId}
+                robotProjects={availableRobotProjects ?? []}
+                records={bootstrap}
+                openPart={openEditPartInstanceModal}
+                openTask={openTask}
                 key={cadWorkspaceKey}
                 additionalTopbarActions={[
                   makeAddMenuAction("Add subsystem", openCreateSubsystemModal),

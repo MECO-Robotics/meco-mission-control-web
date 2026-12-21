@@ -62,7 +62,7 @@ it("keeps linked tasks and parts after deleting a mechanism and reopening the of
 
 it("isolates tutorial changes, resets its baseline, and restores demo edits on exit", async () => {
   const stale = { ...seed, materials: [] };
-  data.set("meco.local-demo.v1", JSON.stringify({ schemaVersion: 4, baseline: stale, snapshot: stale }));
+  data.set("meco.local-demo.v1", JSON.stringify({ schemaVersion: 5, baseline: stale, snapshot: stale }));
   data.set(timerKey("demo"), "old task");
   data.set(timerKey("signed-in"), "independent");
   expect((await read()).materials[0].name).toBe("Original");

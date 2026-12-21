@@ -19,7 +19,7 @@ import { PART_DEFINITION_COLUMNS, type PartsViewProps, type PartDefinitionColumn
 
 const emptyColumnFilters: PartDefinitionColumnFilters = { name: [], number: [], revision: [], iteration: [], type: [], material: [] };
 
-export function PartsView({ bootstrap, openCreatePartDefinitionModal, openEditPartDefinitionModal, openEditPartInstanceModal, openCreatePartInstanceModal, mechanismsById, partDefinitionsById, subsystemsById }: PartsViewProps) {
+export function PartsView({ bootstrap, openOccurrence, openCreatePartDefinitionModal, openEditPartDefinitionModal, openEditPartInstanceModal, openCreatePartInstanceModal, mechanismsById, partDefinitionsById, subsystemsById }: PartsViewProps) {
   const [partSearch, setPartSearch] = useRememberedViewState("parts.partSearch", "");
   const [showArchivedPartDefinitions, setShowArchivedPartDefinitions] = useRememberedViewState("parts.showArchivedPartDefinitions", false);
   const [partSubsystem, setPartSubsystem] = useRememberedViewState<string[]>("parts.partSubsystem", []);
@@ -107,7 +107,7 @@ export function PartsView({ bootstrap, openCreatePartDefinitionModal, openEditPa
       <div className="workspace-section-heading"><h2>{selected.name}</h2><button className="ghost-button" onClick={() => setSelectedId(null)} type="button">Close</button></div>
       <p>{selected.partNumber} · Revision {selected.revision} · {selected.type}</p><p>{selected.description}</p>
       <button className="ghost-button" onClick={() => { setSelectedId(null); openEditPartDefinitionModal(selected); }} type="button">Edit definition</button>
-      <h3>Installed instances</h3>
+      <h3>Part instances</h3>
       {instances.length ? <ul className="workspace-record-list">{instances.map(instance => {
         const location = instance.location;
         const locationLabel = location.kind === "installed"
@@ -115,7 +115,11 @@ export function PartsView({ bootstrap, openCreatePartDefinitionModal, openEditPa
           : location.kind === "stock" || location.kind === "repair" || location.kind === "retired"
             ? `${location.kind} · ${location.location ?? "No location"}`
             : location.kind;
-        return <li key={instance.id}><div><strong>{selected.name} · {instance.id}</strong><small>{locationLabel} · Readiness: {instance.readinessStatus ?? "not assessed"}</small></div><button className="ghost-button" type="button" onClick={() => { setSelectedId(null); openEditPartInstanceModal?.(instance); }}>Edit instance</button></li>;
+        return <li key={instance.id}><div><strong>{selected.name} · {instance.id}</strong><small>{locationLabel} · Readiness: {instance.readinessStatus ?? "not assessed"}</small></div>
+          {openOccurrence && !selected.isArchived && /^step-occurrence-\d+$/.test(instance.id) &&
+            <button className="ghost-button" type="button" onClick={() => { setSelectedId(null); openOccurrence(instance.id); }}>Show in CAD</button>}
+          <button className="ghost-button" type="button" onClick={() => { setSelectedId(null); openEditPartInstanceModal?.(instance); }}>Edit instance</button>
+        </li>;
       })}</ul> : <p>No physical instances yet.</p>}
       {openCreatePartInstanceModal ? <div className="workspace-presentation-controls"><label>Mechanism <select aria-label="Allocate to mechanism" value={mechanismId} onChange={event => setMechanismId(event.target.value)}><option value="">Choose mechanism</option>{bootstrap.mechanisms.map(mechanism => <option key={mechanism.id} value={mechanism.id}>{subsystemsById[mechanism.subsystemId]?.name} / {mechanism.name}</option>)}</select></label><button className="primary-action" disabled={!mechanismsById[mechanismId]} type="button" onClick={() => { const mechanism = mechanismsById[mechanismId]; if (mechanism) { setSelectedId(null); openCreatePartInstanceModal(mechanism, selected.id); } }}>Add instance</button></div> : null}
     </section></ModalDialog> : null}

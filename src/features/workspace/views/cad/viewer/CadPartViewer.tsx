@@ -1,4 +1,8 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { getLocalWorkspaceMode, subscribeLocalWorkspace } from "@/lib/localWorkspace/session";
+import type { BootstrapPayload } from "@/types/bootstrap";
+import { CadSelection } from "./CadSelection";
+import { isDemoRobot, resolveDemoLinks, type DemoAssembly } from "./demoAssembly";
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 import type { TopbarAddMenuAction } from "@/features/workspace/shared/ui/WorkspaceTopbarAddMenu";
 import { buildTopbarAddMenuActions, makeAddMenuAction } from "@/features/workspace/shared/topbar";
@@ -10,7 +14,7 @@ import { CadViewCube } from "./CadViewCube";
 import type { CadViewOrientation, CadViewPreset } from "./CadPartScene";
 import { buildCadPartLabelMappings } from "./cadPartLabelMapping";
 import { useCadWebGLSupport } from "./cadWebGLSupport";
-import { loadBundledAssemblyHierarchy, loadBundledMainAssembly, loadOptimizedRobotPreview } from "./loadBundledCadFile";
+import { downloadBundledStep, loadBundledAssemblyHierarchy, loadBundledMainAssembly, loadOptimizedRobotPreview } from "./loadBundledCadFile";
 import type { CadStepMappingRecord } from "../model/cadStepTypes";
 import type { MechanismRecord, SubsystemRecord } from "@/types/recordsOrganization";
 import "./cadPartViewer.css";
@@ -22,12 +26,24 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() { return this.state.failed ? <p role="alert">3D display is unavailable. Enable WebGL and reload to try again.</p> : this.props.children; }
 }
 
-function FileViewer({ file, search = "", assemblyMetadata = false, includeBundledMappings = false, mappings = [], mappingPartDefinitions, mappingSubsystems = [], mappingMechanisms = [], onOrbitingChange, ...imageTargets }: { file: File; search?: string; assemblyMetadata?: boolean; includeBundledMappings?: boolean; mappings?: CadStepMappingRecord[]; mappingPartDefinitions?: CadPartImageTargets["partDefinitions"]; mappingSubsystems?: SubsystemRecord[]; mappingMechanisms?: MechanismRecord[]; onOrbitingChange?: (isOrbiting: boolean) => void } & CadPartImageTargets) {
+interface ViewerProps extends CadPartImageTargets {
+  search?: string;
+  demo?: DemoAssembly;
+  mappings?: CadStepMappingRecord[];
+  mappingPartDefinitions?: CadPartImageTargets["partDefinitions"];
+  mappingSubsystems?: SubsystemRecord[];
+  mappingMechanisms?: MechanismRecord[];
+  onOrbitingChange?: (isOrbiting: boolean) => void;
+}
+
+function FileViewer({ file, search = "", demo, mappings = [], mappingPartDefinitions, mappingSubsystems = [], mappingMechanisms = [], onOrbitingChange, ...imageTargets }: ViewerProps & { file: File }) {
+  const bundled = Boolean(demo);
   const webglAvailable = useCadWebGLSupport();
   const [geometry, setGeometry] = useState<{ meshes: CadMesh[]; root: CadAssemblyNode } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selectedMeshes, setSelectedMeshes] = useState<number[]>([]);
-  const [isolated, setIsolated] = useState(false);
+  const [requested] = useState(() => bundled ? new URLSearchParams(window.location.search).get("occurrence") : null);
+  const [selection, setSelectedMeshes] = useState<number[] | null>(null);
+  const [isolated, setIsolated] = useState(Boolean(requested));
   const [wireframe, setWireframe] = useState(false);
   const [reset, setReset] = useState(0);
   const [viewRequest, setViewRequest] = useState<{ preset: CadViewPreset; key: number }>({ preset: "iso", key: 0 });
@@ -44,22 +60,28 @@ function FileViewer({ file, search = "", assemblyMetadata = false, includeBundle
       : import("./loadCadGeometry").then(({ loadCadGeometry }) => loadCadGeometry(file, controller.signal));
     void loadGeometry.then(async (result) => {
       if (!result.meshes || !result.root) throw new Error("The CAD geometry reader returned no preview meshes.");
-      const bundledRoot = optimized && assemblyMetadata
-        ? await loadBundledAssemblyHierarchy(result.meshes).catch(() => null)
+      const bundledRoot = optimized && bundled
+        ? await loadBundledAssemblyHierarchy(result.meshes)
         : null;
       if (!controller.signal.aborted) setGeometry({ meshes: result.meshes, root: bundledRoot ?? result.root });
     }).catch((cause: Error) => {
       if (!controller.signal.aborted) setError(cause.message);
     });
     return () => controller.abort();
-  }, [assemblyMetadata, file]);
+  }, [bundled, file]);
   const meshes = geometry?.meshes ?? null;
   const root = geometry?.root;
   const mappedPartNames = useMemo(
-    () => buildCadPartLabelMappings(mappingPartDefinitions ?? imageTargets.partDefinitions ?? [], mappings, includeBundledMappings, mappingSubsystems, mappingMechanisms),
-    [imageTargets.partDefinitions, includeBundledMappings, mappingMechanisms, mappingPartDefinitions, mappingSubsystems, mappings],
+    () => buildCadPartLabelMappings(mappingPartDefinitions ?? imageTargets.partDefinitions ?? [], mappings, mappingSubsystems, mappingMechanisms),
+    [imageTargets.partDefinitions, mappingMechanisms, mappingPartDefinitions, mappingSubsystems, mappings],
   );
+  const records = demo?.records;
+  const links = useMemo(() => records && geometry ? resolveDemoLinks(geometry.root, geometry.meshes.length, records) : undefined, [records, geometry]);
+  const initialIndex = !selection && requested && links
+    ? Array.from(links).find(([, row]) => row.instance.id === requested)?.[0] : undefined;
+  const selectedMeshes = selection ?? (initialIndex === undefined ? [] : [initialIndex]);
   const selected = selectedMeshes.length === 1 ? selectedMeshes[0] : null;
+  const link = selected === null ? undefined : links?.get(selected);
   const select = (indices: number[] | number | null) => {
     const next = indices === null ? [] : [...new Set(Array.isArray(indices) ? indices : [indices])];
     setSelectedMeshes(next);
@@ -67,23 +89,30 @@ function FileViewer({ file, search = "", assemblyMetadata = false, includeBundle
   };
   return <>
     <p className="cad-viewer-filename">{file.name} · {file.name.toLowerCase().endsWith(".glb") ? "Optimized glTF preview" : "STEP file preview · Dimensions in millimeters"}</p>
-    {error ? <p role="alert">{error}</p> : !meshes || !root ? <p role="status">{file.name.toLowerCase().endsWith(".glb") ? "Loading optimized model…" : "Preparing part geometry…"}</p> : <>
+    {error && <p role="alert">{error}</p>}
+    {!meshes || !root ? error ? null : <p role="status">{file.name.toLowerCase().endsWith(".glb") ? "Loading optimized model…" : "Preparing part geometry…"}</p> : <>
       <div className="cad-viewer-toolbar">
+        {bundled && <button type="button" className="secondary-action" onClick={() => {
+          setError(null);
+          void downloadBundledStep().catch(() => setError("Could not download the original STEP file."));
+        }}>Download STEP</button>}
         <button type="button" className="secondary-action" onClick={() => setReset((value) => value + 1)}>Fit view</button>
         <button type="button" className="secondary-action" aria-pressed={wireframe} onClick={() => setWireframe(!wireframe)}>Wireframe</button>
         <button type="button" className="secondary-action" disabled={selectedMeshes.length === 0} aria-pressed={isolated} onClick={() => setIsolated(!isolated)}>Isolate selection</button>
         <button type="button" className="secondary-action" disabled={selectedMeshes.length === 0} onClick={() => select(null)}>Show all</button>
       </div>
+      {requested && !selection && !link && <p role="status">This occurrence is no longer linked to the assembly.</p>}
+      {link && demo && <CadSelection assembly={demo} link={link} />}
       <div className="cad-viewport-layout">
-        <CadAssemblyTree meshes={meshes} root={root} search={search} selected={selectedMeshes} onSelect={(indices) => select(indices)} mappedPartNames={mappedPartNames} />
+        <CadAssemblyTree links={links} meshes={meshes} root={root} search={search} selected={selectedMeshes} onSelect={(indices) => select(indices)} mappedPartNames={mappedPartNames} />
         <div className="cad-viewer-canvas" role="group" aria-label={`3D preview of ${file.name}, ${meshes.length} parts`}>
           <SceneBoundary><Suspense fallback={<p role="status">Loading 3D viewer…</p>}>
-            <CadPartScene meshes={meshes} selected={selected} selectedMeshes={selectedMeshes} isolated={isolated} wireframe={wireframe} reset={reset} viewRequest={viewRequest} webglAvailable={webglAvailable} onSelect={(index) => select(index)} onOrbitingChange={onOrbitingChange} onOrientationChange={webglAvailable ? undefined : setViewOrientation} />
+            <CadPartScene meshes={meshes} selected={selected} selectedMeshes={selectedMeshes} isolated={isolated && selectedMeshes.length > 0} wireframe={wireframe} reset={reset} viewRequest={viewRequest} webglAvailable={webglAvailable} onSelect={(index) => select(index)} onOrbitingChange={onOrbitingChange} onOrientationChange={webglAvailable ? undefined : setViewOrientation} />
           </Suspense></SceneBoundary>
           <CadViewCube orientation={viewOrientation} onView={changeView} showFaces={!webglAvailable} />
         </div>
       </div>
-      <CadPartImageAssignment key={selected ?? "assembly"} mesh={selected === null ? null : meshes[selected]} {...imageTargets} />
+      <CadPartImageAssignment key={String(selected) + ":" + (link?.part.id ?? "")} linkedId={link?.part.id} mesh={selected === null ? null : meshes[selected]} {...imageTargets} />
       <p>Drag to rotate · Scroll to zoom · Right-drag to pan. Select components from the assembly tree or model.</p>
     </>}
   </>;
@@ -98,105 +127,82 @@ export function EmptyCadViewer({ onOrbitingChange }: { onOrbitingChange?: (isOrb
   </div>;
 }
 
-export function CadPartViewer({
-  file,
-  search,
-  assemblyMetadata = false,
-  includeBundledMappings = false,
-  mappings = [],
-  mappingPartDefinitions,
-  mappingSubsystems,
-  mappingMechanisms,
-  onOrbitingChange,
-  ...imageTargets
-}: { file: File | null; search?: string; assemblyMetadata?: boolean; includeBundledMappings?: boolean; mappings?: CadStepMappingRecord[]; mappingPartDefinitions?: CadPartImageTargets["partDefinitions"]; mappingSubsystems?: SubsystemRecord[]; mappingMechanisms?: MechanismRecord[]; onOrbitingChange?: (isOrbiting: boolean) => void } & CadPartImageTargets) {
+export function CadPartViewer({ file, ...props }: ViewerProps & { file: File | null }) {
   const [current, setCurrent] = useState({ file, key: 0 });
   if (current.file !== file) setCurrent({ file, key: current.key + 1 });
   return <section className="cad-card cad-part-viewer" aria-label="CAD part viewer">
-    {file ? <FileViewer key={current.key} file={file} search={search} assemblyMetadata={assemblyMetadata} includeBundledMappings={includeBundledMappings} mappings={mappings} mappingPartDefinitions={mappingPartDefinitions} mappingSubsystems={mappingSubsystems} mappingMechanisms={mappingMechanisms} onOrbitingChange={onOrbitingChange} {...imageTargets} /> : <EmptyCadViewer onOrbitingChange={onOrbitingChange} />}
+    {file ? <FileViewer key={current.key} file={file} {...props} /> : <EmptyCadViewer onOrbitingChange={props.onOrbitingChange} />}
   </section>;
 }
 
 export function CadFileViewer({
-  importPlacement = "inline",
   embeddedInMap = false,
-  loadSeedMainAssembly = false,
+  robotProjects, records, openPart, openTask,
   projectId,
   seasonId,
   onOpenCadWorkspace,
   additionalTopbarActions = [],
   onOrbitingChange,
-  mappings = [],
   ...imageTargets
 }: {
   embeddedInMap?: boolean;
-  loadSeedMainAssembly?: boolean;
+  robotProjects: BootstrapPayload["projects"];
   projectId?: string | null;
   seasonId?: string | null;
-  importPlacement?: "inline" | "topbar";
   onOpenCadWorkspace?: () => void;
   additionalTopbarActions?: TopbarAddMenuAction[];
   onOrbitingChange?: (isOrbiting: boolean) => void;
-  mappings?: CadStepMappingRecord[];
-} & CadPartImageTargets) {
-  const navigationParams = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
-  const previewProjectId = projectId === undefined ? navigationParams?.get("project") : projectId;
-  const previewSeasonId = seasonId ?? navigationParams?.get("season");
-  const [file, setFile] = useState<File | null>(null);
-  const [seedLoadMessage, setSeedLoadMessage] = useState<string | null>(null);
+} & CadPartImageTargets & DemoAssembly) {
+  const mode = useSyncExternalStore(subscribeLocalWorkspace, getLocalWorkspaceMode, () => null);
+  const bundled = !!mode && (!seasonId || seasonId === "default-season") && isDemoRobot(robotProjects, projectId);
+  const remote = embeddedInMap && !mode;
+  const [upload, setUpload] = useState<File | null>(null);
+  const [preview, setPreview] = useState<{ file: File | null; bundled: boolean }>();
+  const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const shouldLoadSeedMainAssembly = embeddedInMap || loadSeedMainAssembly;
   useEffect(() => {
-    if (!shouldLoadSeedMainAssembly) {
-      setFile(null);
-      setSeedLoadMessage(null);
-      return;
-    }
-    let isActive = true;
-    setSeedLoadMessage(embeddedInMap ? "Loading optimized robot CAD…" : "Loading the 2026 robot assembly…");
-    const loadPreview = embeddedInMap
-      ? loadOptimizedRobotPreview({ projectId: previewProjectId, seasonId: previewSeasonId, allowBundledFallback: loadSeedMainAssembly })
-      : loadBundledMainAssembly();
-    void loadPreview.then((seededFile) => {
-      if (!isActive) return;
-      setFile((current) => current ?? seededFile);
-      setSeedLoadMessage(null);
+    if (!bundled && !remote) return;
+    let active = true;
+    setMessage("Loading optimized robot CAD…");
+    const load = bundled ? loadBundledMainAssembly() : loadOptimizedRobotPreview({ projectId, seasonId });
+    void load.then(file => {
+      if (!active) return;
+      setPreview({ file, bundled });
+      setMessage("");
     }).catch((error: unknown) => {
-      if (isActive) setSeedLoadMessage(error instanceof Error ? error.message : String(error));
+      if (active) setMessage(error instanceof Error ? error.message : String(error));
     });
-    return () => { isActive = false; };
-  }, [embeddedInMap, loadSeedMainAssembly, previewProjectId, previewSeasonId, shouldLoadSeedMainAssembly]);
+    return () => { active = false; };
+  }, [bundled, remote, projectId, seasonId]);
+  const file = upload ?? ((bundled || remote) && preview?.bundled === bundled ? preview.file : null);
+  const demo = !upload && bundled && file ? { records, openPart, openTask } : undefined;
   return <div className={`cad-local-viewer${embeddedInMap ? " cad-local-viewer-embedded" : ""}`}>
     {!embeddedInMap ? <TopbarResponsiveSearch ariaLabel="Search CAD parts" onChange={setSearch} placeholder="Search CAD parts…" value={search} /> : null}
-    {importPlacement === "topbar" ? (
-      <>
-        <input
-          accept=".step,.stp"
-          hidden
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          ref={fileInputRef}
-          type="file"
-        />
-        <WorkspaceTopbarAddMenu
-          actions={buildTopbarAddMenuActions(
-            makeAddMenuAction("Import STEP file", () => fileInputRef.current?.click()),
-            ...additionalTopbarActions,
-            ...(onOpenCadWorkspace
-              ? [makeAddMenuAction("Open CAD integration", onOpenCadWorkspace)]
-              : []),
-          )}
-          ariaLabel={additionalTopbarActions.length ? "Add or import" : "Import CAD"}
-          title={additionalTopbarActions.length ? "Add or import" : "Import CAD"}
-          tutorialTarget="import-cad-button"
-        />
-      </>
-    ) : (
-      <label className="cad-field"><span>STEP file</span>
-        <input type="file" accept=".step,.stp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-      </label>
-    )}
-    {seedLoadMessage ? <p role={file ? "alert" : "status"}>{seedLoadMessage}</p> : null}
-    <CadPartViewer file={file} search={search} assemblyMetadata={embeddedInMap} includeBundledMappings={loadSeedMainAssembly} mappings={mappings} onOrbitingChange={onOrbitingChange} {...imageTargets} />
+    <input
+      accept=".step,.stp"
+      hidden
+      onChange={(event) => setUpload(event.target.files?.[0] ?? null)}
+      ref={fileInputRef}
+      type="file"
+    />
+    <WorkspaceTopbarAddMenu
+      actions={buildTopbarAddMenuActions(
+        makeAddMenuAction("Import STEP file", () => fileInputRef.current?.click()),
+        ...additionalTopbarActions,
+        ...(onOpenCadWorkspace
+          ? [makeAddMenuAction("Open CAD integration", onOpenCadWorkspace)]
+          : []),
+      )}
+      ariaLabel={additionalTopbarActions.length ? "Add or import" : "Import CAD"}
+      title={additionalTopbarActions.length ? "Add or import" : "Import CAD"}
+      tutorialTarget="import-cad-button"
+    />
+    {!upload && message && <p role="status">{message}</p>}
+    {bundled && upload && <button type="button" className="secondary-action" onClick={() => {
+      setUpload(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }}>Return to robot assembly</button>}
+    <CadPartViewer file={file} search={search} demo={demo} onOrbitingChange={onOrbitingChange} {...imageTargets} />
   </div>;
 }

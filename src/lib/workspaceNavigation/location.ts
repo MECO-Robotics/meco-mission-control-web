@@ -31,6 +31,7 @@ export function writeNavigationLocation(state: NavigationState, search: string):
   params.set("view", id ?? "home");
   if (id !== "work-schedule") params.delete("milestone");
   if (id !== "work-risks") params.delete("risk");
+  if (state.activeTab !== "cad") params.delete("occurrence");
   params.delete("material");
   params.delete("mode");
   params.delete("presentation");

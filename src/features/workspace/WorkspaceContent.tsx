@@ -213,6 +213,8 @@ export function WorkspaceContent({
 
   const handleOpenDrilldownTarget = (target: NavigationTarget) => {
     const params = new URLSearchParams(window.location.search);
+    if (target.cadOccurrenceId) params.set("occurrence", target.cadOccurrenceId);
+    else params.delete("occurrence");
     if (target.milestoneId) params.set("milestone", target.milestoneId);
     else params.delete("milestone");
     if (target.riskId) params.set("risk", target.riskId);
