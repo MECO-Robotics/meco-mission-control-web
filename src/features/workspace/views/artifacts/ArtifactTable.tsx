@@ -99,7 +99,14 @@ export function ArtifactTable({
             type="button"
           >
             <ResourceRecordCell label="Artifact" photoUrl={artifact.photoUrl} name={artifact.title} subtitle={artifact.summary} />
-            <TableCell label="Linked to">{linkedTargets.get(artifact.id)}</TableCell>
+            <TableCell label="Linked to">
+              {artifact.targetRefs.length > 2 ? (
+                <span title={linkedTargets.get(artifact.id)}>
+                  {artifact.targetRefs.length} linked records
+                  <small className="artifact-target-preview">{linkedTargets.get(artifact.id)}</small>
+                </span>
+              ) : linkedTargets.get(artifact.id)}
+            </TableCell>
             <TableCell label="Status" valueClassName="table-cell-pill">
               <span className={getStatusPillClassName(statusMeta.statusValue)}>
                 {statusMeta.label}
