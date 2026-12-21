@@ -1,3 +1,4 @@
+import { referenceName } from "@/features/workspace/shared/model/referenceName";
 import { DriveEvidencePanel } from "./DriveEvidencePanel";
 import { practiceStats } from "@/lib/practiceComparison";
 import { type CSSProperties } from "react";
@@ -5,7 +6,7 @@ import { type CSSProperties } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { ReportRecord } from "@/types/recordsReporting";
 import { TableCell } from "@/features/workspace/shared/table/workspaceTableChrome";
-import { ResourceRecordCell } from "@/features/workspace/shared/resourceList/ResourceRecordCell";
+import { ChevronRight } from "lucide-react";
 import { WorkspaceEmptyState } from "@/features/workspace/shared/ui";
 import { FindingRetestAction } from "./FindingRetestAction";
 import "./ResultsReportList.css";
@@ -31,13 +32,30 @@ export type ResultsListEntry =
   | { kind: "report"; report: ReportRecord }
   | { kind: "test-finding"; finding: BootstrapPayload["testFindings"][number]; testResult: BootstrapPayload["testResults"][number] | null };
 
+const reportDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function reportTime(value: string) {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp)
+    ? <time dateTime={value} title={value}>{reportDate.format(timestamp)}</time>
+    : value || "Date unavailable";
+}
+
+export function resultsEntryDate(entry: ResultsListEntry) {
+  if (entry.kind === "test-finding") return entry.finding.createdAt;
+  const report = entry.report;
+  return report.reportType === "qa" && report.status === "reviewed"
+    ? report.reviewedAt ?? report.createdAt
+    : report.createdAt;
+}
+
 export function ResultsReportList({ bootstrap, entries, canReviewFindings = false, localActorMemberId, operationScope = "local-anonymous", viewScope = "", handleUnauthorized, loadWorkspace, setDataMessage, readFinding, onOpenTask, onOpenMilestone }: ResultsReportListProps) {
   const gridStyle = { "--workspace-grid-template": QA_REPORT_GRID } as CSSProperties;
   if (entries.length === 0) return <WorkspaceEmptyState title="No results yet" reason="QA reports, milestone reports, and test findings recorded for this workspace will appear here." />;
 
   return (
     <div className="table-shell results-report-list">
-      <div className="ops-table ops-table-header materials-table results-report-row" style={gridStyle}>
+      <div className="ops-table ops-table-header" style={gridStyle}>
         {(["Report", "Target", "Outcome", "Date"] as const).map((label) => <span className="table-column-title" key={label}>{label}</span>)}
       </div>
       {entries.map((entry) => {
@@ -47,37 +65,51 @@ export function ResultsReportList({ bootstrap, entries, canReviewFindings = fals
         const targetRefs = report?.targetRefs ?? (finding?.targetRefs.length ? finding.targetRefs : testResult?.targetRefs ?? []);
         const taskTargets = targetRefs.filter((target) => target.kind === "task");
         const milestoneTargets = targetRefs.filter((target) => target.kind === "milestone");
-        const targetNames = targetRefs.map((target) => target.kind === "task"
-          ? bootstrap.tasks.find((task) => task.id === target.id)?.title ?? "Task"
-          : target.kind === "milestone"
-            ? bootstrap.milestones.find((milestone) => milestone.id === target.id)?.title ?? "Milestone"
-            : target.id);
+        const targetNames = targetRefs.map(target => referenceName(target, bootstrap));
         const isQaReport = report?.reportType === "qa";
         const reportTypeLabel = isQaReport
           ? "QA report"
           : report ? milestoneTargets.length > 0 ? "Milestone report" : `${report.reportType} report` : "Test finding";
-        const effectiveDate = isQaReport && report?.status === "reviewed"
-          ? report.reviewedAt ?? report.createdAt
-          : report?.createdAt ?? finding?.createdAt ?? "";
-        const outcome = finding
+        const effectiveDate = resultsEntryDate(entry);
+        const title = report?.summary || finding?.title;
+        const target = targetNames[0] || (finding && !testResult ? "Target unavailable" : "Workspace");
+        const rawOutcome = finding
           ? testResult ? `${finding.status} · test ${testResult.status}` : finding.status
           : isQaReport && report
             ? report.status === "reviewed" ? report.result || "Reviewed" : report.status === "submitted" ? "Submitted · waiting for review" : "Draft · not approved"
             : report?.result || report?.status || "Unknown";
 
+        const outcome = finding || isQaReport
+          ? rawOutcome.charAt(0).toUpperCase() + rawOutcome.slice(1).replaceAll("-", " ")
+          : rawOutcome;
+
         return (
           <details className="results-report-disclosure" key={report ? `report:${report.id}` : finding?.id}>
-            <summary className="ops-table ops-row materials-table results-report-row" style={gridStyle}>
-              <ResourceRecordCell label="Report" name={report?.summary || finding?.title || reportTypeLabel} subtitle={report ? `${reportTypeLabel}${report.notes ? ` · ${report.notes}` : ""}` : `${reportTypeLabel} · ${testResult?.title ?? "Test result unavailable"}`} />
-              <TableCell label="Target">{targetNames.join(", ") || (finding && !testResult ? "Target unavailable" : "Workspace")}</TableCell>
-              <TableCell label="Outcome" valueClassName="table-cell-pill">{outcome}</TableCell>
-              <TableCell label="Date">{effectiveDate || "Date unavailable"}{isQaReport && report?.status === "reviewed" ? <small className="qa-review-order-note">{typeof report.reviewOrder === "number" ? `Review ${report.reviewOrder}` : "Review order unavailable"}</small> : null}</TableCell>
+            <summary className="ops-table ops-row" style={gridStyle}>
+              <span className="table-cell table-cell-primary" data-label="Report">
+                <span className="results-report-title">
+                  <ChevronRight aria-hidden="true" size={16} />
+                  <span className="requested-item-meta">
+                    <strong className="requested-item-title">{title || reportTypeLabel}</strong>
+                    {title && <small className="requested-item-subtitle">{reportTypeLabel}</small>}
+                  </span>
+                </span>
+              </span>
+              <TableCell label="Target">{target}{targetNames.length > 1 && ` +${targetNames.length - 1}`}</TableCell>
+              <TableCell label="Outcome">{outcome}</TableCell>
+              <TableCell label="Date">
+                {reportTime(effectiveDate)}
+                {isQaReport && typeof report.reviewOrder === "number" && report.status === "reviewed" && <small className="qa-review-order-note">Review {report.reviewOrder}</small>}
+              </TableCell>
             </summary>
             <div className="results-report-details">
-              {taskTargets.map((target) => onOpenTask ? <button className="secondary-action" key={target.id} onClick={() => onOpenTask(target.id)} type="button">Open task</button> : null)}
-              {milestoneTargets.map((target) => onOpenMilestone ? <button className="secondary-action" key={target.id} onClick={() => onOpenMilestone(target.id)} type="button">Open milestone</button> : null)}
+              {targetNames.length > 1 && <p>Targets: {targetNames.join(", ")}</p>}
+              {report?.notes && <p>{report.notes}</p>}
+              {finding && <p>Observed: {reportTime(finding.createdAt)}</p>}
+              {taskTargets.map((target) => onOpenTask ? <button className="secondary-action" key={target.id} onClick={() => onOpenTask(target.id)} type="button">Open task{taskTargets.length > 1 && ` · ${referenceName(target, bootstrap)}`}</button> : null)}
+              {milestoneTargets.map((target) => onOpenMilestone ? <button className="secondary-action" key={target.id} onClick={() => onOpenMilestone(target.id)} type="button">Open milestone{milestoneTargets.length > 1 && ` · ${referenceName(target, bootstrap)}`}</button> : null)}
               {report ? <>
-                <p>Observed: {report.createdAt}</p>
+                <p>Observed: {reportTime(report.createdAt)}</p>
                 {(report.reportType === "practice" || report.reportType === "competition") && report.status !== "draft" && bootstrap.projects.some(project => project.id === report.projectId && project.projectType === "robot") && <DriveEvidencePanel key={report.id} sourceId={report.id} />}
                 {report.practiceComparison && <div className="results-finding-details">
                   <h3>{report.practiceComparison.drill}</h3>
@@ -93,7 +125,7 @@ export function ResultsReportList({ bootstrap, entries, canReviewFindings = fals
                 </div>}
                 {report.evidenceNotes ? <p>Evidence: {report.evidenceNotes}</p> : null}
                 {isQaReport && report.status === "reviewed" ? <p>Reviewed by: {bootstrap.members.find((member) => member.id === report.reviewedById)?.name ?? "Reviewer unavailable"}</p> : null}
-                {isQaReport && report.status === "reviewed" && typeof report.reviewOrder === "number" ? <p>Review {report.reviewOrder}</p> : null}
+                {isQaReport && report.status === "reviewed" && <p>{report.reviewedAt ? <>Reviewed: {reportTime(report.reviewedAt)}</> : "Review date unavailable"} · {typeof report.reviewOrder === "number" ? `Review ${report.reviewOrder}` : "Review order unavailable"}</p>}
                 {report.participantIds.length ? <p>Participants: {report.participantIds.map((id) => bootstrap.members.find((member) => member.id === id)?.name ?? "Unknown member").join(", ")}</p> : null}
               </> : null}
               {report && isQaReport ? bootstrap.qaFindings.filter((finding) => finding.reportId === report.id).map((finding) => {
@@ -112,7 +144,6 @@ export function ResultsReportList({ bootstrap, entries, canReviewFindings = fals
                 return <div className="results-finding-details" key={finding.id}>
                   <p><strong>{finding.title}</strong>: {finding.detail} <span className="table-cell-pill">{finding.status}</span></p>
                   <p>{coverageMessage}</p>
-                  {typeof report.reviewOrder === "number" ? <p>Review {report.reviewOrder}</p> : null}
                   {correctiveTask ? <p>Follow-up: {onOpenTask ? <button className="secondary-action" type="button" onClick={() => onOpenTask(correctiveTask.id)}>Open {correctiveTask.title}</button> : correctiveTask.title}</p> : null}
                   {linkedRisk ? <p>Linked risk: {linkedRisk.title}</p> : null}
                   {needsVerification || finding.retests?.length ? <FindingRetestAction key={`${viewScope}:qa:${finding.id}`} finding={finding} sourceType="qa" scope={operationScope} viewScope={viewScope} canReview={canReviewFindings} handleUnauthorized={handleUnauthorized} localActorMemberId={localActorMemberId} members={bootstrap.members} loadWorkspace={loadWorkspace} setDataMessage={setDataMessage} readFinding={readFinding} /> : null}

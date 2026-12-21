@@ -31,7 +31,7 @@ export const RosterMemberRow: React.FC<RosterMemberRowProps> = ({
   const roleBadge = rosterBadge(member);
   const primaryGroup = isStudentRole(member.role) ? memberGroups.find((group) => group.primaryMemberIds.includes(member.id)) : undefined;
   const groupNames = [
-    ...(primaryGroup ? [`${primaryGroup.name} · Primary`] : []),
+    ...(primaryGroup ? [`${primaryGroup.name} (primary)`] : []),
     ...memberGroups.filter((group) => group.id !== primaryGroup?.id).map((group) => group.name),
   ];
   const rowClassName =

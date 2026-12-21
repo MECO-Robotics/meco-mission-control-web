@@ -199,6 +199,10 @@ const TimelineTaskRows = React.memo(function TimelineTaskRows({
     const context = contexts[task.id];
     const { span, signal } = context;
     const rowKey = `${groupKey}:${task.id}`;
+    const end = span.start + span.span;
+    // On compact charts place the handoff beside the dated bar, inside its end only for a full-range task.
+    const inspectStyle = end < dayCount ? { left: `${end / dayCount * 100}%` }
+      : { right: span.start ? `${(1 - span.start / dayCount) * 100}%` : 0 };
     const logged = formatLoggedTime(task.actualHours);
     const hoursLabel = `${logged} logged / ${task.estimatedHours}h allocated`;
     const warning = [context.overdueLabel, context.unavailableTargets.length ? `Unavailable target: ${context.unavailableTargets.join(", ")}` : ""].filter(Boolean).join(" · ");
@@ -207,12 +211,12 @@ const TimelineTaskRows = React.memo(function TimelineTaskRows({
           <span className="product-timeline-task-assignees">
             <TaskAssigneeSummary compact task={task} membersById={membersById} />
             {warning && <span className={`product-timeline-warning${context.overdue ? " is-overdue" : ""}`} role="img" aria-label={warning} title={warning}><TriangleAlert size={14} aria-hidden="true" /></span>}
-            {context.hasHandoffs && <button type="button" className="product-timeline-inspect" aria-haspopup="dialog" aria-label={`Inspect handoffs for ${task.title}`} title="Inspect handoffs" onClick={() => onInspect(task.id)}><Link2 size={14} aria-hidden="true" /></button>}
+            {context.hasHandoffs && <button type="button" className="product-timeline-inspect" style={inspectStyle} aria-haspopup="dialog" aria-label={`Inspect handoffs for ${task.title}`} title="Inspect handoffs" onClick={() => onInspect(task.id)}><Link2 size={14} aria-hidden="true" /></button>}
             <span className="product-timeline-hours" role="img" aria-label={hoursLabel} title={hoursLabel}>{logged}/{task.estimatedHours}h</span>
           </span>
         </div>
         <div className="product-timeline-track">
-          <button type="button" data-tutorial-target="timeline-task-bar" className={`product-timeline-bar${task.status === "complete" ? " is-complete" : ""}${span.spillsLeft ? " spills-left" : ""}${span.spillsRight ? " spills-right" : ""}`} data-status-signal={signal} style={{ ...buildTimelineTaskToneStyle(signal), left: `${span.start / dayCount * 100}%`, width: `${span.span / dayCount * 100}%` }} onClick={() => onOpenTask(task)} aria-label={`Open ${context.description}`} title={context.description}>
+          <button type="button" data-tutorial-target="timeline-task-bar" className={`product-timeline-bar${context.hasHandoffs && !span.start && end === dayCount ? " has-inset-handoff" : ""}${task.status === "complete" ? " is-complete" : ""}${span.spillsLeft ? " spills-left" : ""}${span.spillsRight ? " spills-right" : ""}`} data-status-signal={signal} style={{ ...buildTimelineTaskToneStyle(signal), left: `${span.start / dayCount * 100}%`, width: `${span.span / dayCount * 100}%` }} onClick={() => onOpenTask(task)} aria-label={`Open ${context.description}`} title={context.description}>
             <span className="product-timeline-status" role="img" aria-label={context.state} title={context.state}><TaskStatusLogo compact signal={signal} status={task.status} /></span>
             {groupBy === "subsystem" && task.responsibleGroupId && <TeamIcon team={context.team} />}
             <span className="product-timeline-bar-title">{task.title}</span>

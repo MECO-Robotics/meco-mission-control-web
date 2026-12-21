@@ -1,3 +1,4 @@
+import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import type { CSSProperties } from "react";
 
 import { ColumnFilterDropdown } from "@/features/workspace/shared/filters/ColumnFilterDropdown";
@@ -26,15 +27,13 @@ import {
 type ArtifactPagination = ReturnType<typeof useWorkspacePagination<ArtifactRecord>>;
 
 interface ArtifactTableProps {
-  artifactNoun: string;
+  linkedTargets: ReadonlyMap<string, string>;
   filteredArtifacts: ArtifactRecord[];
   filterMotionClass: string;
   hasArtifactFilters: boolean;
   openEditArtifactModal: (artifact: ArtifactRecord) => void;
   pagination: ArtifactPagination;
-  sectionTitle: string;
-  setStatusFilter: (value: FilterSelection) => void;
-  statusFilter: FilterSelection;
+  clearResults: () => void;
   sortField: ArtifactSortField | null;
   sortDirection: ResourceSortDirection;
   onSort: (field: ArtifactSortField) => void;
@@ -44,15 +43,13 @@ interface ArtifactTableProps {
 }
 
 export function ArtifactTable({
-  artifactNoun,
+  linkedTargets,
   filteredArtifacts,
   filterMotionClass,
   hasArtifactFilters,
   openEditArtifactModal,
   pagination,
-  sectionTitle,
-  setStatusFilter,
-  statusFilter,
+  clearResults,
   sortField,
   sortDirection,
   onSort,
@@ -76,9 +73,9 @@ export function ArtifactTable({
           <ColumnFilterDropdown
             allLabel="All statuses"
             ariaLabel="Filter artifacts by status"
-            onChange={(value) => { setStatusFilter(value); setColumnFilter("status", value); }}
+            onChange={(value) => setColumnFilter("status", value)}
             options={columnOptions.status}
-            value={statusFilter}
+            value={columnFilters.status}
           />
         </ResourceColumnHeader>
         <ResourceColumnHeader field="uri" label="URI" onSort={(field) => onSort(field as ArtifactSortField)} sortDirection={sortDirection} sortField={sortField}>
@@ -90,7 +87,6 @@ export function ArtifactTable({
       </div>
 
       {pagination.pageItems.map((artifact) => {
-        const linkedTargets = artifact.targetRefs.map((target) => `${target.kind}: ${target.id}`).join(", ") || "Project-level";
         const statusMeta = ARTIFACT_STATUS_DISPLAY[artifact.status];
 
         return (
@@ -102,8 +98,8 @@ export function ArtifactTable({
             title={`Edit ${artifact.title}`}
             type="button"
           >
-            <ResourceRecordCell label="Artifact" photoUrl={artifact.photoUrl} name={artifact.title} subtitle={artifact.summary || "No summary yet."} />
-            <TableCell label="Linked to">{linkedTargets}</TableCell>
+            <ResourceRecordCell label="Artifact" photoUrl={artifact.photoUrl} name={artifact.title} subtitle={artifact.summary} />
+            <TableCell label="Linked to">{linkedTargets.get(artifact.id)}</TableCell>
             <TableCell label="Status" valueClassName="table-cell-pill">
               <span className={getStatusPillClassName(statusMeta.statusValue)}>
                 {statusMeta.label}
@@ -120,23 +116,16 @@ export function ArtifactTable({
         );
       })}
 
-      {filteredArtifacts.length === 0 ? (
-        <WorkspaceEmptyState
-          reason={
-            hasArtifactFilters
-                ? "The current search, target, or status filters hide every document in this project scope."
-                : `This project has not linked any ${artifactNoun} for planning notes, files, or handoffs yet.`
-          }
-          title={
-            hasArtifactFilters
-                ? `No ${artifactNoun} match these filters`
-                : `${sectionTitle} collect project files and handoffs here`
-          }
-        />
-      ) : null}
+      {filteredArtifacts.length === 0 && (hasArtifactFilters ? (
+        <WorkspaceEmptyState title="No documents match these filters" reason="Try another title or linked record.">
+          <ClearResultsButton onClick={clearResults} />
+        </WorkspaceEmptyState>
+      ) : (
+        <WorkspaceEmptyState title="No documents yet" reason="No files or handoffs are linked to this project." />
+      ))}
 
       <PaginationControls
-        label={`${artifactNoun} artifacts`}
+        label="documents"
         onPageChange={pagination.setPage}
         onPageSizeChange={pagination.setPageSize}
         page={pagination.page}

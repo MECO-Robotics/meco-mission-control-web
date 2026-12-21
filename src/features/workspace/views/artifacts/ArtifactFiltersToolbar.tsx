@@ -9,41 +9,31 @@ import { createResourceFilterMenuItem } from "@/features/workspace/shared/resour
 import type { ArtifactSortField } from "./artifactInventoryModel";
 
 interface ArtifactFiltersToolbarProps {
-  artifactNoun: string;
   onOpenSponsors?: () => void;
   onOpenGrants?: () => void;
   onOpenOutreach?: () => void;
   search: string;
   setSearch: (value: string) => void;
-  setStatusFilter: (value: FilterSelection) => void;
-  statusFilter: FilterSelection;
-  targetFilter: FilterSelection;
+  filters: Record<ArtifactSortField, FilterSelection>;
+  clearFilters: () => void;
   sortMenu: ReactNode;
-  titleFilter: FilterSelection;
-  uriFilter: FilterSelection;
-  updatedFilter: FilterSelection;
   columnOptions: Record<ArtifactSortField, Array<{ id: string; name: string }>>;
   setColumnFilter: (field: ArtifactSortField, value: FilterSelection) => void;
 }
 
 export function ArtifactFiltersToolbar({
-  artifactNoun,
   onOpenSponsors,
   onOpenGrants,
   onOpenOutreach,
   search,
   setSearch,
-  setStatusFilter,
-  statusFilter,
-  targetFilter,
+  filters,
+  clearFilters,
   sortMenu,
-  titleFilter,
-  uriFilter,
-  updatedFilter,
   columnOptions,
   setColumnFilter,
 }: ArtifactFiltersToolbarProps) {
-  const activeFilterCount = [statusFilter, titleFilter, uriFilter, updatedFilter].filter(
+  const activeFilterCount = Object.values(filters).filter(
     (value) => value.length > 0,
   ).length;
 
@@ -54,25 +44,26 @@ export function ArtifactFiltersToolbar({
           actions={
             <>
             <CompactFilterMenu
+              onClearFilters={clearFilters}
               activeCount={activeFilterCount}
               ariaLabel="Artifact filters"
               buttonLabel="Filters"
               className="materials-filter-menu"
               items={[
-                createResourceFilterMenuItem({ allLabel: "All artifacts", ariaLabel: "Filter artifacts by title", label: "Artifact", onChange: (value) => setColumnFilter("title", value), options: columnOptions.title, value: titleFilter }),
-                createResourceFilterMenuItem({ allLabel: "All targets", ariaLabel: "Filter artifacts by linked target", label: "Linked to", onChange: (value) => setColumnFilter("targets", value), options: columnOptions.targets, value: targetFilter }),
-                createResourceFilterMenuItem({ allLabel: "All statuses", ariaLabel: "Filter artifacts by status", label: "Status", onChange: (value) => { setStatusFilter(value); setColumnFilter("status", value); }, options: columnOptions.status, value: statusFilter }),
-                createResourceFilterMenuItem({ allLabel: "All URIs", ariaLabel: "Filter artifacts by URI", label: "URI", onChange: (value) => setColumnFilter("uri", value), options: columnOptions.uri, value: uriFilter }),
-                createResourceFilterMenuItem({ allLabel: "All dates", ariaLabel: "Filter artifacts by updated date", label: "Updated", onChange: (value) => setColumnFilter("updated", value), options: columnOptions.updated, value: updatedFilter }),
+                createResourceFilterMenuItem({ allLabel: "All artifacts", ariaLabel: "Filter artifacts by title", label: "Artifact", onChange: (value) => setColumnFilter("title", value), options: columnOptions.title, value: filters.title }),
+                createResourceFilterMenuItem({ allLabel: "All targets", ariaLabel: "Filter artifacts by linked target", label: "Linked to", onChange: (value) => setColumnFilter("targets", value), options: columnOptions.targets, value: filters.targets }),
+                createResourceFilterMenuItem({ allLabel: "All statuses", ariaLabel: "Filter artifacts by status", label: "Status", onChange: (value) => setColumnFilter("status", value), options: columnOptions.status, value: filters.status }),
+                createResourceFilterMenuItem({ allLabel: "All URIs", ariaLabel: "Filter artifacts by URI", label: "URI", onChange: (value) => setColumnFilter("uri", value), options: columnOptions.uri, value: filters.uri }),
+                createResourceFilterMenuItem({ allLabel: "All dates", ariaLabel: "Filter artifacts by updated date", label: "Updated", onChange: (value) => setColumnFilter("updated", value), options: columnOptions.updated, value: filters.updated }),
               ]}
             />
             {sortMenu}
             </>
           }
-          ariaLabel={`Search ${artifactNoun}`}
+          ariaLabel="Search documents"
           compactPlaceholder="Search"
           onChange={setSearch}
-          placeholder={`Search ${artifactNoun}...`}
+          placeholder="Search documents..."
           value={search}
         />
         {onOpenGrants && <select aria-label="Project records" value="" onChange={e => e.target.value === "outreach" ? onOpenOutreach?.() : e.target.value === "sponsors" ? onOpenSponsors?.() : onOpenGrants()}>

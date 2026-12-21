@@ -5,7 +5,7 @@ import { buildSingleAddMenuAction } from "@/features/workspace/shared/topbar";
 import type { ArtifactKind } from "@/types/common";
 import type { ArtifactRecord } from "@/types/recordsInventory";
 import { useWorkspacePagination } from "@/features/workspace/shared/table/workspaceTableChrome";
-import { filterSelectionIncludes, useFilterChangeMotionClass } from "@/features/workspace/shared/filters/workspaceFilterUtils";
+import { filterSelectionIncludes, filterSelectionIntersects, useFilterChangeMotionClass } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { WORKSPACE_PANEL_CLASS } from "@/features/workspace/shared/model/workspaceTypes";
 import type { FilterSelection } from "@/features/workspace/shared/filters/workspaceFilterUtils";
 import { ResourceSortMenu } from "@/features/workspace/shared/resourceList/ResourceSortMenu";
@@ -13,15 +13,15 @@ import type { ResourceSortDirection } from "@/features/workspace/shared/resource
 
 import { ArtifactFiltersToolbar } from "./artifacts/ArtifactFiltersToolbar";
 import { ArtifactTable } from "./artifacts/ArtifactTable";
-import { ARTIFACT_STATUS_OPTIONS, formatUpdatedAt, getUpdatedDateKey, sortArtifacts, type ArtifactSortField } from "./artifacts/artifactInventoryModel";
+import { type documentTargets, ARTIFACT_STATUS_OPTIONS, formatUpdatedAt, getUpdatedDateKey, sortArtifacts, type ArtifactSortField } from "./artifacts/artifactInventoryModel";
+
+const emptyFilters: Record<ArtifactSortField, FilterSelection> = { targets: [], status: [], title: [], uri: [], updated: [] };
 
 interface ArtifactInventoryViewProps {
   artifacts: ArtifactRecord[];
-  createKind?: ArtifactKind;
-  kinds: readonly ArtifactKind[];
+  targets: ReturnType<typeof documentTargets>;
   openCreateArtifactModal: (kind: ArtifactKind) => void;
   openEditArtifactModal: (artifact: ArtifactRecord) => void;
-  title?: string;
   onOpenSponsors?: () => void;
   onOpenGrants?: () => void;
   onOpenOutreach?: () => void;
@@ -29,45 +29,32 @@ interface ArtifactInventoryViewProps {
 
 export function ArtifactInventoryView({
   artifacts,
-  createKind,
-  kinds,
+  targets: { targetOptions, linkedTargets, targetIds },
   openCreateArtifactModal,
   openEditArtifactModal,
   onOpenSponsors,
   onOpenGrants,
   onOpenOutreach,
-  title,
 }: ArtifactInventoryViewProps) {
   const [search, setSearch] = useState("");
-  const [targetFilter, setTargetFilter] = useState<FilterSelection>([]);
-  const [statusFilter, setStatusFilter] = useState<FilterSelection>([]);
-  const [titleFilter, setTitleFilter] = useState<FilterSelection>([]);
-  const [uriFilter, setUriFilter] = useState<FilterSelection>([]);
-  const [updatedFilter, setUpdatedFilter] = useState<FilterSelection>([]);
+  const [filters, setFilters] = useState(emptyFilters);
+  const { targets: targetFilter, status: statusFilter, title: titleFilter, uri: uriFilter, updated: updatedFilter } = filters;
+  const setColumnFilter = (field: ArtifactSortField, value: FilterSelection) =>
+    setFilters(current => ({ ...current, [field]: value }));
+  const clearFilters = () => setFilters(emptyFilters);
   const [sortField, setSortField] = useState<ArtifactSortField>("title");
   const [sortDirection, setSortDirection] = useState<ResourceSortDirection>("ascending");
-  const artifactKinds = useMemo(
-    () => (kinds.length > 0 ? kinds : [createKind ?? "document"]),
-    [createKind, kinds],
-  );
-  const primaryKind = createKind ?? artifactKinds[0] ?? "document";
-
-  const targetOptions = useMemo(() => [...new Set(artifacts.flatMap((a) => a.targetRefs.map((target) => `${target.kind}:${target.id}`)))].sort().map((id) => ({ id, name: id.replace(":", " · ") })), [artifacts]);
-
   const filteredArtifacts = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
 
     return artifacts.filter((artifact) => {
-      if (!artifactKinds.includes(artifact.kind)) {
-        return false;
-      }
       const matchesSearch =
         normalizedSearch.length === 0 ||
-        [artifact.title, artifact.summary, artifact.uri, ...artifact.targetRefs.map((target) => `${target.kind} ${target.id}`)]
+        [artifact.title, artifact.summary, artifact.uri, ...artifact.targetRefs.map((target) => `${target.kind} ${target.id}`), linkedTargets.get(artifact.id)]
           .join(" ")
           .toLowerCase()
           .includes(normalizedSearch);
-      const matchesTarget = targetFilter.length === 0 || artifact.targetRefs.some((target) => targetFilter.includes(`${target.kind}:${target.id}`));
+      const matchesTarget = filterSelectionIntersects(targetFilter, targetIds.get(artifact.id) ?? []);
       const matchesStatus = filterSelectionIncludes(statusFilter, artifact.status);
       const matchesTitle = filterSelectionIncludes(titleFilter, artifact.title);
       const matchesUri = filterSelectionIncludes(uriFilter, artifact.uri || "No URI");
@@ -75,8 +62,8 @@ export function ArtifactInventoryView({
 
       return matchesSearch && matchesTarget && matchesStatus && matchesTitle && matchesUri && matchesUpdated;
     });
-  }, [artifactKinds, artifacts, search, statusFilter, targetFilter, titleFilter, updatedFilter, uriFilter]);
-  const sortedArtifacts = useMemo(() => sortArtifacts(filteredArtifacts, sortField, sortDirection), [filteredArtifacts, sortDirection, sortField]);
+  }, [artifacts, linkedTargets, targetIds, search, statusFilter, targetFilter, titleFilter, updatedFilter, uriFilter]);
+  const sortedArtifacts = useMemo(() => sortArtifacts(filteredArtifacts, sortField, sortDirection, linkedTargets), [filteredArtifacts, linkedTargets, sortDirection, sortField]);
   const artifactPagination = useWorkspacePagination(sortedArtifacts);
   const artifactFilterMotionClass = useFilterChangeMotionClass([
     search,
@@ -87,13 +74,7 @@ export function ArtifactInventoryView({
     updatedFilter,
   ]);
 
-  const sectionTitle = title ?? "Documents";
-  const addLabel = "Add document";
-  const artifactNoun = sectionTitle.toLowerCase();
-  const hasArtifactFilters =
-    search.trim().length > 0 ||
-    targetFilter.length > 0 ||
-    statusFilter.length > 0 || titleFilter.length > 0 || uriFilter.length > 0 || updatedFilter.length > 0;
+  const hasArtifactFilters = search.trim().length > 0 || Object.values(filters).some(value => value.length);
   const columnOptions = useMemo(() => ({
     title: [...new Set(artifacts.map((artifact) => artifact.title))].sort().map((value) => ({ id: value, name: value })),
     targets: targetOptions,
@@ -103,13 +84,6 @@ export function ArtifactInventoryView({
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([id, name]) => ({ id, name })),
   }), [artifacts, targetOptions]);
-  const setColumnFilter = (field: ArtifactSortField, value: FilterSelection) => {
-    if (field === "title") setTitleFilter(value);
-    if (field === "targets") setTargetFilter(value);
-    if (field === "status") setStatusFilter(value);
-    if (field === "uri") setUriFilter(value);
-    if (field === "updated") setUpdatedFilter(value);
-  };
   const handleSort = (field: ArtifactSortField) => {
     if (field === sortField) setSortDirection((current) => current === "ascending" ? "descending" : "ascending");
     else { setSortField(field); setSortDirection("ascending"); }
@@ -120,45 +94,38 @@ export function ArtifactInventoryView({
         onOpenSponsors={onOpenSponsors}
         onOpenGrants={onOpenGrants}
         onOpenOutreach={onOpenOutreach}
-        artifactNoun={artifactNoun}
         search={search}
         setSearch={setSearch}
-        setStatusFilter={setStatusFilter}
-        statusFilter={statusFilter}
-        targetFilter={targetFilter}
-        titleFilter={titleFilter}
-        uriFilter={uriFilter}
-        updatedFilter={updatedFilter}
+        filters={filters}
+        clearFilters={clearFilters}
         columnOptions={columnOptions}
         setColumnFilter={setColumnFilter}
-        sortMenu={<ResourceSortMenu direction={sortDirection} field={sortField} label={artifactNoun} onDirectionChange={setSortDirection} onFieldChange={(field) => setSortField(field as ArtifactSortField)} options={[{ label: "Artifact", value: "title" }, { label: "Linked to", value: "targets" }, { label: "Status", value: "status" }, { label: "URI", value: "uri" }, { label: "Updated", value: "updated" }]} />}
+        sortMenu={<ResourceSortMenu direction={sortDirection} field={sortField} label="documents" onDirectionChange={setSortDirection} onFieldChange={(field) => setSortField(field as ArtifactSortField)} options={[{ label: "Artifact", value: "title" }, { label: "Linked to", value: "targets" }, { label: "Status", value: "status" }, { label: "URI", value: "uri" }, { label: "Updated", value: "updated" }]} />}
       />
 
       <WorkspaceTopbarAddMenu
         actions={buildSingleAddMenuAction({
-          label: addLabel,
-          onSelect: () => openCreateArtifactModal(primaryKind),
+          label: "Add document",
+          onSelect: () => openCreateArtifactModal("document"),
         })}
-        ariaLabel={addLabel}
-        title={addLabel}
+        ariaLabel="Add document"
+        title="Add document"
         tutorialTarget="create-document-button"
       />
 
       <ArtifactTable
-        artifactNoun={artifactNoun}
+        linkedTargets={linkedTargets}
         filteredArtifacts={filteredArtifacts}
         filterMotionClass={artifactFilterMotionClass}
         hasArtifactFilters={hasArtifactFilters}
         openEditArtifactModal={openEditArtifactModal}
         pagination={artifactPagination}
-        sectionTitle={sectionTitle}
-        setStatusFilter={setStatusFilter}
-        statusFilter={statusFilter}
+        clearResults={() => { setSearch(""); clearFilters(); }}
         sortField={sortField}
         sortDirection={sortDirection}
         onSort={(field) => handleSort(field as ArtifactSortField)}
         columnOptions={columnOptions}
-        columnFilters={{ title: titleFilter, targets: targetFilter, status: statusFilter, uri: uriFilter, updated: updatedFilter }}
+        columnFilters={filters}
         setColumnFilter={setColumnFilter}
       />
     </section>

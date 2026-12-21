@@ -1,3 +1,4 @@
+import { TopbarAction } from "@/features/workspace/shared/topbar/WorkspaceTopbarControls";
 import { ModalDialog } from "@/components/ModalDialog";
 import { ClearResultsButton } from "@/features/workspace/shared/filters/ClearResultsButton";
 import { PitLoanDesk } from "./materials/PitLoanDesk";
@@ -166,7 +167,7 @@ export function MaterialsView({
               value: search,
             })}
           />
-          {!isToolsView && <button type="button" className="secondary-action" onClick={() => setPlanning(true)}>Plan build</button>}
+          {!isToolsView && <TopbarAction label="Plan build" shortLabel="Plan" onClick={() => setPlanning(true)} />}
           {isToolsView && loanScope && <button type="button" className="secondary-action" onClick={() => setLoansOpen(true)}>Pit loans</button>}
           <WorkspaceTopbarAddMenu
             actions={buildTopbarAddMenuActions(

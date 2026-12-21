@@ -1,4 +1,4 @@
-import { ResourceRecordPreview } from "./ResourceRecordPreview";
+import "./resourceRecordCell.css";
 
 export function ResourceRecordCell({
   archived,
@@ -15,15 +15,20 @@ export function ResourceRecordCell({
 }) {
   return (
     <span
-      className="queue-title table-cell table-cell-primary resource-list-primary-cell"
+      className="queue-title table-cell table-cell-primary"
       data-label={label}
     >
-      <ResourceRecordPreview
-        archived={archived}
-        name={name}
-        photoUrl={photoUrl}
-        subtitle={subtitle}
-      />
+      <span className="resource-record-preview">
+        {photoUrl && (
+          <img key={photoUrl} src={photoUrl} alt={`${name} preview`} loading="lazy" width={40} height={40}
+            onError={(event) => { event.currentTarget.hidden = true; }} />
+        )}
+        <span className="requested-item-meta">
+          <strong className="requested-item-title">{name}</strong>
+          {archived && <small className="requested-item-subtitle">Archived</small>}
+          {subtitle && <small className="requested-item-subtitle" title={subtitle}>{subtitle}</small>}
+        </span>
+      </span>
     </span>
   );
 }

@@ -20,7 +20,7 @@ export function RiskDashboardCharts({ areas, deadlines, selection, onSelect }: P
   const maxDeadline = Math.max(1, ...deadlines.flatMap((bucket) => [bucket.taskCount, bucket.riskCount]));
   return <div className="risk-review-charts">
     <section className="risk-chart risk-area-chart" aria-labelledby="risk-areas-title">
-      <div className="risk-chart-heading"><h2 id="risk-areas-title">Bottlenecks by area</h2><span>Unfinished tasks</span></div>
+      <div className="risk-chart-heading"><h2 id="risk-areas-title">Bottlenecks by area</h2><span>{areas.length} {areas.length === 1 ? "area" : "areas"}</span></div>
       {areas.length ? <div className="risk-area-groups">{[...new Set(areas.map((area) => area.projectId))].map((projectId) => <section className="risk-area-group" key={projectId} aria-label={areas.find((area) => area.projectId === projectId)!.projectLabel}>
         <h3>{areas.find((area) => area.projectId === projectId)!.projectLabel}</h3>
         <ul className="risk-area-bars">{areas.filter((area) => area.projectId === projectId).map((area) => {
@@ -43,7 +43,7 @@ export function RiskDashboardCharts({ areas, deadlines, selection, onSelect }: P
             </div>
           </li>;
         })}</ul></section>)}</div> : <p className="risk-chart-empty">No unfinished work in this scope.</p>}
-      <p className="risk-chart-note">Tasks in multiple areas appear in each. Select an area or task group to review its work and linked risks.</p>
+      <p className="risk-chart-note">Unfinished tasks appear in each linked area.</p>
     </section>
     <section className="risk-chart risk-deadline-chart" aria-labelledby="risk-deadlines-title">
       <div className="risk-chart-heading"><h2 id="risk-deadlines-title">Deadline exposure</h2></div>

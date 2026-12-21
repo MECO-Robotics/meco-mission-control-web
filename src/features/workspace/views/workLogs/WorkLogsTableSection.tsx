@@ -40,12 +40,10 @@ function WorkLogsRow({
   projectById: WorkLogsViewState["projectById"];
 }) {
   const task = taskById[workLog.taskId];
-  const subsystemName = task
-    ? task.subsystemIds
-        .map((subsystemId) => subsystemsById[subsystemId]?.name ?? "")
-        .filter(Boolean)
-        .join(", ") || "Unknown subsystem"
-    : "Unknown task";
+  const context = task && [...new Set([
+    projectById[task.projectId]?.name,
+    ...task.subsystemIds.map(id => subsystemsById[id]?.name ?? "Unknown subsystem"),
+  ].filter(Boolean))].join(" · ");
   const participantNames = workLog.participantIds
     .map((participantId) => membersById[participantId]?.name)
     .filter((name): name is string => Boolean(name));
@@ -53,6 +51,7 @@ function WorkLogsRow({
   return (
     <button
       className="ops-table ops-row worklog-row ops-button-row editable-hover-target editable-hover-target-row"
+      disabled={!task}
       onClick={() => {
         if (task) {
           openEditTaskModal(task);
@@ -64,12 +63,13 @@ function WorkLogsRow({
     >
       <TableCell label="Log">
         <div className="requested-item-meta">
-          <strong className="requested-item-title font-mono">{workLog.date ? formatDate(workLog.date) : "Date not recorded"}</strong>
-          <small className="requested-item-subtitle font-mono">
-            {workLog.recordType === "reconstructed"
+          <span>
+            <strong className="requested-item-title">{workLog.date ? formatDate(workLog.date) : "Date not recorded"}</strong>
+            <small className="requested-item-subtitle"> · {workLog.recordType === "reconstructed"
               ? "Reconstructed coverage · no time recorded"
-              : workLog.hours === null ? "Time not recorded" : `${formatLoggedTime(workLog.hours)} logged`}
-          </small>
+              : workLog.hours === null ? "Time not recorded" : formatLoggedTime(workLog.hours)}
+            </small>
+          </span>
           {workLog.recordType === "reconstructed" ? <small>Not evidence of work. Date basis: {workLog.dateBasis ?? "unknown"}.</small> : null}
           {workLog.sourceReference ? <small>Source: {workLog.sourceReference}</small> : null}
           <small>{workLog.notes || "No notes recorded"}</small>
@@ -78,13 +78,13 @@ function WorkLogsRow({
       <TableCell label="Task">
         <div className="requested-item-meta">
           <strong className="requested-item-title">{task?.title ?? "Missing task"}</strong>
-          <small className="requested-item-subtitle">{[task && projectById[task.projectId]?.name, subsystemName].filter(Boolean).join(" · ")}</small>
+          {context && <small className="requested-item-subtitle">{context}</small>}
         </div>
       </TableCell>
       <TableCell label="People">
         {participantNames.length > 0 ? participantNames.join(", ") : "Unassigned"}
       </TableCell>
-      <TableCell label="Open">{task ? <EditableHoverIndicator /> : null}</TableCell>
+      {task && <EditableHoverIndicator />}
     </button>
   );
 }
@@ -108,7 +108,6 @@ export function WorkLogsTableSection({
         <span>Log</span>
         <span>Task</span>
         <span>People</span>
-        <span>Open</span>
       </div>
 
       {workLogPagination.pageItems.map((workLog) => (

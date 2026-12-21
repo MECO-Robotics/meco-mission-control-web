@@ -9,7 +9,7 @@
 }
 
 .sidebar-nav-item[aria-expanded] ~ .sidebar-nav-item {
-  padding-inline-start: 1.5rem;
+  padding-inline-start: 1rem;
 }
 
 .sidebar[data-collapsed="true"] .sidebar-nav-item {

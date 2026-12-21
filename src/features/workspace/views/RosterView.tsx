@@ -133,6 +133,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
   const renderMember = (member: MemberRecord) => {
     const load = insightById.get(member.id);
+    const taskSummary = load ? `${load.activeTaskCount} open ${load.activeTaskCount === 1 ? "task" : "tasks"}` : null;
     const weeklyAttendance = buildAttendanceWeek(
       member,
       bootstrap.attendanceRecords.filter((record) => record.memberId === member.id),
@@ -157,8 +158,18 @@ export const RosterView: React.FC<RosterViewProps> = ({
           </span>
         </div>
         <div className="people-member-activity">
-          {load ? <details className="people-workload-details"><summary>Workload and recent activity</summary>
-          {load.topTasks.map(task => <button className="ghost-button" key={task.id} type="button" onClick={() => { const record = bootstrap.tasks.find(item => item.id === task.id); if (record) onOpenTask?.(record); }}>{task.title}</button>)}</details> : null}
+          {load?.topTasks.length ? (
+            <details className="people-workload-details">
+              <summary>{taskSummary}</summary>
+              {load.activeTaskCount > load.topTasks.length ? <small>Top {load.topTasks.length}</small> : null}
+              {load.topTasks.map(task => (
+                <button className="ghost-button" key={task.id} type="button" onClick={() => {
+                  const record = bootstrap.tasks.find(item => item.id === task.id);
+                  if (record) onOpenTask?.(record);
+                }}>{task.title}</button>
+              ))}
+            </details>
+          ) : <small>{taskSummary}</small>}
           {onTaskForMember && (isStudentRole(member.role) || member.role === "mentor") &&
             bootstrap.projects.some(project => isMemberActiveInSeason(member, project.seasonId)) ? (
             <button

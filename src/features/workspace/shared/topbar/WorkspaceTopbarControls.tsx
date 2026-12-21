@@ -46,3 +46,16 @@ export function WorkspaceTopbarControls({
     </div>
   );
 }
+
+export function TopbarAction({ label, shortLabel, onClick }: {
+  label: string;
+  shortLabel: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="secondary-action" aria-label={label} title={label} onClick={onClick}>
+      <span className="topbar-long-label">{label}</span>
+      <span className="topbar-short-label">{shortLabel}</span>
+    </button>
+  );
+}

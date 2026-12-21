@@ -215,7 +215,7 @@ export function buildRobotSubsystems(
           .map<RobotConfigurationDrilldownLinkModel>((mechanism) => ({
             id: mechanism.id,
             label: mechanism.name,
-            meta: `${mechanism.partCount} parts`,
+            meta: `${mechanism.partCount} ${mechanism.partCount === 1 ? "part" : "parts"}`,
           }))
           .sort(sortLinks),
         linkedParts: [...linkedPartsByDefinition.entries()]

@@ -1,18 +1,18 @@
+import { documentTargets } from "../../views/artifacts/artifactInventoryModel";
 import { SponsorAgreementsDialog } from "../../views/sponsors/SponsorAgreementsDialog";
 import { GrantApplicationsDialog } from "../../views/grants/GrantApplicationsDialog";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { OutreachEvidenceDialog } from "../../views/outreach/OutreachEvidenceDialog";
 import { ArtifactInventoryView } from "@/features/workspace/views/ArtifactInventoryView";
 import { WorkspaceSectionPanel } from "../../WorkspaceContentPanelShells";
 import type { WorkspaceContentPanelsViewProps } from "../workspaceContentPanelsViewTypes";
-
-const DOCUMENT_ARTIFACT_KINDS = ["document", "nontechnical"] as const;
 
 export function WorkspaceDocumentsSection(props: WorkspaceContentPanelsViewProps) {
   const [openProject, setOpenProject] = useState("");
   const [grantProject, setGrantProject] = useState("");
   const [sponsorProject, setSponsorProject] = useState("");
   const project = props.selectedProject;
+  const targets = useMemo(() => documentTargets(props.bootstrap), [props.bootstrap]);
   return (
     <WorkspaceSectionPanel disableAnimations={props.disablePanelAnimations} isActive={props.activeTab === "documents"} tabSwitchDirection={props.tabSwitchDirection}>
       {project?.projectType === "outreach" && openProject === project.id &&
@@ -24,11 +24,9 @@ export function WorkspaceDocumentsSection(props: WorkspaceContentPanelsViewProps
         onOpenGrants={project && project.projectType !== "robot" ? () => setGrantProject(project.id) : undefined}
         onOpenOutreach={project?.projectType === "outreach" ? () => setOpenProject(project.id) : undefined}
         artifacts={props.bootstrap.artifacts}
-        createKind="document"
-        kinds={DOCUMENT_ARTIFACT_KINDS}
+        targets={targets}
         openCreateArtifactModal={props.openCreateArtifactModal}
         openEditArtifactModal={props.openEditArtifactModal}
-        title="Documents"
       />
     </WorkspaceSectionPanel>
   );

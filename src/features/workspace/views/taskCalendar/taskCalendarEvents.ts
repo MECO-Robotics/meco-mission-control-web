@@ -57,10 +57,6 @@ function hasTime(value: string) {
   return value.includes("T");
 }
 
-function prependContextLabel(title: string, contextLabel: string | null) {
-  return contextLabel ? `${contextLabel} | ${title}` : title;
-}
-
 export function buildTaskCalendarEvents({
   activePersonFilter,
   bootstrap,
@@ -91,7 +87,7 @@ export function buildTaskCalendarEvents({
         },
         id: `task:${task.id}`,
         start: hasTime(task.dueDate!) ? task.dueDate! : asDateOnly(task.dueDate!),
-        title: prependContextLabel(task.title, contextLabel),
+        title: task.title,
       };
     });
 
@@ -117,7 +113,7 @@ export function buildTaskCalendarEvents({
         },
         id: `milestone:${milestone.id}`,
         start: milestone.startAt ?? milestone.date!,
-        title: prependContextLabel(milestone.title, contextLabel),
+        title: milestone.title,
       };
     });
 
@@ -138,7 +134,7 @@ export function buildTaskCalendarEvents({
         },
         id: `meeting:${meeting.id}`,
         start: hasTime(meetingStart) ? meetingStart : asDateOnly(meetingStart),
-        title: prependContextLabel(`Meeting: ${meeting.title}`, contextLabel),
+        title: meeting.title,
       };
     });
 
@@ -151,7 +147,7 @@ export function buildTaskCalendarEvents({
         extendedProps: { contextLabel, recordId: event.id, status: event.eventType, type: "event" },
         id: `event:${event.id}`,
         start: event.startAt ? (hasTime(event.startAt) ? event.startAt : asDateOnly(event.startAt)) : event.date!,
-        title: prependContextLabel(event.title, contextLabel),
+        title: event.title,
       };
     });
 

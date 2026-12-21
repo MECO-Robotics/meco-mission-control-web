@@ -41,13 +41,13 @@ export function TeamCard({
   const metric = (label: string, count: number, filter: "blocked" | "overdue") => (
     <button
       type="button"
-      className={`team-task-status-filter is-${filter}`}
+      className="team-task-status-filter"
       aria-label={`${label} ${count}`}
       aria-pressed={activeFilter === filter}
       key={filter}
       onClick={() => onFilter(filter)}
     >
-      <span className="team-metric-label">{label}</span> <strong className={`is-${filter}`}>{count}</strong>
+      <span className="team-metric-label">{label}</span> <strong className={count ? `is-${filter}` : undefined}>{count}</strong>
     </button>
   );
   const memberSection = (label: string, sectionMembers: MemberRecord[]) => {
@@ -58,14 +58,7 @@ export function TeamCard({
         <summary>
           {label}
           <span className="team-member-counts">
-            <span>
-              <small>S:</small>
-              <strong>{students}</strong>
-            </span>
-            <span>
-              <small>M:</small>
-              <strong>{mentors}</strong>
-            </span>
+            {students} {students === 1 ? "student" : "students"} · {mentors} {mentors === 1 ? "mentor" : "mentors"}
           </span>
         </summary>
         <div className="team-member-grid">
@@ -83,7 +76,7 @@ export function TeamCard({
                 <span className="team-member-name">
                   {member.name}
                   {member.role === "lead" || member.role === "mentor" ? (
-                    <small>{member.role === "lead" ? "L" : "M"}</small>
+                    <small>{member.role === "lead" ? "Lead" : "Mentor"}</small>
                   ) : null}
                 </span>
                 <span
