@@ -15,6 +15,7 @@ export const PART_DEFINITION_COLUMNS: Array<{ field: PartDefinitionSortField; la
 
 export interface PartsViewProps {
   bootstrap: BootstrapPayload;
+  openOccurrence?: (id: string) => void;
   openCreatePartInstanceModal?: (mechanism: BootstrapPayload["mechanisms"][number], partDefinitionId?: string) => void;
   openEditPartInstanceModal?: (instance: BootstrapPayload["partInstances"][number]) => void;
   openCreatePartDefinitionModal: () => void;

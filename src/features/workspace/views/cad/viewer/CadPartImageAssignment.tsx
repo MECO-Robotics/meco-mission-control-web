@@ -7,8 +7,8 @@ export interface CadPartImageTargets {
   onSavePartImage?: (partId: string, revision: string, imageUrl: string) => Promise<void>;
 }
 
-export function CadPartImageAssignment({ mesh, partDefinitions = [], onSavePartImage }: CadPartImageTargets & { mesh: CadMesh | null }) {
-  const [partId, setPartId] = useState("");
+export function CadPartImageAssignment({ mesh, linkedId = "", partDefinitions = [], onSavePartImage }: CadPartImageTargets & { mesh: CadMesh | null; linkedId?: string }) {
+  const [partId, setPartId] = useState(linkedId);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -38,7 +38,7 @@ export function CadPartImageAssignment({ mesh, partDefinitions = [], onSavePartI
         </option>)}
       </select>
     </label>
-    <p>{mesh ? `Selected CAD part: ${mesh.name || "Unnamed part"}.` : "Select a CAD part in the viewer first."} Choose its matching part record to save an angled still.</p>
+    {!linkedId && <p>{mesh ? `Selected CAD part: ${mesh.name || "Unnamed part"}.` : "Select a CAD part in the viewer first."} Choose its matching part record to save an angled still.</p>}
     <button type="button" className="secondary-action" disabled={!mesh || !target || busy} onClick={() => void save()}>
       {busy ? "Saving part image…" : target?.photoUrl ? "Replace part image" : "Save part image"}
     </button>

@@ -85,6 +85,8 @@ export function WorkspaceTaskSection(props: WorkspaceContentPanelsViewProps) {
           onUnauthorized={props.handleUnauthorized}
           bootstrap={bootstrap}
           availableRobotProjects={props.availableRobotProjects}
+          openTask={openTimelineTaskDetailsModal}
+          seasonId={props.selectedSeasonId}
           onCreateRobot={props.handleCreateRobot}
           onEditSelectedRobot={props.handleEditSelectedRobot}
           onSelectProject={props.onSelectProject}

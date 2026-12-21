@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from "react";
+import { getLocalWorkspaceMode, subscribeLocalWorkspace } from "@/lib/localWorkspace/session";
+import { isDemoRobot } from "../../views/cad/viewer/demoAssembly";
 import { MaterialsView } from "@/features/workspace/views/MaterialsView";
 import { PartsView } from "@/features/workspace/views/PartsView";
 import { PurchasesView } from "@/features/workspace/views/PurchasesView";
@@ -5,6 +8,7 @@ import { WorkspaceSectionPanel, WorkspaceSubPanel } from "../../WorkspaceContent
 import type { WorkspaceContentPanelsViewProps } from "../workspaceContentPanelsViewTypes";
 
 export function WorkspaceInventorySection(props: WorkspaceContentPanelsViewProps) {
+  const localMode = useSyncExternalStore(subscribeLocalWorkspace, getLocalWorkspaceMode, () => null);
   const {
     bootstrap,
     receiptOperationScope,
@@ -74,6 +78,8 @@ export function WorkspaceInventorySection(props: WorkspaceContentPanelsViewProps
         swipeDirection={inventorySwipeDirection}
       >
         <PartsView
+          openOccurrence={localMode && isDemoRobot(props.availableRobotProjects, props.selectedProjectId)
+            ? cadOccurrenceId => props.onOpenDrilldownTarget({ tab: "cad", cadOccurrenceId }) : undefined}
           bootstrap={bootstrap}
           openCreatePartDefinitionModal={openCreatePartDefinitionModal}
           openEditPartDefinitionModal={openEditPartDefinitionModal}

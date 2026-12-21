@@ -28,6 +28,7 @@ export type InventoryViewTab = "materials" | "tools" | "documents" | "parts" | "
 export type NavigationSubItemId = (typeof import("./constants").NAVIGATION_SUB_ITEMS)[number]["id"];
 
 export interface NavigationTarget {
+  cadOccurrenceId?: string;
   milestoneId?: string;
   riskId?: string;
   tab: ViewTab;

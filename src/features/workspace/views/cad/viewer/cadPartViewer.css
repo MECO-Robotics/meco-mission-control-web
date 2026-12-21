@@ -59,3 +59,7 @@
 .cad-part-image-assignment { display: grid; gap: 10px; margin: 16px 0; min-width: 0; }
 .cad-part-image-assignment .cad-field, .cad-part-image-assignment select { min-width: 0; width: 100%; }
 .cad-part-image-assignment > button { justify-self: start; }
+.cad-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.cad-selection button { white-space: normal; max-width: 100%; }
+.cad-selection summary { cursor: pointer; }
+.cad-selection details[open] { flex-basis: 100%; }

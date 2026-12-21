@@ -2,13 +2,6 @@ import type { PartDefinitionRecord } from "@/types/recordsInventory";
 import type { MechanismRecord, SubsystemRecord } from "@/types/recordsOrganization";
 import type { CadStepMappingRecord } from "../model/cadStepTypes";
 
-const bundledPartMappings = [
-  {
-    sourceName: "84t Pocketed Steel Spur Gear with MotionX (20 DP, 1/2\" Hex Bore)",
-    partNumber: "WCP-1439",
-  },
-];
-
 export function normalizeCadPartName(name: string) {
   return name.trim().toLocaleLowerCase().replace(/\s+/g, " ").replace(/\s*,\s*/g, ",");
 }
@@ -16,7 +9,6 @@ export function normalizeCadPartName(name: string) {
 export function buildCadPartLabelMappings(
   partDefinitions: PartDefinitionRecord[],
   mappings: CadStepMappingRecord[],
-  includeBundledMappings = false,
   subsystems: SubsystemRecord[] = [],
   mechanisms: MechanismRecord[] = [],
 ) {
@@ -35,15 +27,6 @@ export function buildCadPartLabelMappings(
   for (const mapping of mappings) {
     if (mapping.status === "CONFIRMED" && ["PART_DEFINITION", "SUBSYSTEM", "MECHANISM"].includes(mapping.targetKind) && mapping.targetId) {
       add(mapping.sourceName, `${mapping.targetKind}:${mapping.targetId}`);
-    }
-  }
-
-  if (includeBundledMappings) {
-    for (const mapping of bundledPartMappings) {
-      const matches = partDefinitions.filter((part) => !part.isArchived && part.partNumber === mapping.partNumber);
-      if (matches.length === 1 && !targetIdsBySourceName.has(normalizeCadPartName(mapping.sourceName))) {
-        add(mapping.sourceName, `PART_DEFINITION:${matches[0].id}`);
-      }
     }
   }
 
