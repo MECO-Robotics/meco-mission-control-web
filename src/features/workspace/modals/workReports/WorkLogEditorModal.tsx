@@ -124,7 +124,7 @@ export function WorkLogEditorModal({
           </label>
           {selectedTask && (
             <PhotoUploadField
-              key={selectedTask.projectId}
+              key={selectedTask.id}
               currentUrl={workLogDraft.photoUrl ?? ""}
               label="Work log photo"
               onChange={(photoUrl) => setWorkLogDraft((current) => ({ ...current, photoUrl }))}

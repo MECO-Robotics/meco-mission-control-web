@@ -83,6 +83,10 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
     { ...log, id: "photo", date: "2026-04-07", notes: "", photoUrl: "photo" },
     { ...log, id: "text", date: "2026-04-08", notes: "Next step" },
   ];
+  bootstrap.workLogs.push(
+    { ...log, id: "other", taskId: "another-task", date: "2026-04-09", notes: "", photoUrl: "unrelated" },
+    { ...log, id: "inferred", date: "2026-04-10", notes: "", photoUrl: "unverified", recordType: "reconstructed" },
+  );
   expect(taskHandoff(bootstrap, task)).toMatchObject({ latest: { id: "text" }, photo: { id: "photo" } });
   expect(dailyRecap("2026-04-08", undefined, bootstrap).match(/Initial task/g)).toHaveLength(1);
   submitLocalQaReport(bootstrap, {
@@ -106,6 +110,17 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   bootstrap.testFindings[0].riskId = hold.id;
   retest("pass", "shared");
   expect(hold.status).toBe("open");
+  const review = { id: "request", subject: task.title, projectId: task.projectId, mentorId: "mentor-1",
+    requestedById: "lead-1", targetRefs: [{ kind: "task" as const, id: task.id }], createdAt: "2026-04-06T18:00" };
+  bootstrap.qaRequests = [{ ...review, status: "requested" }];
+  expect(dailyRecap("2026-04-06", undefined, bootstrap)).toContain(task.title + " · QA requested · Mentor");
+  expect(dailyRecap("2026-04-06", [], bootstrap)).toBe("");
+  bootstrap.qaRequests[0].status = "in-review";
+  bootstrap.qaRequests[0].createdAt = "2026-04-07T18:00";
+  expect(dailyRecap("2026-04-07", undefined, bootstrap).match(/QA in review · Mentor/g)).toHaveLength(1);
+  expect(taskHandoff(bootstrap, task).reviews[0].line).toBe("QA in review · Mentor");
+  bootstrap.qaRequests[0].status = "cancelled";
+  expect(taskHandoff(bootstrap, task).reviews).toHaveLength(0);
   const request = taskHelp(task, "mentor-1", "Need alignment help");
   bootstrap.risks.push({ ...request, id: "help", createdAt: "2026-04-06T18:00", updatedAt: "2026-04-07T18:00", resolvedAt: null });
   expect(dailyRecap("2026-04-06", undefined, bootstrap)).toContain(request.title + " · Assigned to Mentor · Need alignment help");

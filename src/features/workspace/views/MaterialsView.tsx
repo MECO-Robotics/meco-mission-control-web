@@ -6,7 +6,8 @@ import { MATERIALS_GRID_TEMPLATE } from "./materials/materialsTableLayout";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import type { BootstrapPayload } from "@/types/bootstrap";
-import { receiptBalance } from "./purchases/submitPurchaseReceipt";
+import { wholeUnits } from "@/lib/stockUnits";
+import { additionalPurchase, openMaterialOrders } from "./materials/materialSupplyPlan";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { AppTopbarSlotPortal } from "@/components/layout/AppTopbarSlotPortal";
 import { WorkspaceEmptyState, WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
@@ -42,7 +43,7 @@ interface MaterialsViewProps {
   bootstrap: BootstrapPayload;
   loanScope?: string;
   onReviewOrder?: (order: PurchaseItemRecord) => void;
-  onReorder?: (material: MaterialRecord) => void;
+  onReorder?: (material: MaterialRecord, quantity?: number) => void;
   handleUnauthorized?: () => void;
   loadWorkspace?: () => Promise<unknown>;
   inventoryKind?: "materials" | "tools";
@@ -186,12 +187,9 @@ export function MaterialsView({
             <button type="button" className="icon-button" onClick={() => setReordering(false)}>Close</button>
           </div>
           {lowStock.map(item => {
-            const pending = bootstrap.purchaseItems.flatMap(order => {
-              if (order.materialId !== item.id || order.kind !== "cots-goods" || order.partDefinitionId ||
-                order.approvalStatus === "rejected" || order.orderStatus === "cancelled") return [];
-              const { remaining } = receiptBalance(order);
-              return remaining === 0 ? [] : [{ order, remaining }];
-            });
+            const pending = openMaterialOrders(item, bootstrap.purchaseItems);
+            const deficit = item.reorderPoint === null || item.onHandQuantity === null ? null : item.reorderPoint - item.onHandQuantity;
+            const quantity = additionalPurchase(deficit, pending, wholeUnits(item.unit));
             return <fieldset key={item.id}>
               <legend>{item.name} · {item.onHandQuantity} / {item.reorderPoint} {item.unit}</legend>
               {onReviewOrder && pending.map(({ order, remaining }) =>
@@ -200,14 +198,14 @@ export function MaterialsView({
                   Review {order.purchaseOrderNumber || order.title} · {order.orderStatus} · {remaining === null ? "Quantity unknown" : remaining + " " + item.unit + " open"}
                 </button>)}
               <button className="secondary-action" type="button"
-                onClick={() => { setReordering(false); onReorder(item); }}>
-                {pending.length ? "Request additional stock" : "Reorder"}
+                onClick={() => { setReordering(false); onReorder(item, quantity ? Math.max(1, quantity) : undefined); }}>
+                {quantity ? `Reorder · ${Math.max(1, quantity)} ${item.unit}` : "Request additional stock"}
               </button>
             </fieldset>;
           })}
         </section>
       </ModalDialog>}
-      {planning && !isToolsView && <MaterialBuildPlan materials={inventoryItems} purchases={bootstrap.purchaseItems} onClose={() => setPlanning(false)} />}
+      {planning && !isToolsView && <MaterialBuildPlan onReorder={onReorder} onReviewOrder={onReviewOrder} materials={inventoryItems} purchases={bootstrap.purchaseItems} onClose={() => setPlanning(false)} />}
       {isToolsView && loansOpen && loanScope && <PitLoanDesk key={loanScope} scope={loanScope} materials={bootstrap.materials} onUnauthorized={handleUnauthorized} refresh={loadWorkspace} onClose={() => setLoansOpen(false)} />}
       <div className={`table-shell ${materialsFilterMotionClass}`}>
         <div

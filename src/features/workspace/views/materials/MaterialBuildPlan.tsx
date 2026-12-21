@@ -11,9 +11,11 @@ interface Props {
   materials: MaterialRecord[];
   purchases: PurchaseItemRecord[];
   onClose: () => void;
+  onReviewOrder?: (order: PurchaseItemRecord) => void;
+  onReorder?: (material: MaterialRecord, quantity: number) => void;
 }
 
-export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
+export function MaterialBuildPlan({ materials, purchases, onClose, onReviewOrder, onReorder }: Props) {
   const expire = useContext(WorkspaceSessionExpiry);
   const local = Boolean(getLocalWorkspaceMode());
   const [stock, setStock] = useState<Record<string, { onHand: number | null; held: number }>>({});
@@ -77,6 +79,11 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
         for (const order of plan.dueOrders) rows.push(order.day + " · " + order.title + " · Outstanding: " + order.remaining);
         if (plan.unconfirmed) rows.push("Excluded orders with missing dates or quantities: " + plan.unconfirmed);
       }
+      for (const { order, remaining } of plan.pending) {
+        rows.push("Check delivery before buying: " + order.title + " · Open: " + (remaining ?? "Unknown"));
+      }
+      rows.push("Additional request after open orders: " + (plan.requestQuantity === null ? "Review quantities" :
+        plan.requestQuantity ? Math.max(1, plan.requestQuantity) : 0));
     }
     const url = URL.createObjectURL(new Blob([rows.join("\r\n")], { type: "text/plain;charset=utf-8" }));
     const link = document.createElement("a");
@@ -106,6 +113,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
           setPick("");
         }}>Include in plan</button>
         {lines.map(({ item, plan }) => {
+          const quantity = plan.requestQuantity ? Math.max(1, plan.requestQuantity) : null;
           return <fieldset key={item.id} className="field modal-wide">
             <legend>{item.name}</legend>
             <label className="field">Per build ({item.unit})<input type="number" min={plan.discrete ? 1 : 0} step={plan.discrete ? 1 : "any"} value={quantities[item.id]} onChange={event => setQuantities({ ...quantities, [item.id]: event.target.value })} /></label>
@@ -128,6 +136,17 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
               {plan.dueOrders.map(order => <li key={order.id}>{order.title} · {order.remaining} {item.unit} due {order.day}</li>)}
             </ul></details>}
             {date && plan.unconfirmed > 0 && <p>Excluded orders with unknown quantity or delivery date: {plan.unconfirmed}</p>}
+            {plan.afterOrders !== null && plan.afterOrders > 0 && <>
+              {onReviewOrder && plan.pending.map(({ order, remaining }) =>
+                <button type="button" key={order.id} className="secondary-action" onClick={() => onReviewOrder(order)}>
+                  Review {order.purchaseOrderNumber || order.title} · {order.orderStatus} · {remaining === null ? "Quantity unknown" : remaining + " " + item.unit + " open"}
+                </button>)}
+              {plan.pending.length > 0 && <p>{plan.requestQuantity === null ? "Check unknown quantities before requesting more." : "Check delivery timing. The suggested purchase deducts open requests."}</p>}
+              {onReorder && quantity !== null &&
+                <button type="button" className="secondary-action" onClick={() => onReorder(item, quantity)}>
+                  Review purchase · {quantity} {item.unit}
+                </button>}
+            </>}
             <button type="button" className="secondary-action" onClick={() => { setExtras({ ...extras, [item.id]: [] }); setQuantities(current => {
               const next = { ...current };
               delete next[item.id];

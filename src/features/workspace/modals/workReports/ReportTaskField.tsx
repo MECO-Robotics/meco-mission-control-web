@@ -41,9 +41,9 @@ export function ReportTaskField({ bootstrap, taskId, selectedTask, photoUrl, onS
         onChange={([id]) => {
           const task = bootstrap.tasks.find(candidate => candidate.id === id);
           if (!task) return;
-          const sameProject = selectedTask?.projectId === task.projectId;
-          if (photoUrl && !sameProject && !window.confirm("Remove the attached media to change projects?")) return;
-          onSelect(task, sameProject ? photoUrl ?? "" : "");
+          const sameTask = selectedTask?.id === task.id;
+          if (photoUrl && !sameTask && !window.confirm("Remove the attached media to change tasks?")) return;
+          onSelect(task, sameTask ? photoUrl ?? "" : "");
         }}
       />
       {!options.length ? <small>No tasks are available in this filtered workspace.</small>
