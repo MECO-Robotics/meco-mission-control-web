@@ -133,8 +133,9 @@ export function useAppWorkspaceModel(state: AppWorkspaceState): AppWorkspaceMode
     if (isPublicDemoSession) {
       enterLocalDemo();
       setSelectedSeasonId(PUBLIC_DEMO_SEASON_ID);
-      setSelectedProjectId(null);
-      void loadWorkspace({ seasonId: PUBLIC_DEMO_SEASON_ID, projectId: null, personId: null });
+      const projectId = selectedSeasonId === PUBLIC_DEMO_SEASON_ID ? state.selectedProjectId : null;
+      setSelectedProjectId(projectId);
+      void loadWorkspace({ seasonId: PUBLIC_DEMO_SEASON_ID, projectId, personId: null });
       return;
     }
 
@@ -158,6 +159,7 @@ export function useAppWorkspaceModel(state: AppWorkspaceState): AppWorkspaceMode
     isSignInScreenRequested,
     loadWorkspace,
     selectedSeasonId,
+    state.selectedProjectId,
     sessionUser,
     setSelectedProjectId,
     setSelectedSeasonId,
