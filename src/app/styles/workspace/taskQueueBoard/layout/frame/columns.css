@@ -86,22 +86,6 @@
   z-index: 1;
 }
 
-.kanban-swimlane-count {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.45rem;
-  height: 1.1rem;
-  margin-right: 0.15rem;
-  padding: 0 0.35rem;
-  border-radius: 999px;
-  background: var(--status-info-bg);
-  color: var(--status-info-text);
-  font-size: 0.68rem;
-  line-height: 1;
-}
-
 .kanban-swimlane-statuses {
   position: sticky;
   top: 0;

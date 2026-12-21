@@ -60,30 +60,13 @@
   text-transform: uppercase;
 }
 
-.task-queue-board-column-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: calc(1.5rem * var(--task-queue-zoom, 1));
-  height: calc(1.3rem * var(--task-queue-zoom, 1));
-  padding: 0 calc(0.35rem * var(--task-queue-zoom, 1));
-  border-radius: 999px;
-  background: var(--status-info-bg);
-  color: var(--status-info-text);
-  font-size: calc(0.68rem * var(--task-queue-zoom, 1));
-  font-weight: 800;
-  line-height: 1;
-}
-
-.task-queue-board-column-header .status-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: calc(0.32rem * var(--task-queue-zoom, 1));
-  padding-block: calc(0.2rem * var(--task-queue-zoom, 1));
-  padding-inline: calc(0.58rem * var(--task-queue-zoom, 1));
-  font-size: calc(0.72rem * var(--task-queue-zoom, 1));
-  line-height: 1;
+.task-queue-board-column-count,
+.kanban-swimlane-count {
+  flex-shrink: 0;
+  color: var(--text-copy);
+  font-size: calc(0.76rem * var(--task-queue-zoom, 1));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .task-queue-board-column-header-icon {
@@ -99,12 +82,6 @@
 .task-queue-board-column-header-icon .timeline-task-status-logo svg {
   width: calc(0.64rem * var(--task-queue-zoom, 1));
   height: calc(0.64rem * var(--task-queue-zoom, 1));
-}
-
-.task-queue-board-column-header-label {
-  font-size: calc(0.72rem * var(--task-queue-zoom, 1));
-  font-weight: 800;
-  white-space: nowrap;
 }
 
 .task-queue-board-column-body {

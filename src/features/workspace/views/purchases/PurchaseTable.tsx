@@ -66,10 +66,10 @@ export function PurchaseTable({ bootstrap, filterMotionClass, searchMatchCount, 
         return (
           <Fragment key={item.id}>
           <button className="ops-table ops-row materials-table editable-hover-target editable-hover-target-row" data-tutorial-target="edit-purchase-row" disabled={Boolean(item.sourceReference)} onClick={() => openEditPurchaseModal(item)} style={{ "--workspace-grid-template": PURCHASE_GRID_TEMPLATE } as CSSProperties} title={item.sourceReference ? `Source record: ${item.title}` : `Edit ${item.title}`} type="button">
-            <ResourceRecordCell label="Item" name={item.title} photoUrl={part?.photoUrl} subtitle={`${item.quantity ?? "Quantity not listed"} · ${item.kind === "cots-goods" ? "COTS goods" : "Manufacturing service"}${item.sourceStatus ? ` · Source: ${item.sourceStatus}` : ""}`} />
+            <ResourceRecordCell label="Item" name={item.title} photoUrl={part?.photoUrl} subtitle={`${item.kind === "cots-goods" ? "COTS goods" : "Manufacturing service"}${item.sourceStatus ? ` · Source: ${item.sourceStatus}` : ""}`} />
             <ResourceRecordCell label="Procurement task" name={task?.title ?? (item.sourceReference ? "Historical source record" : "Missing procurement task")} subtitle={projectName} />
-            <TableCell label="Vendor">{getPurchaseVendorName(item, context)}{quote?.amount ? <small>{formatCurrency(quote.amount.amount)} {quote.amount.currency ?? ""}</small> : null}</TableCell>
-            <TableCell label="Qty">{item.quantity ?? "—"}</TableCell>
+            <TableCell label="Vendor">{getPurchaseVendorName(item, context)}{quote?.amount ? <small><br />{formatCurrency(quote.amount.amount)} {quote.amount.currency ?? ""}</small> : null}</TableCell>
+            <TableCell label="Qty">{item.quantity ?? "Unknown"}</TableCell>
             <TableCell label="Approval" valueClassName="table-cell-pill"><span className={getStatusPillClassName(item.approvalStatus)}>{item.approvalStatus}</span></TableCell>
             <TableCell label="Order" valueClassName="table-cell-pill"><span className={getStatusPillClassName(item.orderStatus)}>{item.orderStatus}</span></TableCell>
             <TableCell label="Final">{finalCost}</TableCell>
@@ -79,9 +79,9 @@ export function PurchaseTable({ bootstrap, filterMotionClass, searchMatchCount, 
             {item.purchaseOrderNumber && <span>PO {item.purchaseOrderNumber}</span>}
             {item.expectedDeliveryDate && item.orderStatus !== "delivered" && item.orderStatus !== "cancelled" && <span>Expected {item.expectedDeliveryDate}</span>}
             {item.trackingNumber && <span>Tracking {item.trackingNumber}</span>}
-            <span>Received {received} of {item.quantity ?? "unknown quantity"}</span>
+            <span>{received} received</span>
             <span>{remaining === null ? "Remaining unknown" : `${remaining} remaining`}</span>
-            {receipts.length ? <span>Receipts: {receipts.map((receipt) => `${receipt.location} · ${receipt.quantity} · ${receipt.receivedAt ? new Date(receipt.receivedAt).toLocaleDateString() : "date not recorded"}`).join("; ")}</span> : <span>No receipts recorded</span>}
+            {receipts.length > 0 && <span>Receipts: {receipts.map((receipt) => `${receipt.location} · ${receipt.quantity} · ${receipt.receivedAt ? new Date(receipt.receivedAt).toLocaleDateString() : "date not recorded"}`).join("; ")}</span>}
             {canReceive && <button className="secondary-action" type="button" onClick={() => onReceive(item)}>Receive</button>}
           </div>
           </Fragment>

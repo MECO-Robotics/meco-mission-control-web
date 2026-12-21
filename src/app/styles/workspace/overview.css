@@ -159,12 +159,20 @@
   gap: 0.35rem;
   min-height: 2.75rem;
   padding: 0.25rem 0.5rem;
-  border: 1px solid var(--border-base);
+  border: 0;
   border-radius: 4px;
-  background: var(--bg-panel);
+  background: transparent;
   color: var(--text-copy);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   cursor: pointer;
 }
-.chart-segment-actions button:is(:hover, :focus-visible) { border-color: var(--text-link); }
+.chart-segment-actions button:is(:hover, :focus-visible) {
+  color: var(--text-link);
+  background: var(--bg-row-alt);
+  text-decoration: underline;
+}
+.chart-segment-actions button:focus-visible {
+  outline: 2px solid var(--text-link);
+  outline-offset: -2px;
+}

@@ -10,7 +10,6 @@
 
 .sidebar-nav-item[aria-expanded] ~ .sidebar-nav-item {
   padding-inline-start: 1.5rem;
-  font-weight: 500;
 }
 
 .sidebar[data-collapsed="true"] .sidebar-nav-item {
@@ -35,7 +34,7 @@
   color: var(--text-copy);
   border-radius: 0;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   text-align: left;
   padding: 0.42rem 0.5rem;
@@ -48,6 +47,7 @@
 }
 
 .sidebar-nav-item[data-active="true"] {
+  font-weight: 600;
   background: var(--meco-soft-blue);
   border-color: transparent;
   color: var(--meco-blue);

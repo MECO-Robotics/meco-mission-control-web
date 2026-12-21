@@ -12,8 +12,3 @@
   border-color: var(--border-base);
   box-shadow: var(--shadow-soft);
 }
-
-.page-shell.dark-mode .task-queue-board-column-count {
-  background: var(--status-info-bg);
-  color: var(--status-info-text);
-}

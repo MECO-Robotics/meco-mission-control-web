@@ -44,7 +44,6 @@ export function HomeTaskStatusDistribution({ tasksByStatus, onSelect }: {
         </div>
       </div>
       {!total ? <p className="empty-state">No tasks in this scope.</p> : null}
-      <p className="home-chart-caption">Select a status to review its tasks.</p>
     </section>
   );
 }

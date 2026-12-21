@@ -1,83 +1,36 @@
 .task-queue-board-focused {
   display: grid;
   gap: 0.75rem;
-  width: 100%;
-}
-
-.task-queue-board-focused-shell {
-  display: grid;
-  gap: 1rem;
-  width: 100%;
   min-width: 0;
-  padding: 1rem;
-  border: 1px solid var(--border-base);
-  border-radius: 18px;
-  background: var(--bg-panel);
-  box-shadow: 0 10px 24px rgba(15, 28, 52, 0.08);
 }
 
-.task-queue-board-focused-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.7rem;
-  width: 100%;
-}
-
+.task-queue-board-focused-header,
 .task-queue-board-focused-title {
-  margin: 0;
-  display: inline-flex;
-}
-
-.task-queue-board-focused-title-stack {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
 }
 
-.task-queue-board-focused-title .status-pill {
-  gap: calc(0.45rem * var(--task-queue-zoom, 1));
-  padding-block: calc(0.34rem * var(--task-queue-zoom, 1));
-  padding-inline: calc(0.8rem * var(--task-queue-zoom, 1));
-  font-size: calc(0.9rem * var(--task-queue-zoom, 1));
-  line-height: 1;
+.task-queue-board-focused-header {
+  justify-content: space-between;
+  padding-inline: 0.7rem;
 }
 
-.task-queue-board-focused-title-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(1.15rem * var(--task-queue-zoom, 1));
-  height: calc(1.15rem * var(--task-queue-zoom, 1));
-  flex: 0 0 auto;
-  line-height: 0;
+.task-queue-board-focused-title {
+  margin: 0;
 }
 
-.task-queue-board-focused-title-icon .timeline-task-status-logo svg {
-  width: calc(0.76rem * var(--task-queue-zoom, 1));
-  height: calc(0.76rem * var(--task-queue-zoom, 1));
+.task-queue-board-focused-exit {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
 }
 
-.task-queue-board-focused-title-label {
-  font-size: calc(0.9rem * var(--task-queue-zoom, 1));
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.task-queue-board-focused-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: calc(1.8rem * var(--task-queue-zoom, 1));
-  height: calc(1.45rem * var(--task-queue-zoom, 1));
-  padding: 0 calc(0.45rem * var(--task-queue-zoom, 1));
-  border-radius: 999px;
-  background: var(--status-info-bg);
-  color: var(--status-info-text);
-  font-size: calc(0.8rem * var(--task-queue-zoom, 1));
-  font-weight: 800;
-  line-height: 1;
-  flex: 0 0 auto;
-  transform: translateY(calc(0.8rem * var(--task-queue-zoom, 1)));
+.task-queue-board-focused-groups {
+  display: grid;
+  min-width: 0;
 }

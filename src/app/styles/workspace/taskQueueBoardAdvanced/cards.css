@@ -32,18 +32,12 @@
   padding: 1px;
 }
 
-.page-shell.dark-mode .task-queue-board-focused-exit {
-  border-color: color-mix(in srgb, var(--status-danger-text) 30%, transparent);
-  background: var(--status-danger-bg);
-  color: var(--status-danger-text);
-}
-
 .task-queue-board-card {
   display: grid;
-  gap: calc(0.45rem * var(--task-queue-zoom, 1));
+  gap: calc(0.25rem * var(--task-queue-zoom, 1));
   width: 100%;
   min-width: 0;
-  padding: calc(0.72rem * var(--task-queue-zoom, 1)) calc(0.82rem * var(--task-queue-zoom, 1));
+  padding: calc(0.65rem * var(--task-queue-zoom, 1)) calc(0.7rem * var(--task-queue-zoom, 1));
   border: 1px solid var(--border-base);
   border-radius: calc(14px * var(--task-queue-zoom, 1));
   background: var(--bg-row-alt);
@@ -79,7 +73,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-copy);
-  font-size: calc(0.72rem * var(--task-queue-zoom, 1));
+  font-size: calc(0.75rem * var(--task-queue-zoom, 1));
   line-height: 1.35;
 }
 
@@ -87,7 +81,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: calc(0.35rem * var(--task-queue-zoom, 1));
-  font-size: calc(0.68rem * var(--task-queue-zoom, 1));
+  font-size: calc(0.75rem * var(--task-queue-zoom, 1));
   font-weight: 600;
 }
 
@@ -121,9 +115,9 @@
 .task-queue-board-card-footer {
   justify-content: space-between;
   flex-wrap: wrap;
-  margin-top: calc(0.15rem * var(--task-queue-zoom, 1));
+  margin-top: calc(0.25rem * var(--task-queue-zoom, 1));
   color: var(--text-copy);
-  font-size: calc(0.68rem * var(--task-queue-zoom, 1));
+  font-size: calc(0.75rem * var(--task-queue-zoom, 1));
   line-height: 1.3;
 }
 

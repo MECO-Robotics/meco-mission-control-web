@@ -67,8 +67,10 @@
   font-size: 0.78rem;
   font-weight: 760;
   line-height: 1.18;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .sidebar[data-collapsed="true"] .sidebar-scope-trigger {

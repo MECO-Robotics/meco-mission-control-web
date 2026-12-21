@@ -33,7 +33,6 @@
 }
 
 .task-detail-header-status-icon .timeline-task-status-logo,
-.task-queue-board-focused-title-icon .timeline-task-status-logo,
 .task-queue-board-column-header-icon .timeline-task-status-logo {
   position: static;
   top: auto;

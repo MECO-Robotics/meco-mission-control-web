@@ -21,10 +21,12 @@ export function HomeDeadlineChart({ model, onSelect }: {
         Overdue <strong>{model.overdue.tasks.length}</strong> tasks · <strong>{model.overdue.milestones.length}</strong> milestones
       </button>
     </div>
-    <div className="home-deadline-legend" aria-label="Task status colors">
+    <div className="home-deadline-legend" aria-label="Task deadlines and milestones">
+      <strong>Tasks due</strong>
       {deadlineStatuses.map(status => <span key={status.id}>
         <span className={`home-task-status-swatch home-tone-${status.tone}`} aria-hidden="true" />{status.label}
       </span>)}
+      <span><span className="home-deadline-milestones" aria-hidden="true">◆</span>Milestones</span>
     </div>
     <div className="home-deadline-columns" role="group" aria-label="Daily task deadlines and milestone dates">
       {model.days.map(day => {
@@ -51,7 +53,6 @@ export function HomeDeadlineChart({ model, onSelect }: {
         </button>;
       })}
     </div>
-    <p className="home-chart-caption">Bars: tasks due · ◆: milestones</p>
     {!hasUpcoming ? <p className="empty-state">No unfinished tasks or milestones are dated in the next 14 days.</p> : null}
   </section>;
 }

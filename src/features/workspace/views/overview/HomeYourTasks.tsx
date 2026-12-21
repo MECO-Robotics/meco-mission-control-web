@@ -10,15 +10,17 @@ function TaskList({ tasks, label, emptyMessage, onOpenTask }: {
   emptyMessage: string;
   onOpenTask: (id: string) => void;
 }) {
-  return !tasks.length ? <p className="empty-state">{emptyMessage}</p>
+  return !tasks.length ? <p className="home-chart-caption">{emptyMessage}</p>
     : <div className="home-your-tasks-scroll" role="region" aria-label={label} tabIndex={0}>
       <ul className="workspace-record-list">{tasks.map(task => <li key={task.id}>
         <button className="home-record-button home-your-task-button" type="button" onClick={() => onOpenTask(task.id)}>
           <strong>{task.title}</strong>
-          <span className="home-your-task-meta">{TASK_PRIORITY_OPTIONS.find(option => option.id === task.priority)?.name}
-            {" · "}{HOME_TASK_STATUSES.find(status => status.id === task.status)?.label}</span>
-          <span className="home-your-task-date">{task.dueDate && parseHomeTaskDueDate(task.dueDate)
-            ? <>Due <time dateTime={task.dueDate}>{formatDate(task.dueDate)}</time></> : "Due date unknown"}</span>
+          <span className="home-your-task-meta">
+            <span>{TASK_PRIORITY_OPTIONS.find(option => option.id === task.priority)?.name}
+              {" · "}{HOME_TASK_STATUSES.find(status => status.id === task.status)?.label}</span>
+            <span>{task.dueDate && parseHomeTaskDueDate(task.dueDate)
+              ? <>Due <time dateTime={task.dueDate}>{formatDate(task.dueDate)}</time></> : "Due date unknown"}</span>
+          </span>
         </button>
       </li>)}</ul>
     </div>;
@@ -34,7 +36,7 @@ export function HomeYourTasks({ tasks, unassignedTasks = [], signedInMemberId, o
     <div className="workspace-section-heading">
       <h2 id="home-your-tasks-title">Your tasks</h2><span>{tasks.length}</span>
     </div>
-    {!signedInMemberId ? <p className="empty-state">Sign in with a linked member account to see your tasks.</p>
+    {!signedInMemberId ? <p className="home-chart-caption">Sign in with a linked member account to see your tasks.</p>
       : <TaskList tasks={tasks} label="Your unfinished tasks" emptyMessage="You have no unfinished tasks in this scope." onOpenTask={onOpenTask} />}
     <section className="home-unassigned-tasks" aria-labelledby="home-unassigned-tasks-title">
       <div className="workspace-section-heading">
