@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 interface PhotoUploadFieldProps {
   accept?: string;
@@ -21,6 +21,7 @@ export function PhotoUploadField({
   const [selectedFileName, setSelectedFileName] = useState("");
   const [failure, setFailure] = useState<{ file: File; message: string } | null>(null);
 
+  const fileId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadGeneration = useRef(0);
   useLayoutEffect(() => () => { uploadGeneration.current += 1; }, []);
@@ -58,8 +59,8 @@ export function PhotoUploadField({
   };
 
   return (
-    <label className="field modal-wide">
-      <span style={{ color: "var(--text-title)" }}>{label}</span>
+    <div className="field modal-wide">
+      <label htmlFor={fileId} style={{ color: "var(--text-title)" }}>{label}</label>
       {currentUrl ? (
         isVideoUrl(currentUrl) ? (
           <video
@@ -99,6 +100,7 @@ export function PhotoUploadField({
         }}
       >
         <input
+          id={fileId}
           ref={fileInput}
           accept={accept}
           onChange={event => {
@@ -138,6 +140,6 @@ export function PhotoUploadField({
           {failure.message}
         </p>
       ) : null}
-    </label>
+    </div>
   );
 }
