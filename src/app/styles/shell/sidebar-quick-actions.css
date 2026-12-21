@@ -102,9 +102,8 @@
 
 .sidebar-quick-action:hover,
 .sidebar-quick-action:focus-visible {
-  outline: none;
   background: transparent;
-  color: var(--meco-blue);
+  color: var(--text-accent);
 }
 
 .sidebar-quick-actions:has(.sidebar-quick-action:hover)::after,
@@ -127,14 +126,9 @@
   color: var(--official-white);
 }
 
-.sidebar-settings-menu:hover > .sidebar-quick-action,
-.sidebar-settings-menu[data-open="true"] > .sidebar-quick-action {
-  color: var(--meco-blue);
-}
-
-.page-shell.dark-mode .sidebar-quick-action[data-active="true"] {
-  background: var(--meco-blue);
-  color: var(--official-white);
+.sidebar-quick-action:focus-visible {
+  outline: 2px solid var(--status-info-text);
+  outline-offset: 1px;
 }
 
 .sidebar-quick-action svg {
@@ -150,7 +144,7 @@
   padding: 0 0.18rem;
   border-radius: 999px;
   background: var(--status-danger-text);
-  color: var(--official-white);
+  color: var(--status-danger-bg);
   font-size: 0.56rem;
   font-weight: 800;
   line-height: 0.86rem;

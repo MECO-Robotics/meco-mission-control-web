@@ -50,14 +50,14 @@ before using it. A CSS fallback must not silently establish a competing theme.
 | `--row-tint` | `rgba(22, 71, 142, 0.14)` | `rgba(59, 130, 246, 0.18)` | Selected or highlighted rows |
 | `--bg-panel` | `#ffffff` | `#1e293b` | Cards, panels, and controls |
 | `--bg-row-alt` | `#f8fafc` | `#0f172a` | Secondary shell surfaces and neutral controls |
-| `--bg-row-stripe` | `#e2e8f0` | `#0b1220` | Neutral alternating record rows and board lanes |
+| `--bg-row-stripe` | `#eef2f7` | `#141f30` | Neutral alternating record rows and board lanes |
 | `--border-base` | `#e5e7eb` | `#334155` | Standard separators and outlines |
 | `--border-grid` | `#64748b` | `#94a3b8` | Kanban structural separators and Gantt date-grid lines across panel and zebra surfaces |
 | `--border-strong` | `#cbd5e1` | `#475569` | Emphasized separators |
-| `--text-title` | `#000000` | `#f8fafc` | Headings and primary labels |
-| `--text-copy` | `#475569` | `#e2e8f0` | Body copy and inactive navigation |
-| `--text-muted` | `#475569` | `#94a3b8` | Secondary metadata |
-| `--text-accent` | `#16478e` | `#93c5fd` | Small non-interactive brand labels on workspace surfaces |
+| `--text-title` | `#142033` | `#f8fafc` | Headings and primary labels |
+| `--text-copy` | `#334155` | `#dbe4ef` | Body copy and inactive navigation |
+| `--text-muted` | `#52627a` | `#a6b6ca` | Secondary metadata |
+| `--text-accent` | `#16478e` | `#93c5fd` | Brand labels, selected controls and icons on neutral surfaces |
 | `--text-link` / `--text-link-hover` | `#1d4ed8` / `#1e40af` | `#93c5fd` / `#bfdbfe` | Interactive links on workspace surfaces |
 | `--shadow-soft` | `0 2px 8px rgba(15, 28, 52, 0.08)` | `0 2px 8px rgba(0, 0, 0, 0.24)` | Soft loading and panel depth |
 | `--shadow-overlay` | `0 4px 12px rgba(15, 23, 42, 0.14)` | `0 4px 12px rgba(2, 6, 23, 0.3)` | Popovers and menus that need separation from nearby content |
@@ -66,6 +66,10 @@ before using it. A CSS fallback must not silently establish a competing theme.
 | `--status-info-bg` / `--status-info-text` | `#e0f2fe` / `#075985` | `#082f49` / `#38bdf8` | Informational states and visible focus indicators |
 | `--status-warning-bg` / `--status-warning-text` | `#fef3c7` / `#92400e` | `#451a03` / `#fbbf24` | Warning states |
 | `--status-danger-bg` / `--status-danger-text` | `#fee2e2` / `#991b1b` | `#450a0a` / `#f87171` | Danger states |
+| `--status-success-chart` | `#15803d` | `#34d399` | Success marks |
+| `--status-info-chart` | `#2563eb` | `#60a5fa` | Informational and capacity marks |
+| `--status-warning-chart` | `#b45309` | `#fbbf24` | Warning marks |
+| `--status-neutral-chart` | `#64748b` | `#94a3b8` | Neutral marks |
 | `--status-neutral-bg` / `--status-neutral-text` | `#f1f5f9` / `#475569` | `#1e293b` / `#94a3b8` | Neutral states |
 | `--cad-viewer-background` / `--cad-viewer-text` | `#f1f5f9` / `#1e293b` | `#17202c` / `#edf3fa` | CAD model canvas |
 | `--cad-view-cube-home-background` | `#ffffff` | `#141f2f` | CAD orientation reset button |
@@ -77,9 +81,9 @@ before using it. A CSS fallback must not silently establish a competing theme.
 | `--calendar-event-manufacturing-due` | `#166534` | `#166534` | Calendar manufacturing deadline with white text |
 | `--calendar-event-other` | `#475569` | `#475569` | Other calendar event with white text |
 | `--calendar-event-meeting` | `#16478e` | `#16478e` | Calendar meeting with white text |
-| `--team-task-open-chart` / `--team-task-open-text` | `#eab308` / `#a16207` | `#facc15` / `#facc15` | Team open-task metrics |
-| `--team-task-blocked-chart` / `--team-task-blocked-text` | `#ea1c2d` / `#b91c1c` | `#ea1c2d` / `#f87171` | Team blocked-task metrics |
-| `--team-task-overdue-chart` / `--team-task-overdue-text` | `#f97316` / `#c2410c` | `#fb923c` / `#fb923c` | Team overdue-task metrics |
+| `--team-task-open-chart` / `--team-task-open-text` | `#ac7800` / `#855400` | `#facc15` / `#facc15` | Team open-task metrics |
+| `--team-task-blocked-chart` / `--team-task-blocked-text` | `#a41230` / `#b91c1c` | `#f87171` / `#f87171` | Team blocked-task metrics |
+| `--team-task-overdue-chart` / `--team-task-overdue-text` | `#cb4e0b` / `#aa380c` | `#fb923c` / `#fb923c` | Team overdue-task metrics |
 
 Shared zebra treatment uses `--bg-panel` for the first record and
 `--bg-row-stripe` for the second, counting only matching record siblings.
@@ -152,8 +156,8 @@ Light mode uses:
 | Panel surface | `#ffffff` |
 | Alternate row surface | `#f8fafc` |
 | Border | `#e5e7eb` |
-| Title text | `#000000` |
-| Copy text | `#475569` |
+| Title text | `#142033` |
+| Copy text | `#334155` |
 | Page lower wash | `#f5f7fb` |
 
 Dark mode uses:
@@ -165,7 +169,7 @@ Dark mode uses:
 | Panel surface | `#1e293b` |
 | Border | `#334155` |
 | Title text | `#f8fafc` |
-| Copy text | `#e2e8f0` |
+| Copy text | `#dbe4ef` |
 
 Dark mode keeps brand blue and red intact. Use paired status tokens for color washes; reserve radial gradients for the auth introduction panel.
 
@@ -298,7 +302,7 @@ single-column lists keep their existing stacking.
 
 The shell has a fixed top bar and a fixed left sidebar. The top bar height is 58px. The expanded sidebar and brand area are 156px wide; the collapsed sidebar is 64px wide.
 
-The top bar is flat, panel-colored, and separated by a single border. The sidebar uses a vertical gradient between alternate-row and panel surfaces. Active sidebar tabs use a soft brand-blue wash and readable title text. Nested navigation uses the same wash, title text, copy-colored inactive text, and a visible info-colored focus ring. Inactive sidebar tabs stay transparent and copy-colored.
+The top bar is flat, panel-colored, and separated by a single border. The sidebar uses a vertical gradient between alternate-row and panel surfaces. Active sidebar tabs use a soft brand-blue wash and accent text. Nested navigation uses the same wash, title text, copy-colored inactive text, and a visible info-colored focus ring. Inactive sidebar tabs stay transparent and copy-colored.
 
 Sidebar collapse updates shell and sidebar dimensions immediately. Overlay mode keeps the shell offset fixed, adds a dark scrim, and gives the floating sidebar a rightward shadow.
 
@@ -308,8 +312,8 @@ Select controls share a 10px radius, compact vertical padding, right-side chevro
 
 Filter controls use rounded pills, compact icon buttons, uppercase count labels,
 and tone classes. Their foreground and check colors use the paired shared status
-tokens; selected and hover backgrounds mix the same status text color into its
-status background. Dark mode uses the dark values from those token pairs.
+tokens; menu options use the paired status background on hover and selection.
+Active filter buttons use a subtle tint of the foreground on that background. Dark mode uses the dark values from those token pairs.
 
 | Tone | Token pair |
 | --- | --- |
@@ -324,9 +328,9 @@ Neutral notification history uses an inverse gray surface with white text.
 
 ## Cards, Boards, And Tables
 
-Cards and board columns use panel surfaces, thin borders, and soft shadows. Task queue columns have a 16px radius, compact internal grid spacing, and uppercase micro-headings. Counts use pill-shaped blue-tinted badges.
+Cards and board columns use panel surfaces, thin borders, and soft shadows. Task queue columns have a 16px radius, compact internal grid spacing, and uppercase micro-headings. Board and lane counts use tabular digits in the copy color. Status icons use theme-aware surfaces.
 
-Tables are grid-based rather than native table layouts. Headers use small uppercase labels, muted copy color, and brand-blue sort arrows. Purchase, manufacturing, and print tables each define their own proportional column templates.
+Tables use CSS Grid. Headers use small uppercase labels, muted copy and `--text-accent` sort arrows in both themes. Purchase, manufacturing, and print tables each define their own proportional column templates.
 
 Task queue cards use neutral 1px borders without priority-colored outlines or tinted shadows. Priority uses the shared glyphs, with accessible labels and semantic text colors. Future and completed-task deadlines stay neutral; due-today and overdue deadlines use warning and danger text. Cards use zoom-scaled spacing and type. Board labels use the canonical text tokens. Task status and priority states use the semantic token pairs defined above in both themes.
 
@@ -371,7 +375,7 @@ only for a distinct component need, such as a brand mark that must float.
 
 Motion is short and functional. Sidebar width and shell padding update
 immediately. Animate visual feedback such as filter focus, hover, timeline
-unfolding, timeline period swipes, status captions, and board card affordances.
+unfolding, timeline period swipes, and board card affordances.
 The app avoids long decorative motion.
 
 ## Responsive Behavior

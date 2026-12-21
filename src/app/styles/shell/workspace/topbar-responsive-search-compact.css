@@ -15,7 +15,7 @@
     var(--topbar-responsive-search-icon-pill-padding) +
       var(--topbar-responsive-search-icon-pill-reserved-width)
   );
-  border: 1px solid rgba(15, 28, 52, 0.12);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: var(--bg-row-alt);
 }
@@ -36,7 +36,7 @@
 }
 
 .topbar-responsive-search-dynamic.is-icon-mode .topbar-responsive-search-toggle {
-  color: var(--official-blue) !important;
+  color: var(--text-accent);
   position: relative;
 }
 
@@ -88,17 +88,14 @@
 .topbar-responsive-search-toggle:hover,
 .topbar-responsive-search-toggle:focus-visible {
   transform: none;
-  background: color-mix(in srgb, var(--meco-blue) 10%, transparent);
+  background: var(--meco-soft-blue);
   color: var(--text-title);
 }
 
-.topbar-responsive-search-toggle.is-active {
-  color: var(--official-blue);
-}
-
+.topbar-responsive-search-toggle.is-active,
 .topbar-responsive-search-toggle.is-active:hover,
 .topbar-responsive-search-toggle.is-active:focus-visible {
-  color: var(--official-blue);
+  color: var(--text-accent);
 }
 
 .topbar-responsive-search-toggle svg {
@@ -122,17 +119,11 @@
   border-radius: 0.65rem;
   border: 1px solid var(--border-base);
   background: var(--bg-panel);
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--official-black) 20%, transparent);
+  box-shadow: var(--shadow-overlay);
 }
 
 .topbar-responsive-search-popover .toolbar-search-input {
   width: 100%;
-}
-
-.page-shell.dark-mode .topbar-responsive-search-compact {
-  background: var(--bg-panel);
-  border-color: rgba(148, 163, 184, 0.34);
-  box-shadow: 0 10px 22px rgba(2, 6, 23, 0.24);
 }
 
 @media (max-width: 1340px) {

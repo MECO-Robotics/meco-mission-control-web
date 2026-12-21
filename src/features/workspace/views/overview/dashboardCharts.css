@@ -63,6 +63,7 @@
 
 .home-workload-totals { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.8rem; font-size: 0.78rem; color: var(--text-copy); }
 .home-workload-risks { min-height: 2.75rem; font-size: 0.75rem; color: var(--text-link); white-space: nowrap; }
+.home-workload-risks:enabled:hover, .home-dependency-more:hover { color: var(--text-link-hover); }
 .home-workload-risks:disabled { color: var(--text-muted); cursor: default; }
 
 .home-deadline-legend {
@@ -90,7 +91,7 @@
 .home-dependency-canvas { position: relative; width: 530px; height: var(--home-tree-height); }
 .home-dependency-canvas svg { position: absolute; inset: 0; pointer-events: none; }
 .home-tree-vertical { display: none; }
-.home-dependency-canvas path { fill: none; stroke: var(--border-strong); stroke-width: 1.5; }
+.home-dependency-canvas path { fill: none; stroke: var(--border-grid); stroke-width: 1.5; }
 .home-dependency-node {
   position: absolute;
   display: grid;

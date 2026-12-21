@@ -18,14 +18,14 @@
 .sidebar-scope-trigger:hover,
 .sidebar-scope-trigger[data-active="true"] {
   background: var(--meco-soft-blue);
-  color: var(--meco-blue);
+  color: var(--text-accent);
 }
 
 .sidebar-scope-trigger:focus-visible {
-  outline: 2px solid var(--official-blue);
+  outline: 2px solid var(--status-info-text);
   outline-offset: 2px;
   background: var(--meco-soft-blue);
-  color: var(--meco-blue);
+  color: var(--text-accent);
 }
 
 .sidebar-scope-trigger-icons {
@@ -120,5 +120,5 @@
 }
 
 .sidebar-scope-option.is-selected {
-  color: var(--meco-blue);
+  color: var(--text-accent);
 }

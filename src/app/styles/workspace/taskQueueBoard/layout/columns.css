@@ -153,30 +153,26 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: color-mix(in srgb, var(--text-title) 72%, transparent);
+  color: var(--text-copy);
   cursor: pointer;
   pointer-events: auto;
-  opacity: 0.82;
-  transition:
-    opacity 120ms ease,
-    color 120ms ease;
+  transition: color 120ms ease;
 }
 
 .task-queue-board-column-scroll-button:hover {
-  color: var(--official-blue);
-  opacity: 1;
+  color: var(--text-link-hover);
 }
 
 .task-queue-board-column-scroll-button:focus-visible {
-  outline: 2px solid var(--official-blue);
+  outline: 2px solid var(--status-info-text);
   outline-offset: 2px;
 }
 
 .task-queue-board-column-body.is-kanban-drop-target {
   border-radius: 12px;
-  outline: 2px solid color-mix(in srgb, var(--official-blue) 44%, transparent);
-  outline-offset: 4px;
-  background: color-mix(in srgb, var(--official-blue) 8%, transparent);
+  outline: 2px solid var(--status-info-text);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--status-info-text) 8%, transparent);
 }
 
 .kanban-draggable-card {
@@ -201,7 +197,7 @@
 }
 
 .kanban-draggable-card:focus-within {
-  outline: 2px solid var(--official-blue);
+  outline: 2px solid var(--status-info-text);
   outline-offset: -2px;
 }
 
@@ -210,7 +206,7 @@
 }
 
 .task-queue-board-column-header[role="button"]:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--official-blue) 38%, transparent);
+  outline: 2px solid var(--status-info-text);
   outline-offset: 2px;
 }
 

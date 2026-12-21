@@ -2,11 +2,6 @@
   cursor: pointer;
 }
 
-.editable-row-clickable:focus-visible {
-  outline: 2px solid var(--meco-blue);
-  outline-offset: 2px;
-}
-
 .subsystem-manager-item {
   display: grid;
   gap: 0;
@@ -19,10 +14,9 @@
 
 .subsystem-manager-item.is-active {
   overflow: hidden;
-  border: 1px solid rgba(22, 71, 142, 0.16);
+  border: 1px solid var(--border-strong);
   border-radius: 16px;
-  background: rgba(22, 71, 142, 0.03);
-  box-shadow: 0 12px 26px rgba(15, 28, 52, 0.07);
+  background: var(--bg-panel);
 }
 
 .subsystem-cell-meta {
@@ -47,7 +41,6 @@
   color: var(--text-copy);
   font-size: 0.82rem;
   line-height: 1.35;
-  opacity: 0.86;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -68,7 +61,7 @@
   padding: 0.12rem 0.38rem;
   border: 1px solid var(--border-base);
   border-radius: 999px;
-  background: rgba(88, 102, 125, 0.07);
+  background: var(--bg-row-alt);
   color: var(--text-copy);
   font-size: 0.72rem;
   line-height: 1.2;
@@ -111,15 +104,49 @@
     box-shadow 160ms ease;
 }
 
-.subsystem-manager-action-button:hover,
-.subsystem-manager-action-button:focus-visible {
-  background: var(--meco-soft-blue);
-  color: var(--meco-blue);
+.subsystem-manager-action-button-primary,
+.subsystem-manager-action-button:enabled:is(:hover, :focus-visible) {
+  background: var(--row-tint);
+  color: var(--text-accent);
+  border-color: currentColor;
+}
+
+.subsystem-manager-action-button-primary:enabled:is(:hover, :focus-visible) {
+  background: var(--meco-blue);
+  color: var(--official-white);
   border-color: var(--meco-blue);
-  outline: none;
+}
+
+.subsystem-manager-action-button:focus-visible {
+  outline: 2px solid var(--status-info-text);
+  outline-offset: 2px;
+}
+
+.subsystem-manager-action-button:disabled {
+  background: var(--bg-row-alt);
+  color: var(--text-muted);
+  border-color: var(--border-base);
+  cursor: not-allowed;
 }
 
 .subsystem-manager-action-button svg {
   width: 0.95rem;
   height: 0.95rem;
+}
+
+.editable-action-host:hover .subsystem-manager-row-actions,
+.editable-action-host:focus-within .subsystem-manager-row-actions,
+.subsystem-manager-item.is-active .subsystem-manager-row-actions {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+  pointer-events: auto;
+}
+
+.subsystem-manager-expansion {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0;
+  padding: 1rem;
+  border: 0;
+  background: var(--bg-row-alt);
 }

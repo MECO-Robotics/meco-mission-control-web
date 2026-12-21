@@ -10,7 +10,7 @@
 .summary-chip strong {
   display: block;
   font-size: 1.15rem;
-  color: var(--official-blue);
+  color: var(--text-accent);
 }
 
 .user-chip {
@@ -27,7 +27,7 @@
 .eyebrow {
   margin: 0 0 0.35rem;
   font-weight: 700;
-  color: var(--official-blue);
+  color: var(--text-accent);
 }
 
 .auth-body {

@@ -18,7 +18,7 @@
 }
 
 .sidebar-nav-item:focus-visible {
-  outline: 2px solid var(--meco-blue);
+  outline: 2px solid var(--status-info-text);
   outline-offset: -2px;
 }
 
@@ -43,18 +43,14 @@
 
 .sidebar-nav-item:hover {
   background: var(--bg-row-alt);
-  border-color: rgba(15, 28, 52, 0.08);
+  border-color: var(--border-base);
 }
 
 .sidebar-nav-item[data-active="true"] {
   font-weight: 600;
   background: var(--meco-soft-blue);
   border-color: transparent;
-  color: var(--meco-blue);
-}
-
-.page-shell.dark-mode .sidebar-nav-item[data-active="true"] {
-  color: var(--official-white);
+  color: var(--text-accent);
 }
 
 .sidebar-nav-item:disabled,
@@ -72,7 +68,7 @@
 .sidebar-nav-item[aria-disabled="true"]:hover,
 .sidebar-nav-item[data-enabled="false"]:hover {
   background: var(--bg-row-alt);
-  border-color: rgba(15, 28, 52, 0.08);
+  border-color: var(--border-base);
 }
 
 .sidebar-nav-item[data-robot-disabled="true"]:hover {

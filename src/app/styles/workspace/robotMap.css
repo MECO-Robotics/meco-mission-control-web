@@ -130,7 +130,7 @@
   align-items: center;
   background: var(--meco-soft-blue);
   border-radius: 999px;
-  color: var(--meco-blue);
+  color: var(--text-accent);
   display: inline-flex;
   font-size: 0.68rem;
   font-weight: 700;

@@ -41,16 +41,16 @@
 .cad-assembly-tree-count { color: var(--text-muted, var(--text-copy, #b8c2d2)); flex: 0 0 auto; font-size: 10px; font-weight: 600; margin-left: auto; }
 .cad-assembly-tree-label:hover { background: var(--row-tint, #2a3b52); border-radius: 4px; }
 .cad-assembly-tree-label[aria-current="true"] { background: var(--row-tint, #2a3b52); border-radius: 4px; color: var(--text-accent, var(--official-blue, #7db7ff)); }
-.cad-assembly-tree-label[aria-current="true"] svg { color: var(--official-blue, #7db7ff); }
+.cad-assembly-tree-label[aria-current="true"] svg { color: currentColor; }
 .cad-assembly-tree-empty { color: var(--text-muted, var(--text-copy, #b8c2d2)); font-size: 12px; margin: 8px; }
-.cad-assembly-tree button:focus-visible { outline: 2px solid var(--official-blue, #3b82f6); outline-offset: 1px; }
+.cad-assembly-tree button:focus-visible { outline: 2px solid var(--status-info-text); outline-offset: 1px; }
 .cad-local-viewer { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 16px; padding: 20px; }
 .cad-local-viewer > h2, .cad-local-viewer > p { margin: 0; }
 
 .cad-viewer-toolbar button { min-height: 44px; }
-.cad-viewer-toolbar button:hover:not(:disabled) { border-color: var(--official-blue); }
+.cad-viewer-toolbar button:hover:not(:disabled) { border-color: var(--status-info-text); }
 .cad-viewer-toolbar button:disabled { opacity: 0.5; cursor: default; }
-.cad-viewer-toolbar button:focus-visible { outline: 2px solid var(--official-blue); outline-offset: 2px; }
+.cad-viewer-toolbar button:focus-visible { outline: 2px solid var(--status-info-text); outline-offset: 2px; }
 .cad-viewport-layout .cad-viewer-canvas { height: 100%; min-width: 0; width: 100%; }
 .cad-part-viewer .cad-viewer-canvas p { color: var(--cad-viewer-text); }
 .cad-local-viewer > .cad-field { min-width: 0; }

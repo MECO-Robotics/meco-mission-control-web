@@ -78,7 +78,7 @@ export function SubsystemsTableSection({
             subsystem.id,
             showArchivedMechanisms,
           );
-          const accentColor = subsystem.color ?? "var(--meco-blue)";
+          const accentColor = subsystem.color ?? "var(--text-accent)";
           const parentSubsystemName = getSubsystemParentName(bootstrap, subsystem.parentSubsystemId);
 
           return (
@@ -112,9 +112,6 @@ export function SubsystemsTableSection({
                     ? "var(--row-tint)"
                     : "var(--row-bg, var(--bg-panel))",
                   textAlign: "left",
-                  boxShadow: isSelected
-                    ? `inset 4px 0 0 ${accentColor}, inset 0 0 0 1px rgba(22, 71, 142, 0.16)`
-                    : `inset 4px 0 0 ${accentColor}`,
                 }}
                 tabIndex={0}
                 title={`Inspect ${subsystem.name}`}
@@ -136,7 +133,7 @@ export function SubsystemsTableSection({
                         marginTop: "0.2rem",
                         flexShrink: 0,
                         background: accentColor,
-                        boxShadow: "0 0 0 1px rgba(15, 23, 42, 0.08)",
+                        boxShadow: "0 0 0 1px var(--border-strong)",
                       }}
                     />
                     <span className="subsystem-cell-meta">

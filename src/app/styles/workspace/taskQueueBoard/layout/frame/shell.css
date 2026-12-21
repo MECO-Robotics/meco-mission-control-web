@@ -115,7 +115,7 @@
 }
 
 .task-queue-board-scroll-hint:focus-visible {
-  outline: 2px solid var(--official-blue);
+  outline: 2px solid var(--status-info-text);
   outline-offset: 2px;
 }
 
