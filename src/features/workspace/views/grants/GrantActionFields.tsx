@@ -2,7 +2,7 @@ import { outreachTotalsLabel } from "@/lib/outreachEvidence";
 import { workspaceUtcDay } from "@/lib/dateUtils";
 import { useState } from "react";
 import { newLocalId } from "@/lib/localWorkspace/commandValues";
-import type { Grant, GrantCommand, GrantDesk } from "./grantDesk";
+import type { GrantCommand, GrantDesk, ReportObligation } from "./grantDesk";
 
 export function readGrantCommand(data: FormData, kind: GrantCommand["kind"]): GrantCommand {
   const field = (name: string) => String(data.get(name) ?? "").trim();
@@ -20,12 +20,12 @@ export function readGrantCommand(data: FormData, kind: GrantCommand["kind"]): Gr
   }
 }
 
-export function GrantActionFields({ kind, desk, grant }: { kind: GrantCommand["kind"]; desk: GrantDesk; grant?: Grant }) {
+export function GrantActionFields({ kind, desk, reports, reportId }: {
+  kind: GrantCommand["kind"]; desk: GrantDesk; reports: ReportObligation[]; reportId: string;
+}) {
   const [awarded, setAwarded] = useState(true);
   const [rows, setRows] = useState<string[]>([]);
   const members = desk.members.map(person => <option key={person.id} value={person.id}>{person.name}</option>);
-  const decision = grant?.entries.map(entry => entry.command).find(c => c.kind === "decision");
-  const reports = decision?.reports.filter(r => (!grant?.entries.some(({ command }) => command.kind === "report" && command.reportId === r.id) && (desk.canDecide || desk.actor === r.leadId))) ?? [];
   if (kind === "open") return <>
     <label className="field">Funder<input name="funder" required maxLength={160} /></label>
     <label className="field">Application title<input name="title" required maxLength={160} /></label>
@@ -59,7 +59,7 @@ export function GrantActionFields({ kind, desk, grant }: { kind: GrantCommand["k
     {kind === "submit" ? <label className="field modal-wide">Frozen outreach evidence<select required name="packetId" defaultValue="">
       <option value="">Choose a snapshot</option>{desk.packets.map(p => <option value={p.id} key={p.id}>{p.title} · {p.from} to {p.through} · {p.activities} activities · {outreachTotalsLabel(p)}</option>)}</select>
       {!desk.packets.length && <span>Freeze an outreach snapshot in this team's season to attach it here.</span>}</label> :
-      <label className="field">Outstanding report<select required name="obligation" defaultValue=""><option value="">Choose a report</option>{reports.map(r => <option key={r.id} value={r.id}>{r.title} · due {r.due}</option>)}</select></label>}
+      <label className="field">Outstanding report<select required name="obligation" defaultValue={reportId}><option value="">Choose a report</option>{reports.map(r => <option key={r.id} value={r.id}>{r.title} · due {r.due}</option>)}</select></label>}
     <label className="field">Submission date<input type="date" name="submitted" max={workspaceUtcDay()} required /></label>
     <label className="field">Submission receipt or reference<input name="reference" maxLength={600} required /></label>
     <button className="primary-action">{kind === "submit" ? "Record application submission" : "Record report submission"}</button>

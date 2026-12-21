@@ -39,6 +39,13 @@ export function MatchTurnaroundDialog({ id, title, onClose, onUnauthorized }: {
   useEffect(() => { unauthorized.current = onUnauthorized; }, [onUnauthorized]);
   const [access, setAccess] = useState<Access>();
   const [selected, setSelected] = useState("");
+  const [jump, setJump] = useState<{ index: number }>();
+  const checkRefs = useRef<(HTMLFieldSetElement | null)[]>([]);
+  useEffect(() => {
+    if (!jump) return;
+    checkRefs.current[jump.index]?.focus();
+    checkRefs.current[jump.index]?.scrollIntoView({ block: "center" });
+  }, [jump]);
   const [starting, setStarting] = useState(false);
   const [matchName, setMatchName] = useState("");
   const [checks, setChecks] = useState("");
@@ -101,8 +108,9 @@ export function MatchTurnaroundDialog({ id, title, onClose, onUnauthorized }: {
       {access && !access.actorId && <p>Sign in with an active season roster account to sign pit checks.</p>}
       {pendingDefects.length > 0 && <details open><summary>Open defects across matches ({pendingDefects.length})</summary><ul>
         {pendingDefects.map(({ round, label, sign }) => <li key={sign.operationId}>
-          <button type="button" className="ghost-button" disabled={busy} onClick={() => { if (leaveDraft()) { setStarting(false); clearEditor(); setSelected(round.operationId); } }}>{round.match} · {label}</button>
+          <button type="button" className="ghost-button" disabled={busy} onClick={() => { if (leaveDraft()) { setStarting(false); clearEditor(); setSelected(round.operationId); setJump({ index: sign.check }); } }}>{round.match} · {label}</button>
           {" · "}{signatureLabel(sign)}
+          {sign.note && <div>{sign.note}</div>}
         </li>)}
       </ul></details>}
       <fieldset disabled={busy} className="modal-form">
@@ -135,7 +143,7 @@ export function MatchTurnaroundDialog({ id, title, onClose, onUnauthorized }: {
           const editing = editor?.check === index ? editor.action : null;
           const existingDefect = pendingDefects.find(defect => defect.round.operationId !== current.operationId && defect.label.toLowerCase() === label.toLowerCase());
           const needsOwner = editing === "fail" || editing === "reassign" || editing === "reject";
-          return <fieldset className="field modal-wide" key={current.operationId + index}>
+          return <fieldset className="field modal-wide" key={current.operationId + ":" + index} tabIndex={-1} ref={node => { checkRefs.current[index] = node; }}>
             <legend>{label}</legend>
             <p>{last ? signatureLabel(last) : "Unchecked"}</p>
             {last?.note && <p>{last.note}</p>}

@@ -17,6 +17,7 @@ export function normalizeTaskPayload(taskDraft: TaskPayload): TaskPayload {
     ...taskDraft,
     title: taskDraft.title.trim(),
     summary: taskDraft.summary.trim(),
+    checklistItems: taskDraft.checklistItems.map(line => line.trim()).filter(Boolean),
     manufacturingDetails: taskDraft.manufacturingDetails && {
       ...taskDraft.manufacturingDetails,
       tolerances: taskDraft.manufacturingDetails.tolerances.map((line) => line.trim()).filter(Boolean),

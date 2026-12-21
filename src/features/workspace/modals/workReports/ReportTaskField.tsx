@@ -52,3 +52,28 @@ export function ReportTaskField({ bootstrap, taskId, selectedTask, photoUrl, onS
     </label>
   );
 }
+
+export function ReportParticipants({ members, task, value, onChange }: {
+  members: BootstrapPayload["members"];
+  task?: TaskRecord;
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const assigned = new Set([task?.ownerId, ...(task?.assigneeIds ?? [])]);
+  const options = members.map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => Number(assigned.has(b.id)) - Number(assigned.has(a.id)));
+  const suggestions = options.filter(member => assigned.has(member.id) && !value.includes(member.id));
+  return <div className="field modal-wide">
+    <span>Participants</span>
+    <FilterDropdown allLabel="Select participants" ariaLabel="Participants" portalMenu compactSummary
+      buttonContent={<span>{value.length ? `Participants (${value.length})` : "Select participants"}</span>}
+      onChange={onChange} options={options} showAllOption={false} value={value} />
+    {!!value.length && <small>{value.map(id => options.find(member => member.id === id)?.name).filter(Boolean).join(", ")}</small>}
+    {suggestions.length > 0 && suggestions.length <= 3 && (
+      <div role="group" aria-label="Assigned teammates" style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+        {suggestions.map(member => <button className="secondary-action" type="button" key={member.id}
+          onClick={() => onChange([...value, member.id])}>Include {member.name}</button>)}
+      </div>
+    )}
+  </div>;
+}

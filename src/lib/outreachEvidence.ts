@@ -62,13 +62,16 @@ export function activitySummary(row: OutreachEvidence) {
   ].filter(Boolean).join("\n");
 }
 
+export function evidenceSummary(evidence: OutreachEvidence[]) {
+  return [
+    (evidence.length === 1 ? "1 activity" : evidence.length + " activities") + " · " + outreachTotalsLabel(reportTotals(evidence)),
+    ...evidence.map(activitySummary),
+  ].join("\r\n\r\n");
+}
+
 export function downloadAwardPacket(packet: AwardPacket) {
-  const total = reportTotals(packet.evidence);
   const rows = [packet.title, packet.from + " through " + packet.through, "Frozen " + packet.createdAt,
-    packet.evidence.length + " activities · " + outreachTotalsLabel(total)];
-  for (const row of packet.evidence) {
-    rows.push("", activitySummary(row));
-  }
+    evidenceSummary(packet.evidence)];
   const url = URL.createObjectURL(new Blob([rows.join("\r\n")], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;

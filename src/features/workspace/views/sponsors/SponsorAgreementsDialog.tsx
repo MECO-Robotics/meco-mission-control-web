@@ -13,7 +13,8 @@ export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Pr
   const local = Boolean(getLocalWorkspaceMode());
   const [desk,setDesk] = useState<SponsorDesk>();
   const [selection,setSelection] = useState("");
-  const [action,setAction] = useState<SponsorCommand["kind"]>();
+  const [editor,setEditor] = useState<{ action: SponsorCommand["kind"]; commitmentId?: string }>();
+  const action = editor?.action;
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   const [dirty,setDirty] = useState(false);
@@ -31,7 +32,7 @@ export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Pr
   },[path,reload,local]);
   const record = desk?.records.find(row => row.id === selection);
   const mayDiscard = () => !busy && (!dirty || window.confirm("Discard unsaved sponsor agreement changes?"));
-  const cancel = () => { if (mayDiscard()) { setAction(undefined); setDirty(false); } };
+  const cancel = () => { if (mayDiscard()) { setEditor(undefined); setDirty(false); } };
   const close = () => { if (mayDiscard()) onClose(); };
   async function sign(command: SponsorCommand) {
     if (busy) return;
@@ -43,16 +44,19 @@ export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Pr
     try {
       const result = await requestItem<SponsorDesk, object>(path,"POST",{id,revision,operationId,command},onUnauthorized);
       retry.current = { key: "", id: "", operationId: "" };
-      setDesk(result); setAction(undefined); setDirty(false);
+      setDesk(result); setEditor(undefined); setDirty(false);
       setSelection(command.kind === "renew" && command.projectId === projectId ? command.nextId : id);
     } catch(cause) { setError(cause instanceof Error ? cause.message : "Signing the agreement failed."); }
     finally { setBusy(false); }
   }
   const renewal = record?.history.map(e=>e.command).find(c=>c.kind==="renew");
-  const manages = record && (desk?.mentor || record.owner.id === desk?.actor);
+  const manages = (agreement: SponsorAgreement) => desk?.mentor || agreement.owner.id === desk?.actor;
+  const outstanding = !selection && !action && desk ? desk.records.flatMap(agreement =>
+    agreement.renewed ? [] : agreement.commitments.filter(c => !c.completed).map(commitment => ({ agreement, commitment }))
+  ).sort((a,b) => a.commitment.due.localeCompare(b.commitment.due)) : [];
   const actions: SponsorCommand["kind"][] = [];
   if (record && !record.renewed) {
-    if (manages) {
+    if (manages(record)) {
       actions.push("promise","handoff");
       if (record.commitments.some(c => !c.completed)) actions.push("complete");
       actions.push(record.incoming ? "withdraw" : "renew");
@@ -64,13 +68,25 @@ export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Pr
     {local && <p>Sign in to manage sponsor agreements with your team.</p>}
     {error && <p role="alert">{error} <button className="secondary-action" disabled={busy} onClick={() => {
       if (!mayDiscard()) return;
-      setAction(undefined); setDirty(false); setError(""); setDesk(undefined); setReload(n=>n+1);
+      setEditor(undefined); setDirty(false); setError(""); setDesk(undefined); setReload(n=>n+1);
     }}>Refresh agreements</button></p>}
     {desk && <>
       <label className="field">Agreement<select disabled={busy} value={selection} onChange={e=>{
-        if (mayDiscard()) { setSelection(e.target.value); setAction(undefined); setDirty(false); }
-      }}><option value="">Choose an agreement</option>{desk.records.map(r=><option value={r.id} key={r.id}>{r.period.sponsor} · {r.period.agreement}{r.renewed ? " · Renewed" : ""}</option>)}</select></label>
-      {!action && <button type="button" className="secondary-action" onClick={()=>{ setSelection(""); setAction("open"); }}>Open agreement</button>}
+        if (mayDiscard()) { setSelection(e.target.value); setEditor(undefined); setDirty(false); }
+      }}><option value="">All agreements</option>{desk.records.map(r=><option value={r.id} key={r.id}>{r.period.sponsor} · {r.period.agreement}{r.renewed ? " · Renewed" : ""}</option>)}</select></label>
+      {!action && <button type="button" className="secondary-action" onClick={()=>{ setSelection(""); setEditor({ action: "open" }); }}>Open agreement</button>}
+      {!!outstanding.length && <>
+        <h3>Outstanding commitments ({outstanding.length})</h3>
+        <ul>{outstanding.map(({ agreement, commitment }) =>
+          <li key={JSON.stringify([agreement.id, commitment.id])}>
+            <strong>{commitment.due} · {agreement.period.sponsor} · {agreement.period.agreement}</strong>
+            <div>{commitment.title} · {commitment.party} · lead {agreement.owner.name}</div>
+            <button type="button" className="secondary-action" onClick={() => {
+              setSelection(agreement.id);
+              if (manages(agreement)) setEditor({ action: "complete", commitmentId: commitment.id });
+            }}>{manages(agreement) ? actionLabels.complete : "View agreement"}</button>
+          </li>)}</ul>
+      </>}
       {record && <>
         <p>{record.period.sponsor} · {record.period.agreement} · renewal {record.period.renewal} · lead {record.owner.name}</p>
         {record.incoming && <p>Handoff awaiting {record.incoming.name}</p>}
@@ -79,9 +95,9 @@ export function SponsorAgreementsDialog({projectId, onClose, onUnauthorized}: Pr
         {record.predecessor && <details><summary>Previous term · {record.predecessor.period.agreement}</summary>
           <SponsorHistory record={record.predecessor} />
         </details>}
-        {!action && actions.map(value=><button type="button" className="secondary-action" key={value} onClick={()=>setAction(value)}>{actionLabels[value]}</button>)}
+        {!action && actions.map(value=><button type="button" className="secondary-action" key={value} onClick={()=>setEditor({ action: value })}>{actionLabels[value]}</button>)}
       </>}
-      {action && <SponsorActionForm key={selection+action} desk={desk} projectId={projectId} record={record} action={action} busy={busy} onChange={()=>setDirty(true)} onCancel={cancel} onSave={command=>void sign(command)} />}
+      {action && <SponsorActionForm key={selection+action} desk={desk} projectId={projectId} record={record} commitmentId={editor?.commitmentId} action={action} busy={busy} onChange={()=>setDirty(true)} onCancel={cancel} onSave={command=>void sign(command)} />}
     </>}
   </section></ModalDialog>;
 }

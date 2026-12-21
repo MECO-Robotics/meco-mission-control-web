@@ -1,5 +1,5 @@
 import { robotManufacturingProject } from "@/lib/taskDisciplines";
-import { isMemberActiveInSeason } from "@/lib/appUtils/common";
+import { isMemberActiveInSeason, isPartDefinitionActiveInSeason } from "@/lib/appUtils/common";
 import { FabricationReleases } from "./FabricationReleases";
 import { MachinePairing } from "@/features/workspace/shared/machineTraining/MachinePairing";
 import { BatchTraveler } from "./BatchTraveler";
@@ -9,21 +9,6 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { TaskPayload } from "@/types/payloads/task";
 import type { ManufacturingDetailsRecord, ManufacturingProcessRecord, TaskRecord } from "@/types/recordsExecution";
 import { archiveManufacturingProcessRecord, createManufacturingProcessRecord } from "@/lib/auth/records/production";
-
-function newManufacturingDetails(bootstrap: BootstrapPayload): ManufacturingDetailsRecord {
-  const part = bootstrap.partDefinitions[0];
-  const material = bootstrap.materials.find((item) => item.category !== "tool");
-  return {
-    part: part ? { kind: "part-definition", partDefinitionId: part.id } : { kind: "provisional", partNumber: "", revision: "" },
-    quantity: 1,
-    processId: bootstrap.manufacturingProcesses.find((item) => item.isActive)?.id ?? "",
-    fulfillmentSource: "in-house",
-    material: material ? { kind: "inventory-material", materialId: material.id } : { kind: "specified-material", name: "" },
-    fileArtifactIds: [],
-    tolerances: [],
-    qaRequirements: [],
-  };
-}
 
 interface TaskManufacturingDetailsFieldsProps {
   activeTask: TaskRecord;
@@ -39,7 +24,6 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
     const scope = target && bootstrap.projects.find(item => item.id === target.projectId);
     return scope ? "?" + new URLSearchParams({ view: "work-tasks", season: scope.seasonId, project: scope.id, task: id }) : null;
   }
-  const fabricationMaterials = bootstrap.materials.filter((item) => item.category !== "tool");
   const [processes, setProcesses] = useState(bootstrap.manufacturingProcesses);
   const [newProcessName, setNewProcessName] = useState("");
   const [processMessage, setProcessMessage] = useState<string | null>(null);
@@ -50,10 +34,37 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
   if (!project) return null;
 
   const details = task.manufacturingDetails;
-  const update = (patch: Partial<ManufacturingDetailsRecord>) => setTaskDraft?.((current) => ({
-    ...current,
-    manufacturingDetails: { ...(current.manufacturingDetails ?? newManufacturingDetails(bootstrap)), ...patch },
-  }));
+  const fabricationMaterials = bootstrap.materials.filter(item => item.category !== "tool");
+  const partId = details?.part.kind === "part-definition" ? details.part.partDefinitionId : "";
+  const definitions = bootstrap.partDefinitions.filter(part => part.id === partId ||
+    (!part.isArchived && isPartDefinitionActiveInSeason(part, project.seasonId)));
+  const materialFor = (id: string) => {
+    const materialId = definitions.find(part => part.id === id)?.materialId;
+    return fabricationMaterials.find(item => item.id === materialId)?.id ?? "";
+  };
+  function addDetails() {
+    const linked = new Set(task.partInstanceIds.map(id => bootstrap.partInstances.find(item => item.id === id)?.partDefinitionId));
+    const id = linked.size === 1 ? definitions.find(part => linked.has(part.id))?.id ?? "" : "";
+    const active = processes.filter(process => process.isActive);
+    const manufacturingDetails: ManufacturingDetailsRecord = {
+      part: definitions.length ? { kind: "part-definition", partDefinitionId: id } : { kind: "provisional", partNumber: "", revision: "" },
+      quantity: 1,
+      processId: active.length === 1 ? active[0].id : "",
+      fulfillmentSource: "in-house",
+      material: fabricationMaterials.length ? { kind: "inventory-material", materialId: materialFor(id) } : { kind: "specified-material", name: "" },
+      fileArtifactIds: [], tolerances: [], qaRequirements: [],
+    };
+    setTaskDraft?.(current => ({ ...current, manufacturingDetails }));
+  }
+  const update = (patch: Partial<ManufacturingDetailsRecord>) => setTaskDraft?.(current => current.manufacturingDetails
+    ? { ...current, manufacturingDetails: { ...current.manufacturingDetails, ...patch } } : current);
+  function selectPart(part: ManufacturingDetailsRecord["part"]) {
+    const material = details?.material;
+    const useCatalog = material?.kind === "inventory-material" && (!material.materialId || material.materialId === materialFor(partId));
+    update({ part, ...(useCatalog && { material: {
+      kind: "inventory-material", materialId: part.kind === "part-definition" ? materialFor(part.partDefinitionId) : "",
+    } }) });
+  }
   const updateProvisionalPart = (patch: { partNumber?: string; revision?: string }) => {
     if (details?.part.kind === "provisional") update({ part: { ...details.part, ...patch } });
   };
@@ -89,16 +100,16 @@ export function TaskManufacturingDetailsFields({ activeTask, bootstrap, canEdit,
     <section className="modal-wide task-manufacturing-details">
       <h3>Manufacturing technical requirements</h3>
       {!details && canEdit ? (
-        <button className="secondary-action" onClick={() => update(newManufacturingDetails(bootstrap))} type="button">Add manufacturing details</button>
+        <button className="secondary-action" onClick={addDetails} type="button">Add manufacturing details</button>
       ) : details ? (
         <div className="task-details-section-grid">
-          <label className="field"><span>Part source</span><select disabled={!canEdit} value={details.part.kind} onChange={(event) => update({ part: event.target.value === "part-definition" ? (bootstrap.partDefinitions[0] ? { kind: "part-definition", partDefinitionId: bootstrap.partDefinitions[0].id } : { kind: "provisional", partNumber: "", revision: "" }) : { kind: "provisional", partNumber: "", revision: "" } })}><option value="part-definition">Part definition</option><option value="provisional">Provisional part</option></select></label>
-          {details.part.kind === "part-definition" ? <label className="field"><span>Part definition</span><select disabled={!canEdit} required value={details.part.partDefinitionId} onChange={(event) => update({ part: { kind: "part-definition", partDefinitionId: event.target.value } })}>{bootstrap.partDefinitions.map((item) => <option key={item.id} value={item.id}>{item.partNumber} · Rev {item.revision} · {item.name}</option>)}</select></label> : <><label className="field"><span>Part number</span><input disabled={!canEdit} required value={details.part.partNumber} onChange={(event) => updateProvisionalPart({ partNumber: event.target.value })} /></label><label className="field"><span>Revision</span><input disabled={!canEdit} required value={details.part.revision} onChange={(event) => updateProvisionalPart({ revision: event.target.value })} /></label></>}
+          <label className="field"><span>Part source</span><select disabled={!canEdit} value={details.part.kind} onChange={event => selectPart(event.target.value === "part-definition" ? { kind: "part-definition", partDefinitionId: "" } : { kind: "provisional", partNumber: "", revision: "" })}><option disabled={!definitions.length} value="part-definition">Part definition</option><option value="provisional">Provisional part</option></select></label>
+          {details.part.kind === "part-definition" ? <label className="field"><span>Part definition</span><select disabled={!canEdit} required value={details.part.partDefinitionId} onChange={(event) => selectPart({ kind: "part-definition", partDefinitionId: event.target.value })}><option value="">Choose part and revision</option>{definitions.map((item) => <option key={item.id} value={item.id}>{item.partNumber} · Rev {item.revision} · {item.name}</option>)}</select></label> : <><label className="field"><span>Part number</span><input disabled={!canEdit} required value={details.part.partNumber} onChange={(event) => updateProvisionalPart({ partNumber: event.target.value })} /></label><label className="field"><span>Revision</span><input disabled={!canEdit} required value={details.part.revision} onChange={(event) => updateProvisionalPart({ revision: event.target.value })} /></label></>}
           <label className="field"><span>Quantity</span><input disabled={!canEdit} min="1" required type="number" value={details.quantity} onChange={(event) => update({ quantity: Math.max(1, Number(event.target.value)) })} /></label>
           <label className="field"><span>Process</span><select disabled={!canEdit} required value={details.processId} onChange={(event) => update({ processId: event.target.value })}><option value="">Choose process</option>{processes.map((item) => <option disabled={!item.isActive} key={item.id} value={item.id}>{item.name}{item.isActive ? "" : " (archived)"}</option>)}</select></label>
           <label className="field"><span>Fulfillment source</span><select disabled={!canEdit} value={details.fulfillmentSource} onChange={(event) => update({ fulfillmentSource: event.target.value as ManufacturingDetailsRecord["fulfillmentSource"] })}><option value="in-house">In-house</option><option value="outsourced">Outsourced</option></select></label>
-          <label className="field"><span>Material source</span><select disabled={!canEdit} value={details.material.kind} onChange={(event) => update({ material: event.target.value === "inventory-material" ? (fabricationMaterials[0] ? { kind: "inventory-material", materialId: fabricationMaterials[0].id } : { kind: "specified-material", name: "" }) : { kind: "specified-material", name: "" } })}><option value="inventory-material">Inventory material</option><option value="specified-material">Specify material</option></select></label>
-          {details.material.kind === "inventory-material" ? <label className="field"><span>Material</span><select disabled={!canEdit} required value={details.material.materialId} onChange={(event) => update({ material: { kind: "inventory-material", materialId: event.target.value } })}>{fabricationMaterials.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <label className="field"><span>Material</span><input disabled={!canEdit} required value={details.material.name} onChange={(event) => update({ material: { kind: "specified-material", name: event.target.value } })} /></label>}
+          <label className="field"><span>Material source</span><select disabled={!canEdit} value={details.material.kind} onChange={(event) => update({ material: event.target.value === "inventory-material" ? { kind: "inventory-material", materialId: materialFor(partId) } : { kind: "specified-material", name: "" } })}><option disabled={!fabricationMaterials.length} value="inventory-material">Inventory material</option><option value="specified-material">Specify material</option></select></label>
+          {details.material.kind === "inventory-material" ? <label className="field"><span>Material</span><select disabled={!canEdit} required value={details.material.materialId} onChange={(event) => update({ material: { kind: "inventory-material", materialId: event.target.value } })}><option value="">Choose material</option>{fabricationMaterials.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <label className="field"><span>Material</span><input disabled={!canEdit} required value={details.material.name} onChange={(event) => update({ material: { kind: "specified-material", name: event.target.value } })} /></label>}
           <label className="field"><span>Fabrication files</span><select aria-label="Fabrication files" disabled={!canEdit} multiple value={details.fileArtifactIds} onChange={(event) => update({ fileArtifactIds: Array.from(event.target.selectedOptions, (option) => option.value) })}>{bootstrap.artifacts.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
           <label className="field"><span>Tolerances (one per line)</span><textarea disabled={!canEdit} value={details.tolerances.join("\n")} onChange={(event) => updateLines("tolerances", event.target.value)} /></label>
           <label className="field"><span>QA requirements (one per line)</span><textarea disabled={!canEdit} value={details.qaRequirements.join("\n")} onChange={(event) => updateLines("qaRequirements", event.target.value)} /></label>

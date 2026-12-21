@@ -1,6 +1,6 @@
 import { slipMatches } from "../slipMatches";
 import { filterPurchaseItems, searchPurchases, sortPurchaseItems } from "../purchaseListModel";
-import { additionalPurchase, materialSupplyPlan } from "../../materials/materialSupplyPlan";
+import { additionalPurchase, materialSupplyPlan, planFromSheet } from "../../materials/materialSupplyPlan";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { receiptPreview, receiptBalance, isValidReceiptQuantity, submitPersistedPurchaseReceipt, submitPurchaseReceipt } from "@/features/workspace/views/purchases/submitPurchaseReceipt";
 import { requestItem } from "@/lib/auth/records/common";
@@ -96,6 +96,12 @@ describe("purchase receiving UI", () => {
     const short = { ...long, id: "mat-button-1032", name: "10-32 x 1/2 in button head screw", onHandQuantity: 10 };
     const screws = { ...item, materialId: long.id, quantity: 50, receipts: [] };
     const stock = [short, long];
+    expect(planFromSheet(short.name + "\t5\teach\r\n" + long.name + "\t20", stock, {}).quantities)
+      .toEqual({ [short.id]: "5", [long.id]: "20" });
+    for (const line of [short.name + "\t1", long.name + "\t0.5", long.name + "\t2\tpack", "screw\t5"]) {
+      expect(planFromSheet(short.name + "\t5\n" + line, stock, {}).quantities).toEqual({});
+    }
+    expect(planFromSheet(short.name + "\t5", stock, { [short.id]: "3" }).problems).toHaveLength(1);
     const date = "2026-12-04";
     const sharedDemand = [{ label: "Pit", day: date, quantity: "0.5" }];
     expect(materialSupplyPlan(short, [], 2, 5.5, date, false, 0).demand).toBeNull();
@@ -132,6 +138,7 @@ describe("purchase receiving UI", () => {
     });
     const pending: PurchaseItemRecord = { ...order, id: "request", orderStatus: "not-ordered", approvalStatus: "pending", quantity: 3, receipts: [] };
     const planWith = (quantity: number | null) => materialSupplyPlan(material, [order, { ...pending, quantity }], 1, 4, "2026-12-04", false, 8);
+    expect(materialSupplyPlan(material, [{ ...order, sourceReference: "Archive" }], 1, 4, "2026-12-04", false, 8).requestQuantity).toBe(9);
     expect(planWith(3)).toMatchObject({ afterOrders: 5, requestQuantity: 2 });
     expect(planWith(5).requestQuantity).toBe(0);
     expect(additionalPurchase(15, [{ order: pending, remaining: 10 }], true)).toBe(5);

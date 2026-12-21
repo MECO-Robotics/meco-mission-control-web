@@ -96,6 +96,7 @@ function RetrospectiveRegister({ projectId, create }: { projectId: string; creat
   const [mode, setMode] = useState<Kind | null>(create ? "open" : null);
   const [source, setSource] = useState("");
   const [logId, setLogId] = useState("");
+  const [issue, setIssue] = useState<string | null>("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -135,6 +136,7 @@ function RetrospectiveRegister({ projectId, create }: { projectId: string; creat
     setMode(next);
     setSource("");
     setLogId("");
+    setIssue("");
     setError("");
     retry.current = { signature: "", id: "" };
   }
@@ -203,6 +205,7 @@ function RetrospectiveRegister({ projectId, create }: { projectId: string; creat
   }
   const sourceEvent = sheet?.events.find((row) => row.id === source);
   const sourceLog = sheet?.workLogs.find((row) => row.id === logId);
+  const sourceNotes = sourceLog?.notes?.trim() ?? "";
   const verifyEvent =
     record &&
     [...record.history]
@@ -214,12 +217,10 @@ function RetrospectiveRegister({ projectId, create }: { projectId: string; creat
       : mode === "reschedule"
         ? (verifyEvent ?? record?.source)
         : sourceEvent;
-  const background =
-    sourceEvent &&
-    sourceLog &&
-    (!sourceLog.date ||
-      sourceLog.date < sourceEvent.date ||
-      sourceLog.date > (sourceEvent.endDate ?? sourceEvent.date));
+  const duringEvent = (log: Work) => Boolean(sourceEvent && log.date &&
+    log.date >= sourceEvent.date && log.date <= (sourceEvent.endDate ?? sourceEvent.date));
+  const background = sourceEvent && sourceLog && !duringEvent(sourceLog);
+  const logs = sheet?.workLogs ?? [];
   if (local)
     return (
       <p>Sign in to share retrospective actions and verification evidence.</p>
@@ -386,12 +387,15 @@ function RetrospectiveRegister({ projectId, create }: { projectId: string; creat
                         aria-label="Source work log"
                         required
                         value={logId}
-                        onChange={(event) => setLogId(event.target.value)}
+                        onChange={(event) => {
+                          if (issue === null) setIssue("");
+                          setLogId(event.target.value);
+                        }}
                       >
                         <option value="">Choose supporting record</option>
-                        {sheet.workLogs.map((log) => (
+                        {(sourceEvent ? [...logs.filter(duringEvent), ...logs.filter(log => !duringEvent(log))] : logs).map((log) => (
                           <option key={log.id} value={log.id}>
-                            {log.date ?? "Undated"} · {log.taskTitle} ·{" "}
+                            {duringEvent(log) && "Event dates · "}{log.date ?? "Undated"} · {log.taskTitle} ·{" "}
                             {log.notes}
                           </option>
                         ))}
@@ -405,8 +409,11 @@ function RetrospectiveRegister({ projectId, create }: { projectId: string; creat
                     )}
                     <label className="field">
                       Observed problem
-                      <input required maxLength={600} name="issue" />
+                      <textarea required maxLength={600} name="issue" value={issue ?? sourceNotes} onChange={event => setIssue(event.target.value)} />
                     </label>
+                    {issue === "" && sourceNotes && sourceNotes.length <= 600 && (
+                      <button type="button" className="secondary-action" onClick={() => setIssue(null)}>Use work log notes as problem</button>
+                    )}
                   </>
                 )}
                 {mode === "reschedule" && (
@@ -425,7 +432,7 @@ function RetrospectiveRegister({ projectId, create }: { projectId: string; creat
                         key={after?.id}
                         aria-label="Verification event"
                         required
-                        defaultValue=""
+                        defaultValue={mode === "reschedule" ? plan?.command.nextEventId ?? "" : ""}
                         name="next"
                       >
                         <option value="">Choose later event</option>
@@ -443,7 +450,7 @@ function RetrospectiveRegister({ projectId, create }: { projectId: string; creat
                       <select
                         aria-label="Change owner"
                         required
-                        defaultValue=""
+                        defaultValue={plan?.command.ownerId ?? ""}
                         name="owner"
                       >
                         <option value="">Choose season crew</option>

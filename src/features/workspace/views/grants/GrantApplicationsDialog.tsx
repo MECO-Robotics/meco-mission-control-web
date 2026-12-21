@@ -25,7 +25,7 @@ export function GrantApplicationsDialog({ projectId, onClose, onUnauthorized }: 
   const local = Boolean(getLocalWorkspaceMode());
   const path = "/grants/" + encodeURIComponent(projectId);
   const [desk, setDesk] = useState<GrantDesk>();
-  const [selected, setSelected] = useState("");
+  const [{ selected, reportId }, setSelection] = useState({ selected: "", reportId: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -44,14 +44,30 @@ export function GrantApplicationsDialog({ projectId, onClose, onUnauthorized }: 
   const grant = desk?.grants.find(g => g.id === selected);
   const commands = grant?.entries.map(entry => entry.command) ?? [];
   const decision = commands.find(command => command.kind === "decision");
-  const outstanding = decision?.reports.filter(r => !commands.some(c => c.kind === "report" && c.reportId === r.id)) ?? [];
+  const pending = desk?.grants.flatMap(application => {
+    const history = application.entries.map(entry => entry.command);
+    const start = history.find(c => c.kind === "open");
+    const award = history.find(c => c.kind === "decision");
+    if (!start || !award) return [];
+    return award.reports.filter(report => !history.some(c => c.kind === "report" && c.reportId === report.id))
+      .map(report => ({ grantId: application.id, start, report, canSubmit: desk.canDecide || desk.actor === report.leadId }));
+  }).sort((a, b) => a.report.due.localeCompare(b.report.due)) ?? [];
+  const outstanding = pending.filter(row => row.grantId === selected);
+  const reports = outstanding.filter(row => row.canSubmit).map(row => row.report);
   const opening = commands.find(command => command.kind === "open");
   const screen = commands.find(command => command.kind === "screen");
   const action = !grant ? "open" : !screen ? "screen" : !commands.some(c => c.kind === "submit") ? "submit" : !decision ? "decision" : "report";
   const canLead = opening?.leadId === desk?.actor || desk?.canDecide;
   const editable = action === "open" || (action === "screen" && canLead) || (action === "submit" && screen?.eligible && canLead)
-    || (action === "decision" && desk?.canDecide) || (action === "report" && outstanding.some(r => r.leadId === desk?.actor || desk?.canDecide));
+    || (action === "decision" && desk?.canDecide) || (action === "report" && reports.length > 0);
   const mayDiscard = () => !busy && (!dirty || window.confirm("Discard unsaved grant changes?"));
+
+  function select(selected: string, reportId = "") {
+    if (!mayDiscard()) return;
+    setSelection({ selected, reportId });
+    setDirty(false);
+    setError("");
+  }
 
   async function save(data: FormData) {
     if (busy || !desk) return;
@@ -63,7 +79,7 @@ export function GrantApplicationsDialog({ projectId, onClose, onUnauthorized }: 
     setBusy(true); setError("");
     try {
       setDesk(await requestItem<GrantDesk, object>(path, "POST", { id, operationId, revision, command }, onUnauthorized));
-      setSelected(id); setDirty(false);
+      setSelection({ selected: id, reportId: "" }); setDirty(false);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Saving the grant action failed."); }
     finally { setBusy(false); }
   }
@@ -73,24 +89,33 @@ export function GrantApplicationsDialog({ projectId, onClose, onUnauthorized }: 
     {local && <p>Sign in to record grant applications with your team.</p>}
     {error && <p role="alert">{error} <button className="secondary-action" type="button" disabled={busy} onClick={() => {
       if (!mayDiscard()) return;
-      setError(""); setDirty(false); setDesk(undefined); setReload(n => n + 1);
+      setError(""); setDirty(false); setSelection({ selected, reportId: "" }); setDesk(undefined); setReload(n => n + 1);
     }}>Refresh grant records</button></p>}
     {desk && <>
-      <label className="field">Application<select disabled={busy} value={selected} onChange={e => {
-        if (mayDiscard()) { setSelected(e.target.value); setDirty(false); setError(""); }
-      }}><option value="">New application</option>{desk.grants.map(g => {
+      <label className="field">Application<select disabled={busy} value={selected} onChange={e => select(e.target.value)}><option value="">New application</option>{desk.grants.map(g => {
         const opening = g.entries[0].command;
         return opening.kind === "open" && <option key={g.id} value={g.id}>{opening.funder} · {opening.title}</option>;
       })}</select></label>
+      {!selected && pending.length > 0 && <>
+        <h3>Outstanding reports ({pending.length})</h3>
+        <ul>{pending.map(({ grantId, start, report, canSubmit }) => (
+          <li key={JSON.stringify([grantId, report.id])}>
+            <strong>{report.due} · {start.funder} · {start.title}</strong>
+            <div>{report.title} · {desk.members.find(member => member.id === report.leadId)?.name ?? report.leadId}</div>
+            <button type="button" className="secondary-action" disabled={busy}
+              onClick={() => select(grantId, canSubmit ? report.id : "")}>{canSubmit ? "Record submission" : "View application"}</button>
+          </li>
+        ))}</ul>
+      </>}
       {grant && <ol>{grant.entries.map(({ operationId, command, at, actorName, packet }) => <li key={operationId}>
         {command.kind === "submit" && packet ? "Submitted " + command.submitted + " · " + command.reference + " · " + packet.title + " · " + packet.from + " through " + packet.through + " · " + outreachTotalsLabel(packet) : summarize(command, desk)} · {actorName} · {new Date(at).toLocaleString()}
         {command.kind === "decision" && command.reports.length > 0 && <ul>{command.reports.map(r => <li key={r.id}>
-          {r.title} · due {r.due} · {desk.members.find(m => m.id === r.leadId)?.name ?? r.leadId} · {outstanding.some(o => o.id === r.id) ? "Outstanding" : "Submitted"}
+          {r.title} · due {r.due} · {desk.members.find(m => m.id === r.leadId)?.name ?? r.leadId} · {outstanding.some(o => o.report.id === r.id) ? "Outstanding" : "Submitted"}
         </li>)}</ul>}
         {command.kind === "report" && <span> · {decision?.reports.find(r => r.id === command.reportId)?.title}</span>}
       </li>)}</ol>}
-      {editable && <form key={selected + commands.length + "/" + reload} onChange={() => setDirty(true)} onSubmit={e => { e.preventDefault(); void save(new FormData(e.currentTarget)); }}>
-        <fieldset className="modal-form" disabled={busy}><legend>{action === "open" ? "Application details" : "Next action"}</legend><GrantActionFields kind={action} desk={desk} grant={grant} /></fieldset>
+      {editable && <form key={JSON.stringify([selected, commands.length, reload])} onChange={() => setDirty(true)} onSubmit={e => { e.preventDefault(); void save(new FormData(e.currentTarget)); }}>
+        <fieldset className="modal-form" disabled={busy}><legend>{action === "open" ? "Application details" : "Next action"}</legend><GrantActionFields kind={action} desk={desk} reports={reports} reportId={reportId} /></fieldset>
       </form>}
       {!editable && (action === "screen" || action === "submit" && screen?.eligible) && <p>The application lead or a mentor must sign the next action.</p>}
       {!editable && action === "decision" && <p>A mentor or admin must record the funding decision.</p>}

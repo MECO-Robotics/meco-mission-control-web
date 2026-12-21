@@ -1,3 +1,4 @@
+import { taskWorkHistory } from "../../shared/task/handoff";
 import { useRef, useState } from "react";
 import { isMemberActiveInSeason, toErrorMessage } from "@/lib/appUtils/common";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -29,6 +30,7 @@ export function TaskHelp({ task, bootstrap, onCreate, memberId, onResolve }: {
   if (state === "sent") return <p className="modal-wide" role="status">Help requested. Refresh to see the request.</p>;
   const project = bootstrap.projects.find(p => p.id === task.projectId);
   if (!project || task.status === "complete") return null;
+  const { latest } = taskWorkHistory(bootstrap, task.id);
   const mentors = bootstrap.members.filter(m => m.role === "mentor" && isMemberActiveInSeason(m, project.seasonId));
   const mentor = mentors.find(m => m.id === recipient) ?? (mentors.length === 1 ? mentors[0] : null);
   async function send(riskId?: string) {
@@ -65,6 +67,8 @@ export function TaskHelp({ task, bootstrap, onCreate, memberId, onResolve }: {
         <textarea rows={2} disabled={state === "saving"} value={reason} onChange={event => setReason(event.target.value)} />
       </label>
       {error && <p role="alert">{error}</p>}
+      {latest && !reason && <button type="button" className="secondary-action" disabled={state === "saving"}
+        onClick={() => setReason(latest.notes)}>Use work note · {latest.date}</button>}
       <button type="button" className="secondary-action" disabled={!mentor || !reason.trim() || state === "saving"}
         onClick={() => void send()}>{state === "saving" ? "Sending…" : "Send request"}</button>
     </> : <p>No active mentor in this season.</p>}

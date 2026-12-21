@@ -17,9 +17,32 @@ function deliveryDay(value: string | null) {
 
 export interface Demand { label: string; day: string; quantity: string }
 
+// A sheet describes demand only. Never infer a size, convert packs or overwrite a manual line.
+export function planFromSheet(text: string, materials: MaterialRecord[], existing: Record<string, string>) {
+  const problems: string[] = [];
+  const additions = new Map<string, string>();
+  for (const [index, row] of text.split(/\r?\n/).entries()) {
+    if (!row.trim()) continue;
+    const cells = row.split("\t").map(cell => cell.trim());
+    const [name, quantity, unit] = cells;
+    const matches = materials.filter(item => item.name.trim() === name);
+    const item = matches[0];
+    const amount = Number(quantity);
+    const prefix = "Row " + (index + 1) + " · ";
+    if (!name || matches.length !== 1) problems.push(prefix + "Use a unique material name.");
+    else if (cells.length > 3 || (unit && unit !== item.unit)) problems.push(prefix + "Expected quantity in " + item.unit + ".");
+    else if (Object.hasOwn(existing, item.id) || additions.has(item.id)) problems.push(prefix + "Already in plan or repeated.");
+    else if (!/^(?:\d+\.?\d*|\.\d+)$/.test(quantity) || !Number.isFinite(amount) || ledgerQuantity(amount) !== amount ||
+      amount <= 0 || (wholeUnits(item.unit) && !Number.isSafeInteger(amount))) {
+      problems.push(prefix + "Check the quantity in " + item.unit + ".");
+    } else additions.set(item.id, String(amount));
+  }
+  return { problems, quantities: problems.length ? {} : Object.fromEntries(additions) };
+}
+
 export function openMaterialOrders(material: MaterialRecord, purchases: PurchaseItemRecord[]) {
   return purchases.flatMap(order => {
-    if (order.materialId !== material.id || order.kind !== "cots-goods" || order.partDefinitionId ||
+    if (order.sourceReference || order.materialId !== material.id || order.kind !== "cots-goods" || order.partDefinitionId ||
       order.approvalStatus === "rejected" || order.orderStatus === "cancelled") return [];
     const { remaining } = receiptBalance(order);
     return remaining === 0 ? [] : [{ order, remaining }];

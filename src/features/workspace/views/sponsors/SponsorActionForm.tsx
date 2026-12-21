@@ -3,10 +3,10 @@ import { useRef, useState } from "react";
 import { newLocalId } from "@/lib/localWorkspace/commandValues";
 import { actionLabels, type SponsorAgreement, type SponsorCommand, type SponsorDesk } from "./sponsorDesk";
 
-type Props = { desk: SponsorDesk; projectId: string; record?: SponsorAgreement; action: SponsorCommand["kind"]; busy: boolean;
+type Props = { desk: SponsorDesk; projectId: string; record?: SponsorAgreement; commitmentId?: string; action: SponsorCommand["kind"]; busy: boolean;
   onChange: () => void; onSave: (command: SponsorCommand) => void; onCancel: () => void };
 
-export function SponsorActionForm({ desk, projectId, record, action, busy, onChange, onSave, onCancel }: Props) {
+export function SponsorActionForm({ desk, projectId, record, commitmentId, action, busy, onChange, onSave, onCancel }: Props) {
   const [destination, setDestination] = useState(projectId);
   const id = useRef("");
   const members = desk.targets.find(p => p.id === destination)?.leads ?? [];
@@ -43,8 +43,8 @@ export function SponsorActionForm({ desk, projectId, record, action, busy, onCha
       <label className="field">Due date<input name="due" type="date" required /></label>
     </>}
     {action === "complete" && <>
-      <label className="field">Outstanding commitment<select name="commitment" required defaultValue=""><option value="">Select a commitment</option>
-        {pending.map(c => <option value={c.id} key={c.id}>{c.title} · due {c.due}</option>)}</select></label>
+      <label className="field">Outstanding commitment<select name="commitment" required defaultValue={commitmentId ?? (pending.length === 1 ? pending[0].id : "")}><option value="">Select a commitment</option>
+        {pending.map(c => <option value={c.id} key={c.id}>{c.title} · {c.party} · due {c.due}</option>)}</select></label>
       <label className="field">Fulfilled on<input name="date" required type="date" max={workspaceUtcDay()} /></label>
     </>}
     {(action === "complete" || action === "handoff" || action === "accept" || action === "withdraw") && <label className="field">

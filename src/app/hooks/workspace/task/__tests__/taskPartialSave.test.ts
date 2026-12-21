@@ -34,7 +34,7 @@ function setup(selectedProjectId: string | null = null) {
   jest.mocked(updateTaskRecord).mockResolvedValue({ item: saved });
   Render().openCreateTaskModal();
   Render().setTaskDraft((draft) => ({
-  ...draft, title: "Retry task", summary: "Retain writes", taskDependencies: [{ id: "draft-edge", kind: "task", refId: bootstrap.tasks[0].id, requiredState: "complete", dependencyType: "hard" }] }));
+  ...draft, title: "Retry task", summary: "Retain writes", checklistItems: [" Cut, drill ", "", "Fit", "Fit"], taskDependencies: [{ id: "draft-edge", kind: "task", refId: bootstrap.tasks[0].id, requiredState: "complete", dependencyType: "hard" }] }));
   return { render: Render, dependencies, saved };
 }
 const event = { preventDefault: jest.fn() } as never;
@@ -63,6 +63,7 @@ it("retries partial task saves and reconciles subsequent edits against audit his
   await render().handleTaskSubmit(event);
   expect(createTask).toHaveBeenCalledTimes(2);
   const [first, retry] = jest.mocked(createTask).mock.calls;
+  expect(first[0].checklistItems).toEqual(["Cut, drill", "Fit", "Fit"]);
   expect(first[1]).toEqual(expect.stringMatching(/^operation-/));
   expect(retry.slice(0, 2)).toEqual(first.slice(0, 2));
   const command = { expected: {}, dependencyEdit: {

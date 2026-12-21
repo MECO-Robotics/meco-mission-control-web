@@ -4,7 +4,7 @@ import { requestItem } from "@/lib/auth/records/common";
 import { requestApi } from "@/lib/auth/core/request";
 import type { MilestoneRecord } from "@/types/recordsExecution";
 import { toEventDateKey } from "@/lib/dateUtils";
-import { activitySummary, downloadAwardPacket, outreachTotalsLabel, reportTotals, type OutreachRegister } from "@/lib/outreachEvidence";
+import { activitySummary, downloadAwardPacket, evidenceSummary, outreachTotalsLabel, reportTotals, type OutreachRegister } from "@/lib/outreachEvidence";
 import { newLocalId } from "@/lib/localWorkspace/commandValues";
 
 const metrics = [
@@ -76,8 +76,12 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
   }
   function close() { if (mayDiscard()) onClose(); }
 
-  const rows = register?.evidence.filter(row => row.date >= from && row.date <= through) ?? [];
-  const total = reportTotals(rows);
+  const rows = register?.evidence.filter(row => row.date >= from && (!through || row.date <= through)) ?? [];
+  const summary = mode === "activity" && current && !activityDirty ? activitySummary(current)
+    : mode === "freeze" && rows.length ? [
+      "Live outreach summary · " + (from || "Start") + " through " + (through || "latest"),
+      evidenceSummary(rows),
+    ].join("\n") : "";
 
   async function save() {
     if (!register || busy) return;
@@ -120,7 +124,7 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
           if (!mayDiscard()) return;
           selectEvent(""); setTitle(""); setFrom(""); setThrough(""); setMode(event.target.value);
         }}>
-          <option value="activity">Activity evidence</option><option value="freeze">Prepare award snapshot</option><option value="archive">Frozen snapshots</option>
+          <option value="activity">Activity evidence</option><option value="freeze">Period summary and award snapshot</option><option value="archive">Frozen snapshots</option>
         </select></label>
         {mode === "activity" && <>
           <label className="field modal-wide">Outreach activity<select disabled={busy} required value={eventId} onChange={event => { if (mayDiscard()) selectEvent(event.target.value); }}>
@@ -144,22 +148,23 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
               </label>)}
             </details>
             <button className="primary-action" disabled={busy || !activityDirty}>Save activity evidence</button>
-            {current && !activityDirty && <div className="modal-wide">
-              <textarea className="field" readOnly rows={5} aria-label="Activity summary" value={activitySummary(current)} />
-              <button type="button" className="secondary-action" onClick={async () => {
-                try { await navigator.clipboard.writeText(activitySummary(current)); setCopyNotice("Summary copied."); }
-                catch { setCopyNotice("Select the summary to copy it manually."); }
-              }}>Copy summary</button>
-              <span role="status">{copyNotice}</span>
-            </div>}
           </>}
         </>}
         {mode === "freeze" && <>
+          <label className="field">Period starts<input disabled={busy} required type="date" value={from} onChange={e => { setFrom(e.target.value); setCopyNotice(""); }} /></label>
+          <label className="field">Period ends<input disabled={busy} required min={from} type="date" value={through} onChange={e => { setThrough(e.target.value); setCopyNotice(""); }} /></label>
+          {!rows.length && <p className="modal-wide">No saved activities in this period.</p>}
+        </>}
+        {summary && <div className="modal-wide">
+          <textarea className="field" readOnly rows={mode === "freeze" ? 9 : 5} aria-label={mode === "freeze" ? "Period summary" : "Activity summary"} value={summary} />
+          <button type="button" className="secondary-action" onClick={async () => {
+            try { await navigator.clipboard.writeText(summary); setCopyNotice("Summary copied."); }
+            catch { setCopyNotice("Select the summary to copy it manually."); }
+          }}>Copy summary</button>
+          <span role="status">{copyNotice}</span>
+        </div>}
+        {mode === "freeze" && <>
           <label className="field modal-wide">Snapshot title<input disabled={busy} required maxLength={160} value={title} onChange={e => setTitle(e.target.value)} /></label>
-          <label className="field">Period starts<input disabled={busy} required type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
-          <label className="field">Period ends<input disabled={busy} required min={from} type="date" value={through} onChange={e => setThrough(e.target.value)} /></label>
-          {from && through && <div className="modal-wide">{rows.length} activities · {outreachTotalsLabel(total)}
-            <ul>{rows.map(row => <li key={row.id}>{row.activity} · {row.date} · {row.source}</li>)}</ul></div>}
           <button className="primary-action" disabled={busy || !rows.length}>Freeze award snapshot</button>
         </>}
         {mode === "archive" && (!register.packets.length ? <p>No frozen snapshots in this project.</p> : register.packets.map(packet =>

@@ -1,6 +1,39 @@
+import { useState } from "react";
+import type { MeetingRecord } from "@/types/recordsExecution";
 import { toEventDateKey } from "@/lib/dateUtils";
 import { canOpenTaskCalendarEvent, type TaskCalendarEvent } from "./taskCalendarEvents";
 import { type groupTaskCalendarEventsByMonth } from "./taskCalendarLayout";
+
+function timeLabel(value: string) {
+  const date = new Date(value);
+  if (!value.includes("T") || Number.isNaN(date.getTime())) return null;
+  const zoned = /(Z|[+-]\d{2}:?\d{2})$/.test(value);
+  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: zoned ? "short" : undefined });
+}
+
+function MeetingPlan({ meeting, title, start }: { meeting: MeetingRecord; title: string; start: string }) {
+  const [notice, setNotice] = useState("");
+  const day = toEventDateKey(start);
+  const { endAt, location, description } = meeting;
+  const end = endAt && [toEventDateKey(endAt) !== day && toEventDateKey(endAt), timeLabel(endAt)].filter(Boolean).join(" ");
+  const when = [day, timeLabel(start), end && "– " + end].filter(Boolean).join(" ");
+  const plan = [when, location, description].filter(Boolean).join("\n");
+  return (
+    <details onToggle={() => setNotice("")}>
+      <summary className="task-calendar-day-details-title">{title}</summary>
+      <p>{plan}</p>
+      <button className="secondary-action" type="button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(title + "\n" + plan);
+          setNotice("Copied.");
+        } catch {
+          setNotice("Select the meeting text to copy it manually.");
+        }
+      }}>Copy meeting plan</button>
+      <small role="status">{notice}</small>
+    </details>
+  );
+}
 
 export function ScheduleAgendaMonthList({
   groups,
@@ -45,21 +78,18 @@ export function ScheduleAgendaMonthList({
                     {dayEvents.map((event) => {
                       const recordAttendance = event.extendedProps.type === "meeting" && onAttendance(event.extendedProps.recordId);
                       const canOpen = canOpenTaskCalendarEvent(event);
-                      const date = new Date(event.start);
-                      const zone = event.start.match(/(Z|[+-]\d{2}:?\d{2})$/)?.[1];
-                      const timeLabel = event.start.includes("T") && !Number.isNaN(date.getTime())
-                        ? date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: zone ? "short" : undefined })
-                        : null;
+                      const startTime = timeLabel(event.start);
+                      const meeting = event.extendedProps.meeting;
                       return (
                         <li key={event.id}>
-                          {canOpen ? (
+                          {meeting ? <MeetingPlan meeting={meeting} title={event.title} start={event.start} /> : canOpen ? (
                             <button className="task-calendar-day-details-title" onClick={() => onOpenEvent(event)} type="button">
                               {event.title}
                             </button>
                           ) : <span className="task-calendar-day-details-title">{event.title}</span>}
                           <small>
                             <span>
-                              {timeLabel && <><time dateTime={event.start}>{timeLabel}</time>{" · "}</>}
+                              {startTime && <><time dateTime={event.start}>{startTime}</time>{" · "}</>}
                               {event.extendedProps.type.replaceAll("-", " ")}{event.extendedProps.status ? ` · ${event.extendedProps.status.replaceAll("-", " ")}` : ""}
                             </span>
                             {recordAttendance && <button className="secondary-action" onClick={recordAttendance} type="button">Attendance</button>}
