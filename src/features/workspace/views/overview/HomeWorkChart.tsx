@@ -52,7 +52,7 @@ export function HomeWorkChart({ groupBy, onGroupChange, model, onSelectWorkload,
       })}
     </div>
     {!model.rows.length ? <p className="empty-state">No unfinished tasks or active risks in this scope.</p> : null}
-    <p className="home-chart-caption">Pressure highlights blocked, overdue, due-soon and QA tasks. Risks are counted separately.
-      {model.hasSharedAssignments ? " Records linked to several groups appear in each; totals count each record once." : " Each record appears once."}</p>
+    <p className="home-chart-caption">Attention includes blocked, overdue, due-soon and QA tasks.
+      {model.hasSharedAssignments ? " Shared records appear in each group and count once in totals." : null}</p>
   </section>;
 }

@@ -8,7 +8,7 @@ import type { OpenEditTaskModalOptions, TaskEditIntentState } from "@/types/task
 import type { TaskRecord } from "@/types/recordsExecution";
 
 import { ModalDialog } from "@/components/ModalDialog";
-import { getStatusPillClassName } from "@/features/workspace/shared/model/workspaceUtils";
+import { X } from "lucide-react";
 import { KanbanProjectGroup } from "@/features/workspace/views/kanban/KanbanProjectGroup";
 import { KanbanSwimlane } from "@/features/workspace/views/kanban/KanbanSwimlane";
 import { TASK_STATUS_ORDER } from "../../shared/task/taskStatusOrder";
@@ -31,6 +31,17 @@ function isTaskQueueDirectStatusState(state: TaskQueueBoardState): state is Task
 
 function isTaskQueueEditIntentState(state: TaskQueueBoardState): state is TaskEditIntentState {
   return state === "blocked" || state === "waiting-on-dependency";
+}
+
+function BoardStatusLabel({ state }: { state: TaskQueueBoardState }) {
+  return (
+    <span className="task-queue-board-state-label">
+      <span aria-hidden="true" className="task-queue-board-column-header-icon">
+        <TaskStatusLogo compact signal={state} />
+      </span>
+      {formatTaskStatusLabel(state)}
+    </span>
+  );
 }
 
 interface TaskQueueKanbanBoardProps {
@@ -119,16 +130,7 @@ export function TaskQueueKanbanBoard({
       TASK_STATUS_ORDER.map((state) => ({
         state,
         count: tasksByState[state].length,
-        header: (
-          <span className="task-queue-board-state-label">
-            <span aria-hidden="true" className="task-queue-board-column-header-icon">
-              <TaskStatusLogo compact signal={state} />
-            </span>
-            <span className="task-queue-board-column-header-label">
-              {formatTaskStatusLabel(state)}
-            </span>
-          </span>
-        ),
+        header: <BoardStatusLabel state={state} />,
       })),
     [tasksByState],
   );
@@ -205,60 +207,48 @@ export function TaskQueueKanbanBoard({
   if (focusedState !== null) {
     return (
       <section className="task-queue-board-focused" data-board-state={focusedState}>
-        <div className="task-queue-board-focused-shell">
-          <header className="task-queue-board-focused-header">
-            <div className="task-queue-board-focused-title-stack">
-              <h2 className="task-queue-board-focused-title">
-                <span className={getStatusPillClassName(focusedState)}>
-                  <span aria-hidden="true" className="task-queue-board-focused-title-icon">
-                    <TaskStatusLogo compact signal={focusedState} />
-                  </span>
-                  <span className="task-queue-board-focused-title-label">
-                    {formatTaskStatusLabel(focusedState)}
-                  </span>
-                </span>
-              </h2>
-              <span className="task-queue-board-focused-count">{visibleTasks.length}</span>
-            </div>
-            <button
-              aria-label="Exit focused column view"
-              className="task-queue-board-focused-exit"
-              onClick={onClearFocus}
-              type="button"
-            >
-              {"\u00d7"}
-            </button>
-          </header>
-
-          <div className="task-queue-board-focused-groups">
-            {boardSwimlanes.length > 0 ? (
-              boardSwimlanes.map((project) => (
-                <KanbanProjectGroup heading="h3" key={project.id} label={project.label} accentColor={project.accentColor}>
-                  {(isCompact) => project.lanes.map((lane) => (
-                    <KanbanSwimlane
-                      header={
-                        <>
-                          <span className="kanban-swimlane-count">{lane.itemsByState[focusedState].length}</span>
-                          {lane.header}
-                        </>
-                      }
-                      isCompact={isCompact}
-                      key={lane.id}
-                    >
-                      <div className="task-queue-board-focused-lane-grid">
-                        {lane.visibleItemsByState[focusedState].map((task) => (
-                          <TaskQueueCard {...cardProps} key={task.id} task={task} />
-                        ))}
-                      </div>
-                      {lane.footerByState[focusedState]}
-                    </KanbanSwimlane>
-                  ))}
-                </KanbanProjectGroup>
-              ))
-            ) : (
-              <p className="empty-state">No tasks match the current filters.</p>
-            )}
-          </div>
+        <header className="task-queue-board-focused-header">
+          <h2 className="task-queue-board-focused-title">
+            <BoardStatusLabel state={focusedState} />
+            <span className="task-queue-board-column-count">{visibleTasks.length}</span>
+          </h2>
+          <button
+            aria-label="Exit focused column view"
+            className="icon-button task-queue-board-focused-exit"
+            onClick={onClearFocus}
+            type="button"
+          >
+            <X aria-hidden="true" size={18} />
+          </button>
+        </header>
+        <div className="task-queue-board-focused-groups">
+          {boardSwimlanes.length > 0 ? (
+            boardSwimlanes.map((project) => (
+              <KanbanProjectGroup heading="h3" key={project.id} label={project.label} accentColor={project.accentColor}>
+                {(isCompact) => project.lanes.map((lane) => (
+                  <KanbanSwimlane
+                    header={
+                      <>
+                        <span className="kanban-swimlane-count">{lane.itemsByState[focusedState].length}</span>
+                        {lane.header}
+                      </>
+                    }
+                    isCompact={isCompact}
+                    key={lane.id}
+                  >
+                    <div className="task-queue-board-focused-lane-grid">
+                      {lane.visibleItemsByState[focusedState].map((task) => (
+                        <TaskQueueCard {...cardProps} key={task.id} task={task} />
+                      ))}
+                    </div>
+                    {lane.footerByState[focusedState]}
+                  </KanbanSwimlane>
+                ))}
+              </KanbanProjectGroup>
+            ))
+          ) : (
+            <p className="empty-state">No tasks match the current filters.</p>
+          )}
         </div>
         {tasksDialogView}
       </section>

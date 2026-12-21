@@ -74,12 +74,6 @@
   font-size: 0.75rem;
 }
 
-.purchase-receipt-summary > span + span::before {
-  content: "·";
-  margin-inline-end: 0.8rem;
-  color: var(--text-muted);
-}
-
 .manufacturing-table {
   grid-template-columns: var(--workspace-grid-template, 2.5fr 1fr 0.45fr 0.7fr 0.75fr 0.8fr 0.8fr);
 }

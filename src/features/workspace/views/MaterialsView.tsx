@@ -272,10 +272,11 @@ export function MaterialsView({
           const isBelowReorder = isMaterialBelowReorder(material);
           const isUnknown = material.onHandQuantity === null;
           const isLow = isMaterialLow(material);
-          const materialSubtitle =
-            material.notes.trim().length > 0
-              ? material.notes
-              : `Preferred vendor: ${material.preferredVendorId ? vendorNames[material.preferredVendorId] ?? "Unknown vendor" : "None"} | Bulk location: ${material.location || "Unassigned"}`;
+          const stockStatus = isUnknown ? "Quantity unknown"
+            : isToolsView ? "In inventory"
+            : material.reorderPoint === null ? "Reorder point not set"
+            : isLow ? <span className={getStatusPillClassName("critical")}>Low stock</span>
+            : "Stock OK";
 
           return (
             <button
@@ -287,18 +288,14 @@ export function MaterialsView({
               title={`Edit ${material.name}`}
               type="button"
             >
-              <ResourceRecordCell label={itemLabel} photoUrl={material.photoUrl} name={material.name} subtitle={materialSubtitle} />
+              <ResourceRecordCell label={itemLabel} photoUrl={material.photoUrl} name={material.name} subtitle={material.notes.trim()} />
               <TableCell label="Category">{material.category}</TableCell>
               <TableCell label={isToolsView ? "On hand" : "On hand / reorder"} valueClassName={isBelowReorder ? "materials-stock-below-reorder" : undefined}>
                 {isToolsView ? material.onHandQuantity ?? "Unknown" : `${material.onHandQuantity ?? "Unknown"} / ${material.reorderPoint ?? "Not set"}`}
               </TableCell>
               <TableCell label="Location">{material.location || "Unassigned"}</TableCell>
               <TableCell label="Preferred vendor">{material.preferredVendorId ? vendorNames[material.preferredVendorId] ?? "Unknown vendor" : "None"}</TableCell>
-              <TableCell label="Status" valueClassName="table-cell-pill">
-                {isUnknown ? <span className="muted-copy">Quantity unknown</span> : isToolsView ? <span className={getStatusPillClassName("complete")}>In inventory</span> : material.reorderPoint === null ? <span className="muted-copy">Reorder point not set</span> : <span className={getStatusPillClassName(isLow ? "critical" : "complete")}>
-                  {isLow ? "Low stock" : "Stock OK"}
-                </span>}
-              </TableCell>
+              <TableCell label="Status">{stockStatus}</TableCell>
               <EditableHoverIndicator />
             </button>
           );
