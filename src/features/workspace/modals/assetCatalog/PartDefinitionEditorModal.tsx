@@ -65,7 +65,6 @@ function PartEditor({
   return (
     <EditorModalShell
       dialogLabel="Part definition editor"
-      eyebrowLabel="Part definition editor"
       title={partDefinitionModalMode === "create" ? "Add part definition" : "Edit part definition"}
       onClose={closePartDefinitionModal}
       onSubmit={event => blocked ? event.preventDefault() : handlePartDefinitionSubmit(event, changing ? preview?.basis : undefined)}

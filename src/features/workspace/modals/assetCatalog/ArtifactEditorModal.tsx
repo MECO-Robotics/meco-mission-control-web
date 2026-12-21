@@ -47,7 +47,6 @@ export function ArtifactEditorModal({
   return (
     <EditorModalShell
       dialogLabel="Artifact editor"
-      eyebrowLabel="Artifact editor"
       title={artifactModalMode === "create" ? "Add artifact" : "Edit artifact"}
       onClose={closeArtifactModal}
       onSubmit={handleArtifactSubmit}

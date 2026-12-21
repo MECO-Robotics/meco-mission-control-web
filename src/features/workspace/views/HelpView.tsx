@@ -45,8 +45,11 @@ export function HelpView({
 
   const hasInteractiveChapterLauncher =
     Boolean(onStartInteractiveTutorialChapter) && interactiveTutorialChapters.length > 0;
+  const normalizedSearch = searchFilter.trim().toLowerCase();
+  const visibleChapters = interactiveTutorialChapters.filter(chapter =>
+    `Interactive tutorial chapters ${chapter.title} ${chapter.summary}`.toLowerCase().includes(normalizedSearch),
+  );
   const filteredHelpSections = useMemo(() => {
-    const normalizedSearch = searchFilter.trim().toLowerCase();
     const sections = normalizedSearch.length === 0 ? HELP_SECTIONS : HELP_SECTIONS
       .map((section) => ({
         ...section,
@@ -61,7 +64,7 @@ export function HelpView({
       ...section,
       items: [...section.items].sort((a, b) => getHelpItemText(a).localeCompare(getHelpItemText(b)) * direction),
     })).sort((a, b) => a.title.localeCompare(b.title) * direction);
-  }, [searchFilter, sortDirection, sortField]);
+  }, [normalizedSearch, sortDirection, sortField]);
 
   return (
     <section className={`panel dense-panel help-page ${WORKSPACE_PANEL_CLASS}`}>
@@ -101,32 +104,28 @@ export function HelpView({
         </div>
       </AppTopbarSlotPortal>
 
-      {hasInteractiveChapterLauncher ? (
-        <div className="panel-subsection help-doc-section">
+      {hasInteractiveChapterLauncher && visibleChapters.length > 0 && (
+        <section className="help-doc-section">
           <h2>Interactive tutorial chapters</h2>
-          <p>
-            Start any chapter directly. At the end of each chapter, you can end or continue.
-          </p>
-          <div style={{ display: "grid", gap: "0.6rem", marginTop: "0.6rem" }}>
-            {interactiveTutorialChapters.map((chapter, index) => (
-              <article className="help-doc-section" key={chapter.id} style={{ margin: 0 }}>
-                <h3 style={{ marginBottom: "0.35rem" }}>
-                  Chapter {index + 1}: {chapter.title}
-                </h3>
+          {visibleChapters.map(chapter => (
+            <article className="help-chapter" key={chapter.id}>
+              <div>
+                <h3>{chapter.title}</h3>
                 <p>{chapter.summary}</p>
-                <button
-                  className="secondary-action"
-                  disabled={isInteractiveTutorialActive}
-                  onClick={() => onStartInteractiveTutorialChapter?.(chapter.id)}
-                  type="button"
-                >
-                  {chapter.completed ? "Restart chapter" : "Start chapter"}
-                </button>
-              </article>
-            ))}
-          </div>
-        </div>
-      ) : null}
+              </div>
+              <button
+                className="secondary-action"
+                aria-label={`${chapter.completed ? "Restart" : "Start"} ${chapter.title}`}
+                disabled={isInteractiveTutorialActive}
+                onClick={() => onStartInteractiveTutorialChapter?.(chapter.id)}
+                type="button"
+              >
+                {chapter.completed ? "Restart" : "Start"}
+              </button>
+            </article>
+          ))}
+        </section>
+      )}
 
       <div className="panel-subsection help-docs-list">
         {filteredHelpSections.map((section) => (
@@ -139,7 +138,7 @@ export function HelpView({
             </ul>
           </article>
         ))}
-        {filteredHelpSections.length === 0 ? (
+        {filteredHelpSections.length === 0 && !(hasInteractiveChapterLauncher && visibleChapters.length) ? (
           <p className="empty-state">No help topics match the current search.</p>
         ) : null}
       </div>
