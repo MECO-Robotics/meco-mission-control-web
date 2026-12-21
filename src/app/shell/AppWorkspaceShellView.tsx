@@ -186,6 +186,7 @@ export function AppWorkspaceShellView({ controller }: { controller: AppWorkspace
           <WorkspaceModalHost
             {...c}
             bootstrap={c.scopedBootstrap}
+            canManageOrders={isMentorOrAdmin || localMode === "demo"}
             canReviewQa={isMentorOrAdmin}
             signedInMemberId={memberId}
             canAskForHelp={Boolean(memberId || localMode === "demo")}

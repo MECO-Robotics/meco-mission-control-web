@@ -41,23 +41,34 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
     return () => { active = false; };
   }, [path, reload]);
 
-  function activityDate(id: string) {
+  function activityDefaults(id: string, data = register) {
     const event = milestones.find(row => row.id === id);
-    return toEventDateKey(event?.startAt || event?.date || "");
+    const saved = data?.evidence.find(row => row.id === id);
+    const elapsed = event?.startAt?.includes("T") && event.endAt?.includes("T")
+      ? (Date.parse(event.endAt) - Date.parse(event.startAt)) / 3600000 : 0;
+    const duration = !saved && elapsed > 0 && elapsed <= 24 ? String(Number(elapsed.toFixed(2))) : "";
+    return {
+      date: saved?.date ?? toEventDateKey(event?.startAt || event?.date || ""),
+      source: saved?.sourceId ?? (data?.sources.length === 1 ? data.sources[0].id : ""),
+      duration: saved ? String(saved.durationHours ?? "") : duration,
+    };
   }
   function selectEvent(id: string, data = register) {
     const row = data?.evidence.find(entry => entry.id === id);
     setEventId(id);
-    setDate(row?.date ?? activityDate(id));
+    const defaults = activityDefaults(id, data);
+    setDate(defaults.date);
     setCopyNotice("");
-    setMetricsDraft(Object.fromEntries(metrics.map(([key]) => [key, String(row?.[key] ?? "")])));
-    setSourceId(row?.sourceId ?? "");
+    setMetricsDraft({ durationHours: defaults.duration, volunteerHours: String(row?.volunteerHours ?? ""), estimatedReach: String(row?.estimatedReach ?? "") });
+    setSourceId(defaults.source);
     setVisits(row ? String(row.visits) : "");
     setVolunteers(row ? String(row.volunteers) : "");
   }
   const current = register?.evidence.find(row => row.id === eventId);
-  const activityDirty = eventId && (metrics.some(([key]) => metricsDraft[key] !== String(current?.[key] ?? "")) ||
-    date !== (current?.date ?? activityDate(eventId)) || sourceId !== (current?.sourceId ?? "") ||
+  const defaults = activityDefaults(eventId);
+  const activityDirty = eventId && (metrics.some(([key]) => metricsDraft[key] !==
+    (key === "durationHours" ? defaults.duration : String(current?.[key] ?? ""))) ||
+    date !== defaults.date || sourceId !== defaults.source ||
     visits !== (current ? String(current.visits) : "") || volunteers !== (current ? String(current.volunteers) : ""));
   function mayDiscard() {
     const dirty = mode === "activity" ? activityDirty : mode === "freeze" && (title || from || through);
@@ -124,8 +135,9 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
             {!register.sources.length && <p className="muted-copy modal-wide">Add a project document containing aggregate counts to cite as evidence.</p>}
             <label className="field">Participant visits<input disabled={busy} type="number" min="0" max="1000000" step="1" required value={visits} onChange={e => setVisits(e.target.value)} /></label>
             <label className="field">Volunteer shifts<input disabled={busy} type="number" min="0" max="1000000" step="1" required value={volunteers} onChange={e => setVolunteers(e.target.value)} /></label>
-            <details className="modal-wide">
+            <details className="modal-wide" key={eventId} open={!current && !!defaults.duration}>
               <summary>Hours and estimated reach (optional)</summary>
+              {!current && defaults.duration && <small>Activity hours use the schedule. Adjust or clear them before saving.</small>}
               {metrics.map(([key, label]) => <label className="field" key={key}>{label}
                 <input disabled={busy} type="number" min="0" max="1000000" step={key === "estimatedReach" ? "1" : "any"}
                   value={metricsDraft[key]} onChange={e => setMetricsDraft({ ...metricsDraft, [key]: e.target.value })} />

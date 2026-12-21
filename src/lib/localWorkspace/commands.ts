@@ -146,8 +146,12 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       item.approvedAt = workspaceNow().toISOString();
       item.approvedById = actorMemberId ?? null;
     } else {
-      if (Object.keys(body).some(field => !["orderStatus", "finalCost", "purchaseOrderNumber"].includes(field))) throw new Error("Unsupported purchase transition fields.");
-      const next = body.orderStatus;
+      const shipping = ["expectedDeliveryDate", "trackingUrl", "trackingNumber"];
+      if (Object.keys(body).some(field => !["orderStatus", "finalCost", "purchaseOrderNumber", ...shipping].includes(field))) throw new Error("Unsupported purchase transition fields.");
+      if (shipping.some(field => Object.hasOwn(body, field)) && (item.approvalStatus !== "approved" || item.orderStatus === "cancelled")) {
+        throw localCommandError("Shipping updates require an approved, active purchase.", 409);
+      }
+      const next = Object.hasOwn(body, "orderStatus") ? body.orderStatus : item.orderStatus;
       if (next === "ordered" && item.approvalStatus !== "approved") throw localCommandError("Approval is required before ordering.", 409);
       if (item.orderStatus !== next) {
         if (item.orderStatus === "not-ordered" && next === "ordered") item.orderedAt = workspaceNow().toISOString();
@@ -174,6 +178,10 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     body = applyLocalTaskEdit(snapshot, id, rows[index], body);
   }
 
+  if (resource === "materials" && method === "PATCH" && Object.hasOwn(body, "unit") && body.unit !== rows[index].unit &&
+      (rows[index].onHandQuantity !== 0 || snapshot.purchaseItems.some(order => order.materialId === id))) {
+    throw localCommandError("Cannot change units on stocked or ordered materials.", 409);
+  }
   if (resource === "materials" && Object.hasOwn(body, "onHandQuantity")) throw localCommandError("Stock quantities are managed by material transactions.", 400);
 
   if (method === "DELETE") {

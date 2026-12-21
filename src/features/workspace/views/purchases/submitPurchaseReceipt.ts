@@ -184,6 +184,11 @@ export async function submitPurchaseReceipt({ write, refresh, acknowledge, hasRe
     }
     // These checks run after operation lookup. Only a definitive refusal of
     // the identical payload can release a retry without a matching receipt.
+    if (error instanceof Error && "statusCode" in error && error.statusCode === 409 &&
+        (error.message === "Use the existing stock location." || error.message === "Receive this material at its existing stock location.")) {
+      reportError("The delivery was not recorded. Review the current stock location and submit again.");
+      return "location-rejected" as const;
+    }
     const refused = error instanceof Error && "statusCode" in error && (
       (error.statusCode === 409 && /receipt (?:quantity )?exceeds (?:the )?remaining/i.test(error.message)) ||
       (error.statusCode === 400 && error.message === "Enter a whole number of stock units.")

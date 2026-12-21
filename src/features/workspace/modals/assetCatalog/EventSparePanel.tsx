@@ -1,3 +1,4 @@
+import { wholeUnits } from "@/lib/stockUnits";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
 import { apiBaseUrl, isApiErrorLike, requestApi } from "@/lib/auth/core/request";
@@ -20,6 +21,8 @@ export function EventSparePanel({ materialId, unit, events, refreshStock, accoun
   const [eventId, setEventId] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   const [quantity, setQuantity] = useState("");
+  const whole = wholeUnits(unit);
+  const validQuantity = Number(quantity) > 0 && Number(quantity) <= 1_000_000 && (!whole || Number.isInteger(Number(quantity)));
   const [target, setTarget] = useState("");
   const prefix = "meco.event-spares.pending." + JSON.stringify([apiBaseUrl, accountId, materialId]) + ".";
   const [pending, setPending] = useState<Pending | null>(null);
@@ -42,7 +45,7 @@ export function EventSparePanel({ materialId, unit, events, refreshStock, accoun
   }, [path, open, reload, expire, readPending]);
 
   async function save(kind: Entry["command"]["kind"]) {
-    if (busy || !sheet?.canWrite) return;
+    if (busy || !sheet?.canWrite || !validQuantity) return;
     const row = sheet.records.find(record => record.id === target);
     const payload = kind === "reserve" ? { kind, quantity: Number(quantity), eventId, expiresOn } :
       { kind, quantity: Number(quantity), reservationId: target, previousId: row?.history.at(-1)?.command.operationId };
@@ -95,9 +98,10 @@ export function EventSparePanel({ materialId, unit, events, refreshStock, accoun
             <label className="field">Event<select value={eventId} onChange={e => setEventId(e.target.value)}><option value="">Choose an event</option>{events.filter(event => ["competition", "practice", "demo"].includes(event.type) && event.status !== "complete").map(event => <option key={event.id} value={event.id}>{event.title}</option>)}</select></label>
             <label className="field">Reserve through (UTC)<input type="date" value={expiresOn} min={sheet.today} onChange={e => setExpiresOn(e.target.value)} /></label>
           </>}
-          <label className="field">Quantity ({unit})<input type="number" min="0" step="any" value={quantity} onChange={e => setQuantity(e.target.value)} /></label>
-          {target ? <div className="modal-actions"><button type="button" disabled={!(Number(quantity) > 0)} onClick={() => void save("consume")}>Record use</button><button type="button" disabled={!(Number(quantity) > 0)} onClick={() => void save("release")}>Release unused</button><button type="button" onClick={reset}>Cancel</button></div> :
-            <button type="button" disabled={!eventId || !expiresOn || !(Number(quantity) > 0)} onClick={() => void save("reserve")}>Reserve for event</button>}
+          <label className="field">Quantity ({unit})<input type="number" min={whole ? 1 : 0} step={whole ? 1 : "any"} max={1000000} value={quantity} onChange={e => setQuantity(e.target.value)} /></label>
+          {whole && quantity && !Number.isInteger(Number(quantity)) && <span role="alert">Enter a whole number of stock units.</span>}
+          {target ? <div className="modal-actions"><button type="button" disabled={!validQuantity} onClick={() => void save("consume")}>Record use</button><button type="button" disabled={!validQuantity} onClick={() => void save("release")}>Release unused</button><button type="button" onClick={reset}>Cancel</button></div> :
+            <button type="button" disabled={!eventId || !expiresOn || !validQuantity} onClick={() => void save("reserve")}>Reserve for event</button>}
         </fieldset>}
       </>}
     </>}

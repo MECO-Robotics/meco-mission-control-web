@@ -49,7 +49,7 @@ export function archiveManufacturingProcessRecord(processId: string, onUnauthori
   );
 }
 
-export function transitionPurchaseItemRecord(itemId: string, payload: Pick<PurchaseItemPayload, "orderStatus" | "finalCost" | "purchaseOrderNumber">, onUnauthorized?: () => void) {
+export function transitionPurchaseItemRecord(itemId: string, payload: Partial<Pick<PurchaseItemPayload, "orderStatus" | "finalCost" | "purchaseOrderNumber" | "trackingNumber" | "trackingUrl" | "expectedDeliveryDate">>, onUnauthorized?: () => void) {
   return requestItem<PurchaseItemRecord, typeof payload>(`/purchases/${itemId}/transition`, "POST", payload, onUnauthorized);
 }
 

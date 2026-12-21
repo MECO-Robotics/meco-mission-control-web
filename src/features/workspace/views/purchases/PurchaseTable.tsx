@@ -77,6 +77,7 @@ export function PurchaseTable({ bootstrap, filterMotionClass, searchMatchCount, 
           </button>
           <div className="purchase-receipt-summary">
             {item.purchaseOrderNumber && <span>PO {item.purchaseOrderNumber}</span>}
+            {item.expectedDeliveryDate && item.orderStatus !== "delivered" && item.orderStatus !== "cancelled" && <span>Expected {item.expectedDeliveryDate}</span>}
             {item.trackingNumber && <span>Tracking {item.trackingNumber}</span>}
             <span>Received {received} of {item.quantity ?? "unknown quantity"}</span>
             <span>{remaining === null ? "Remaining unknown" : `${remaining} remaining`}</span>

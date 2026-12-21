@@ -79,6 +79,12 @@ describe("purchase receiving UI", () => {
     expect(reportError).not.toHaveBeenCalled();
     const retry = { write, refresh, acknowledge, hasReceipt: () => false, reportError, retainUnknownOnRejection: true };
     expect(await submitPurchaseReceipt(retry)).toBe("unknown");
+    for (const message of ["Use the existing stock location.", "Receive this material at its existing stock location."]) {
+      write.mockRejectedValueOnce(Object.assign(new Error(message), { statusCode: 409 }));
+      expect(await submitPurchaseReceipt(retry)).toBe("location-rejected");
+    }
+    write.mockRejectedValueOnce(Object.assign(new Error("Conflicting receipt replay."), { statusCode: 409 }));
+    expect(await submitPurchaseReceipt(retry)).toBe("unknown");
     write.mockRejectedValueOnce(Object.assign(new Error("Purchase not ordered or receipt exceeds remaining quantity."), { statusCode: 409 }));
     expect(await submitPurchaseReceipt(retry)).toBe("rejected");
     expect(acknowledge).toHaveBeenCalledTimes(1);
