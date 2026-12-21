@@ -3,7 +3,7 @@ import { dailyRecap } from "../../workLogs/WorkRecap";
 import { taskHandoff } from "../../../shared/task/handoff";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MeetingAttendanceModal } from "../MeetingAttendanceModal";
-import { ScheduleAgendaPanel } from "../ScheduleAgendaPanel";
+import { nextWeek, ScheduleAgendaPanel } from "../ScheduleAgendaPanel";
 import { createBootstrap } from "@/lib/appUtilsTestFixtures";
 import type { TaskCalendarEvent } from "../taskCalendarEvents";
 
@@ -58,7 +58,18 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
     entityId: task.id, entityLabel: task.title, taskId: task.id, message: "update task",
     changedFields: [], projectId: task.projectId, subsystemId: null, actorMemberId: null, memberIds: [],
   });
+  bootstrap.qaFindings.push({
+    id: "fit", title: "Bearing fit", projectId: task.projectId, detail: "", targetRefs: [], reportId: null, severity: "high",
+    status: "resolved", createdAt: "2026-04-05T18:00", updatedAt: "2026-04-09T18:00",
+    retests: [
+      { order: 1, reviewedAt: "2026-04-08T18:00", reviewedById: "mentor-1", notes: "", result: "fail" },
+      { order: 2, reviewedAt: "2026-04-09T18:00", reviewedById: "mentor-1", notes: "", result: "pass" },
+    ],
+  });
+  expect(dailyRecap("2026-04-09", undefined, bootstrap)).toContain("QA retest 2 · Bearing fit · pass");
   const changes = dailyRecap("2026-04-08", undefined, bootstrap);
+  expect(changes).toContain("QA retest 1 · Bearing fit · fail");
+  expect(changes).not.toContain("Bearing fit · pass");
   expect(changes).toContain("No time logged.");
   expect(changes).toContain("Owner needed · Assigned to Lead Student");
   expect(dailyRecap("2026-04-08", [], bootstrap)).toBe("");
@@ -89,6 +100,11 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   expect(rows).toContain('value="2.5"');
   expect(rows).toContain("Save changes (0)");
   expect(rows).not.toContain("Past member");
+  Object.assign(meeting, { date: "2024-04-29" });
+  expect(attendance()).toContain("Attendance · 2024-04-29");
+  expect(attendance()).not.toContain("Save changes");
+  expect(nextWeek(new Date(2026, 3, 8, 20, 30).toISOString())).toBe("2026-04-15T20:30");
+  expect(nextWeek("2026-04-08")).toBe("2026-04-15");
   meeting.startAt = "2024-05-01T18:00";
   expect(attendance()).toBe("");
 });

@@ -1,11 +1,11 @@
-import type { PurchaseItemRecord } from "@/types/recordsInventory";
-import { isDiscretePurchaseReceipt, isValidReceiptQuantity, receiptBalance } from "./submitPurchaseReceipt";
+import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
+import { isDiscretePurchaseReceipt, isValidReceiptQuantity, receiptBalance, receiptStock } from "./submitPurchaseReceipt";
 
 function words(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-export function slipMatches(text: string, items: PurchaseItemRecord[], acknowledged: Set<string>) {
+export function slipMatches(text: string, items: PurchaseItemRecord[], acknowledged: Set<string>, materials: MaterialRecord[] = []) {
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const searchable = lines.map(line => ` ${words(line)} `);
   // Candidate search tolerates OCR punctuation loss. Quantity suggestions must preserve dimensions.
@@ -35,7 +35,7 @@ export function slipMatches(text: string, items: PurchaseItemRecord[], acknowled
     const value = Number(count?.[2]);
     const packaged = /\b(?:packs?|packages?|pkgs?|pks?|boxes|box|cases?|cartons?|bags?|sets?|bundles?|backordered)\b|\d\s*(?:pk|pack|[x×]\s*\d|\/?\s*ct\b)/i.test(row);
     const quantity = recognizedBody && (productRows[0] || header) && count && exact(count[1]) === exact(item.title)
-      && !packaged && isValidReceiptQuantity(value, remaining, isDiscretePurchaseReceipt(item)) ? String(value) : "";
+      && !packaged && isValidReceiptQuantity(value, remaining, isDiscretePurchaseReceipt(item, receiptStock(item, materials))) ? String(value) : "";
     return [{ item, quantity, reference, row }];
   });
   // Overlapping product names can match the same line on two orders.

@@ -1,3 +1,4 @@
+import { wholeUnits } from "@/lib/stockUnits";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 
 interface SubmitPurchaseReceiptOptions {
@@ -9,8 +10,8 @@ interface SubmitPurchaseReceiptOptions {
   retainUnknownOnRejection?: boolean;
 }
 
-export function isDiscretePurchaseReceipt(item: PurchaseItemRecord) {
-  return item.kind !== "manufacturing-service" && item.partDefinitionId !== null;
+export function isDiscretePurchaseReceipt(item: PurchaseItemRecord, stock?: MaterialRecord) {
+  return item.kind !== "manufacturing-service" && (item.partDefinitionId !== null || wholeUnits(stock?.unit));
 }
 
 // Match inventory::round for nonnegative quantities, including partial deliveries.
@@ -37,14 +38,14 @@ export function receiptStock(item: PurchaseItemRecord, materials: MaterialRecord
 export function receiptPreview(item: PurchaseItemRecord, materials: MaterialRecord[], count: string, packSize: string | null) {
   const stock = receiptStock(item, materials);
   const { remaining } = receiptBalance(item);
-  const discrete = isDiscretePurchaseReceipt(item);
+  const discrete = isDiscretePurchaseReceipt(item, stock);
   const quantity = packSize === null ? Number(count)
     : stock && Number.isSafeInteger(Number(count)) && Number(count) > 0 &&
       Number.isSafeInteger(Number(packSize)) && Number(packSize) > 0 ? Number(count) * Number(packSize) : NaN;
   const valid = remaining !== null && isValidReceiptQuantity(quantity, remaining, discrete);
   return {
     stock, discrete, quantity, valid, remaining,
-    unit: discrete ? "parts" : item.kind === "manufacturing-service" ? "service units" : stock?.unit || (item.materialId ? "inventory units" : "units (no stock change)"),
+    unit: discrete && !stock ? "parts" : item.kind === "manufacturing-service" ? "service units" : stock?.unit || (item.materialId ? "inventory units" : "units (no stock change)"),
     after: valid && stock?.onHandQuantity != null ? sumReceiptQuantities([stock.onHandQuantity, quantity]) : null,
     outstanding: valid ? Math.max(0, normalizeReceiptQuantity(remaining - quantity)) : null,
   };
@@ -181,7 +182,13 @@ export async function submitPurchaseReceipt({ write, refresh, acknowledge, hasRe
     } catch {
       // Keep the operation available for an idempotent retry when its outcome is unknown.
     }
-    const outcomeUnknown = isAmbiguous(error) || retainUnknownOnRejection;
+    // These checks run after operation lookup. Only a definitive refusal of
+    // the identical payload can release a retry without a matching receipt.
+    const refused = error instanceof Error && "statusCode" in error && (
+      (error.statusCode === 409 && /receipt (?:quantity )?exceeds (?:the )?remaining/i.test(error.message)) ||
+      (error.statusCode === 400 && error.message === "Enter a whole number of stock units.")
+    );
+    const outcomeUnknown = isAmbiguous(error) || (retainUnknownOnRejection && !refused);
     reportError(outcomeUnknown
       ? "We couldn't confirm whether this receipt was recorded. Choose Check again to confirm it safely with the same details."
       : receiptErrorMessage(error));

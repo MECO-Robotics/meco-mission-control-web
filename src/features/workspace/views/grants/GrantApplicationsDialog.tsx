@@ -1,3 +1,4 @@
+import { outreachTotalsLabel } from "@/lib/outreachEvidence";
 import { useEffect, useRef, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { requestApi } from "@/lib/auth/core/request";
@@ -82,7 +83,7 @@ export function GrantApplicationsDialog({ projectId, onClose, onUnauthorized }: 
         return opening.kind === "open" && <option key={g.id} value={g.id}>{opening.funder} · {opening.title}</option>;
       })}</select></label>
       {grant && <ol>{grant.entries.map(({ operationId, command, at, actorName, packet }) => <li key={operationId}>
-        {command.kind === "submit" && packet ? "Submitted " + command.submitted + " · " + command.reference + " · " + packet.title + " · " + packet.from + " through " + packet.through + " · " + packet.visits + " visits" : summarize(command, desk)} · {actorName} · {new Date(at).toLocaleString()}
+        {command.kind === "submit" && packet ? "Submitted " + command.submitted + " · " + command.reference + " · " + packet.title + " · " + packet.from + " through " + packet.through + " · " + outreachTotalsLabel(packet) : summarize(command, desk)} · {actorName} · {new Date(at).toLocaleString()}
         {command.kind === "decision" && command.reports.length > 0 && <ul>{command.reports.map(r => <li key={r.id}>
           {r.title} · due {r.due} · {desk.members.find(m => m.id === r.leadId)?.name ?? r.leadId} · {outstanding.some(o => o.id === r.id) ? "Outstanding" : "Submitted"}
         </li>)}</ul>}

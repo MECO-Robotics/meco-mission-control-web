@@ -41,7 +41,13 @@ export function recapChanges(bootstrap: BootstrapPayload) {
   for (const finding of bootstrap.qaFindings) {
     const label = "QA · " + finding.title + " · Now " + finding.status;
     add(finding.createdAt, "finding:" + finding.id, label);
-    add(finding.updatedAt, "finding:" + finding.id, label);
+    if (!finding.retests?.some(test => test.reviewedAt === finding.updatedAt)) {
+      add(finding.updatedAt, "finding:" + finding.id, label);
+    }
+    for (const test of finding.retests ?? []) {
+      add(test.reviewedAt, "retest:" + finding.id + ":" + test.order,
+        "QA retest " + test.order + " · " + finding.title + " · " + test.result);
+    }
   }
   for (const report of bootstrap.reports) {
     if (report.reportType === "qa") add(report.reviewedAt, "review:" + report.id,

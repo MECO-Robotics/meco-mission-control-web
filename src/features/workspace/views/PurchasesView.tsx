@@ -46,7 +46,8 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   const [sortField, setSortField] = useState<PurchaseColumn>("item");
   const [sortDirection, setSortDirection] = useState<ResourceSortDirection>("ascending");
   const [slip, setSlip] = useState<SlipLines | null>(null);
-  const [receivingItem, setReceivingItem] = useState<PurchaseItemRecord | null>(null);
+  const [receivingId, setReceivingId] = useState<string | null>(null);
+  const receivingItem = bootstrap.purchaseItems.find(item => item.id === receivingId) ?? null;
   const [receiptQuantity, setReceiptQuantity] = useState("1");
   const [packSize, setPackSize] = useState<string | null>(null);
   const [receiptLocation, setReceiptLocation] = useState("");
@@ -77,7 +78,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     if (!receiptScopeChanged) return;
     receiptOperations.clear();
     setSlip(null);
-    setReceivingItem(null);
+    setReceivingId(null);
     receivingItemRef.current = null;
     setReceiptOutcomeUnknown(false);
     setReceiptStorageBlocked(false);
@@ -88,7 +89,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   useEffect(() => {
     if (!receiptViewScopeChanged) return;
     setSlip(null);
-    setReceivingItem(null);
+    setReceivingId(null);
     receivingItemRef.current = null;
     setReceiptOutcomeUnknown(false);
     setReceiptStorageBlocked(false);
@@ -109,7 +110,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     if (!reconciledItems.length) return;
     reconciledItems.forEach((item) => receiptOperations.delete(operationMapKey(receiptOperationScope, item.id)));
     if (receivingItem && reconciledItems.some((item) => item.id === receivingItem.id) && receiptScopeRef.current === receiptOperationScope) {
-      setReceivingItem(null);
+      setReceivingId(null);
       setReceiptOutcomeUnknown(false);
       setReceiptError(null);
       setIsReceiving(false);
@@ -165,7 +166,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   const closeReceiptDialog = () => {
     dialogGeneration.current += 1;
     receivingItemRef.current = null;
-    setReceivingItem(null);
+    setReceivingId(null);
     setReceiptOutcomeUnknown(false);
     setReceiptError(null);
     setReceiptStorageBlocked(false);
@@ -199,7 +200,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
       ? "Saved receipt details could not be read. Check the purchase history before trying again."
       : operation.isOutcomeUnknown() ? "We couldn't confirm whether this receipt was recorded. Choose Check again to confirm it safely with the same details." : null);
     receivingItemRef.current = item;
-    setReceivingItem(item);
+    setReceivingId(item.id);
     setIsReceiving(receiptWriteLocks.current.has(mapKey));
   };
   const preview = receivingItem ? receiptPreview(receivingItem, bootstrap.materials, receiptQuantity, packSize) : null;
@@ -209,8 +210,8 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     const { quantity, valid, discrete, remaining } = preview;
     const location = receiptLocation.trim();
     if (receiptStorageBlocked || remaining === null || !location || location.length > 200) return;
-    if (!valid) {
-      setReceiptError(discrete ? "Enter a whole number of parts within the remaining quantity." :
+    if (!valid && !receiptOutcomeUnknown) {
+      setReceiptError(discrete ? "Enter whole units within the remaining quantity." :
         "Enter a positive quantity within the remaining balance, using at most 12 decimal places.");
       return;
     }
@@ -257,9 +258,10 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
       },
     });
     if (outcome === "not-sent") {
-      receiptOperation.reset();
+      if (!retryingUnknownOutcome) receiptOperation.reset();
       if (isCurrentReceipt()) {
         setIsReceiving(false);
+        setReceiptOutcomeUnknown(retryingUnknownOutcome);
         setReceiptError("We couldn't save this receipt safely. Check your browser storage settings and try again.");
       }
       receiptWriteLocks.current.delete(mapKey);
@@ -296,7 +298,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
       ]} ariaLabel="Add purchase" title="Add purchase" tutorialTarget="create-purchase-button" />
       <PurchaseTable onClearResults={activeFilterCount || search.trim() ? clearResults : undefined} bootstrap={bootstrap} filterMotionClass={filterMotionClass} searchMatchCount={matches.length} context={context} openEditPurchaseModal={openEditPurchaseModal} canReceivePurchases={canReceivePurchases} onReceive={openReceipt} acknowledgedReceiptIds={acknowledgedReceiptIds} pagination={pagination} columnFilters={columnFilters} columnOptions={columnOptions} setColumnFilter={setColumnFilter} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
       {slip && !receivingItem && canReceivePurchases && !receiptScopeChanged && !receiptViewScopeChanged &&
-        <SlipDialog lines={slip} onLines={setSlip} items={bootstrap.purchaseItems} acknowledged={acknowledgedReceiptIds} onReceive={openReceipt} onClose={() => setSlip(null)} />}
+        <SlipDialog materials={bootstrap.materials} lines={slip} onLines={setSlip} items={bootstrap.purchaseItems} acknowledged={acknowledgedReceiptIds} onReceive={openReceipt} onClose={() => setSlip(null)} />}
       {receivingItem && preview && canReceivePurchases ? <ModalDialog label={`Receive ${receivingItem.title}`} onClose={closeReceiptDialog} dismissOnBackdrop><form className="modal-card" onSubmit={submitReceipt}>
         <div className="panel-header compact-header"><h2>Receive {receivingItem.title}</h2><button className="secondary-action" type="button" onClick={closeReceiptDialog}>Close</button></div>
         {preview.stock && <>
@@ -320,7 +322,9 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
           {preview.valid ? <>
             Receive {preview.quantity} {preview.unit} · {preview.outstanding} remaining after receipt<br />
             {preview.after === null ? "On-hand count unknown" : <>On hand {preview.stock.onHandQuantity} → {preview.after} {preview.unit}</>}
-          </> : Number.isFinite(preview.quantity) && preview.quantity > 0
+          </> : preview.discrete && Number.isFinite(preview.quantity) && !Number.isInteger(preview.quantity)
+            ? "Enter a whole number for this stock item."
+            : Number.isFinite(preview.quantity) && preview.quantity > 0
             ? `Check ${preview.quantity} ${preview.unit} against the remaining order and 1,000 unit limit.`
             : "Enter the received quantity to preview stock."}
         </p>}
@@ -328,7 +332,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
         {receiptError ? <p role="alert">{receiptError}</p> : null}
         {receiptOutcomeUnknown ? <p>These details are held so Check again can confirm the delivery safely.</p> : null}
         {receiptAlreadyRecorded ? <p role="status">This receipt was accepted. Refresh the purchase history before recording another delivery.</p> : null}
-        <div className="modal-actions"><button className="secondary-action" type="button" onClick={closeReceiptDialog}>Cancel</button><button className="primary-action" disabled={isReceiving || receiptStorageBlocked || receiptAlreadyRecorded || !preview.valid || !receiptLocation.trim()} type="submit">{isReceiving ? "Receiving…" : receiptOutcomeUnknown ? "Check again" : "Record receipt"}</button></div>
+        <div className="modal-actions"><button className="secondary-action" type="button" onClick={closeReceiptDialog}>Cancel</button><button className="primary-action" disabled={isReceiving || receiptStorageBlocked || receiptAlreadyRecorded || (!preview.valid && !receiptOutcomeUnknown) || !receiptLocation.trim()} type="submit">{isReceiving ? "Receiving…" : receiptOutcomeUnknown ? "Check again" : "Record receipt"}</button></div>
       </form></ModalDialog> : null}
     </section>
   );

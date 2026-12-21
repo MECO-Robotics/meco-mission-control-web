@@ -1,3 +1,5 @@
+import type { reportTotals } from "@/lib/outreachEvidence";
+
 export interface ReportObligation { id: string; title: string; due: string; leadId: string }
 export type GrantCommand =
   | { kind: "open"; title: string; funder: string; deadline: string; leadId: string; requestedCents: number }
@@ -12,7 +14,7 @@ export interface Grant {
 export interface GrantDesk {
   grants: Grant[];
   members: { id: string; name: string }[];
-  packets: { id: string; title: string; from: string; through: string; activities: number; visits: number }[];
+  packets: Array<ReturnType<typeof reportTotals> & { id: string; title: string; from: string; through: string; activities: number }>;
   actor: string;
   canDecide: boolean;
 }

@@ -4,7 +4,7 @@ import { requestItem } from "@/lib/auth/records/common";
 import { requestApi } from "@/lib/auth/core/request";
 import type { MilestoneRecord } from "@/types/recordsExecution";
 import { toEventDateKey } from "@/lib/dateUtils";
-import { activitySummary, downloadAwardPacket, reportTotals, type OutreachRegister } from "@/lib/outreachEvidence";
+import { activitySummary, downloadAwardPacket, outreachTotalsLabel, reportTotals, type OutreachRegister } from "@/lib/outreachEvidence";
 import { newLocalId } from "@/lib/localWorkspace/commandValues";
 
 const metrics = [
@@ -146,13 +146,13 @@ export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnaut
           <label className="field modal-wide">Snapshot title<input disabled={busy} required maxLength={160} value={title} onChange={e => setTitle(e.target.value)} /></label>
           <label className="field">Period starts<input disabled={busy} required type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
           <label className="field">Period ends<input disabled={busy} required min={from} type="date" value={through} onChange={e => setThrough(e.target.value)} /></label>
-          {from && through && <div className="modal-wide">{rows.length} activities · {total.visits} participant visits · {total.volunteers} volunteer shifts
+          {from && through && <div className="modal-wide">{rows.length} activities · {outreachTotalsLabel(total)}
             <ul>{rows.map(row => <li key={row.id}>{row.activity} · {row.date} · {row.source}</li>)}</ul></div>}
           <button className="primary-action" disabled={busy || !rows.length}>Freeze award snapshot</button>
         </>}
         {mode === "archive" && (!register.packets.length ? <p>No frozen snapshots in this project.</p> : register.packets.map(packet =>
           <details key={packet.id} className="modal-wide"><summary>{packet.title} · {packet.from} through {packet.through}</summary>
-            <p>Frozen {new Date(packet.createdAt).toLocaleString()}</p>
+            <p>Frozen {new Date(packet.createdAt).toLocaleString()} · {outreachTotalsLabel(reportTotals(packet.evidence))}</p>
             <ul>{packet.evidence.map(row => <li key={row.id}>{row.activity} · {row.date} · {row.visits} participant visits · {row.volunteers} volunteer shifts · {row.source}</li>)}</ul>
             <button type="button" className="secondary-action" onClick={() => downloadAwardPacket(packet)}>Download evidence</button>
           </details>))}

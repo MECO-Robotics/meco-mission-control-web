@@ -49,8 +49,12 @@ interface ScheduleAgendaPanelProps {
   onTaskEditSaved?: () => void;
 }
 
-function nextWeek(value: string) {
-  return addDaysToLocalDate(value.slice(0, 10), 7) + value.slice(10);
+export function nextWeek(value: string) {
+  const day = addDaysToLocalDate(toEventDateKey(value), 7);
+  if (!value.includes("T")) return day;
+  // The editor uses local wall time, including across daylight saving changes.
+  const start = new Date(value);
+  return day + "T" + start.toTimeString().slice(0, 5);
 }
 
 function createDefaultMeetingDraft(bootstrap: BootstrapPayload, allProjects: boolean, day: string | null): MeetingPayload {

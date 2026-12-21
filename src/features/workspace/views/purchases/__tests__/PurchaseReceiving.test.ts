@@ -76,6 +76,12 @@ describe("purchase receiving UI", () => {
     expect(write).toHaveBeenCalledTimes(1);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(acknowledge).toHaveBeenCalledTimes(1);
+    expect(reportError).not.toHaveBeenCalled();
+    const retry = { write, refresh, acknowledge, hasReceipt: () => false, reportError, retainUnknownOnRejection: true };
+    expect(await submitPurchaseReceipt(retry)).toBe("unknown");
+    write.mockRejectedValueOnce(Object.assign(new Error("Purchase not ordered or receipt exceeds remaining quantity."), { statusCode: 409 }));
+    expect(await submitPurchaseReceipt(retry)).toBe("rejected");
+    expect(acknowledge).toHaveBeenCalledTimes(1);
     const material: MaterialRecord = {
       id: "belts", name: "Drive belt", category: "other", unit: "belts", onHandQuantity: 3,
       reorderPoint: 0, location: "pit", preferredVendorId: null, notes: "",
@@ -85,6 +91,10 @@ describe("purchase receiving UI", () => {
     const screws = { ...item, materialId: long.id, quantity: 50, receipts: [] };
     const stock = [short, long];
     expect(receiptPreview(item, stock, "1", null).unit).toBe("units (no stock change)");
+    expect(receiptPreview(screws, stock, "0.5", null)).toMatchObject({ valid: false, unit: "each", after: null });
+    expect(receiptPreview(screws, [{ ...long, unit: "ft" }], "0.5", null)).toMatchObject({ valid: true, after: 68.5 });
+    const line = { ...screws, title: "Socket screws" };
+    expect(slipMatches("Socket screws Qty 0.5", [line], new Set(), stock)[0].quantity).toBe("");
     const pack = receiptPreview(screws, stock, "1", "25");
     expect(pack).toMatchObject({ stock: long, quantity: 25, after: 93, outstanding: 25, valid: true });
     expect(pack).toEqual(receiptPreview(screws, stock, "25", null));
@@ -118,6 +128,7 @@ describe("purchase receiving UI", () => {
     ]);
     expect(shared("2026-12-07", 2).afterOrders).toBe(4);
     expect(shared("2026-12-04", 5).afterOrders).toBe(1);
-    expect(reportError).not.toHaveBeenCalled();
+    write.mockRejectedValueOnce(Object.assign(new Error("Enter a whole number of stock units."), { statusCode: 400 }));
+    expect(await submitPurchaseReceipt(retry)).toBe("rejected");
   });
 });
