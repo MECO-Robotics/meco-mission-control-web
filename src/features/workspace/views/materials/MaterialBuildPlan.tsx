@@ -87,7 +87,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
   }
 
   return <ModalDialog label="Material build plan" onClose={onClose}>
-    <section className="modal-card modal-panel-surface" style={{ color: "var(--text-copy)" }}>
+    <section className="modal-card modal-panel-surface stock-dialog" style={{ color: "var(--text-copy)" }}>
       <div className="panel-header compact-header">
         <h2>Material build plan</h2>
         <button type="button" className="icon-button" onClick={onClose}>Close</button>
@@ -108,11 +108,11 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
         {lines.map(({ item, plan }) => {
           return <fieldset key={item.id} className="field modal-wide">
             <legend>{item.name}</legend>
-            <label className="field">Per build ({item.unit})<input type="number" min="0" step="any" value={quantities[item.id]} onChange={event => setQuantities({ ...quantities, [item.id]: event.target.value })} /></label>
+            <label className="field">Per build ({item.unit})<input type="number" min={plan.discrete ? 1 : 0} step={plan.discrete ? 1 : "any"} value={quantities[item.id]} onChange={event => setQuantities({ ...quantities, [item.id]: event.target.value })} /></label>
             {(extras[item.id] ?? []).map((row, i) => <fieldset key={i}>
               <legend>Shared demand {i + 1}</legend>
               <label className="field">Job or team<input value={row.label} onChange={e => changeDemand(item.id, i, { ...row, label: e.target.value })} /></label>
-              <label className="field">Additional total ({item.unit})<input type="number" min="0" step="any" value={row.quantity} onChange={e => changeDemand(item.id, i, { ...row, quantity: e.target.value })} /></label>
+              <label className="field">Additional total ({item.unit})<input type="number" min={plan.discrete ? 1 : 0} step={plan.discrete ? 1 : "any"} value={row.quantity} onChange={e => changeDemand(item.id, i, { ...row, quantity: e.target.value })} /></label>
               <label className="field">Due date<input type="date" value={row.day} onChange={e => changeDemand(item.id, i, { ...row, day: e.target.value })} /></label>
               <button type="button" className="ghost-button" onClick={() => changeDemand(item.id, i)}>Remove demand</button>
             </fieldset>)}
@@ -121,7 +121,7 @@ export function MaterialBuildPlan({ materials, purchases, onClose }: Props) {
             <p>Available stock: {plan.available ?? "Unknown"} {item.unit}{Boolean(stock[item.id]?.held) && " · Reserved for events: " + stock[item.id].held}</p>
             {Boolean(plan.uncoveredHolds) && <p>Event holds above counted stock: {plan.uncoveredHolds} {item.unit}</p>}
             {keepReserve && <p>Reserve: {item.reorderPoint ?? "Unknown"} {item.unit}</p>}
-            {plan.demand === null ? <p>Use a whole build count and positive quantities. Shared demand requires names and all dates.</p> :
+            {plan.demand === null ? <p>Use a whole build count and {plan.discrete ? "positive whole numbers" : "positive quantities"}. Shared demand requires names and all dates.</p> :
               <p>Required: {plan.demand} {item.unit} · Short now: {plan.shortNow ?? "Unknown"} {item.unit}</p>}
             {plan.demand !== null && date && <p>Open orders due by {plan.cutoff}: {plan.incoming} {item.unit} · Short if received: {plan.afterOrders ?? "Unknown"} {item.unit}</p>}
             {plan.dueOrders.length > 0 && <details><summary>Orders included ({plan.dueOrders.length})</summary><ul>

@@ -180,7 +180,7 @@ export function MaterialsView({
       </AppTopbarSlotPortal>
 
       {reordering && onReorder && <ModalDialog label="Reorder low stock" onClose={() => setReordering(false)}>
-        <section className="modal-card modal-panel-surface">
+        <section className="modal-card modal-panel-surface stock-dialog">
           <div className="panel-header compact-header">
             <h2>Reorder low stock</h2>
             <button type="button" className="icon-button" onClick={() => setReordering(false)}>Close</button>

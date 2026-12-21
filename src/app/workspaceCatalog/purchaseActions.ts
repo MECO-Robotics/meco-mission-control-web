@@ -1,3 +1,4 @@
+import { wholeUnits } from "@/lib/stockUnits";
 import { orderOptions, purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
 import { useCallback, useRef, useState } from "react";
 
@@ -49,7 +50,7 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     openCreatePurchaseModal();
     if (material && material.reorderPoint !== null && material.onHandQuantity !== null) {
       const deficit = Number((material.reorderPoint - material.onHandQuantity).toFixed(12));
-      setPurchaseDraft(current => ({ ...current, materialId: material.id, title: `Reorder ${material.name}`, quantity: Math.max(1, deficit) }));
+      setPurchaseDraft(current => ({ ...current, materialId: material.id, title: `Reorder ${material.name}`, quantity: Math.max(1, wholeUnits(material.unit) ? Math.ceil(deficit) : deficit) }));
     }
     setPurchaseFinalCost("");
   }, [openCreatePurchaseModal, setPurchaseDraft]);

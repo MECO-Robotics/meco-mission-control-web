@@ -6,10 +6,17 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkLogRecord } from "@/types/recordsExecution";
 import { LocalDraft } from "../../shared/LocalDraft";
 import { formatTaskDetailStatus } from "../../shared/model/workspaceOptions";
+import { isOpenHelp } from "../../shared/task/taskRequests";
+import type { RiskRecord } from "@/types/recordsReporting";
 import { assignmentLabel, findingGroups, taskContext } from "../../shared/task/handoff";
 
 export function isRecapLog(log: WorkLogRecord): log is WorkLogRecord & { date: string; hours: number } {
   return Boolean(log.date) && log.hours !== null && (!log.recordType || log.recordType === "recorded");
+}
+
+function helpLine(risk: RiskRecord, bootstrap: BootstrapPayload) {
+  const mentor = bootstrap.members.find(member => member.id === risk.ownerMemberId);
+  return risk.title + " · " + (mentor ? "Assigned to " + mentor.name : "Mentor needed") + (risk.detail?.trim() ? " · " + risk.detail.trim() : "");
 }
 
 // Audit updates don't always identify the changed field. Show current state separately.
@@ -30,6 +37,12 @@ export function recapChanges(bootstrap: BootstrapPayload) {
       "Task activity · " + task.title + " · Now " + formatTaskDetailStatus(task.status) + " · " + assignmentLabel(bootstrap, task));
   }
   for (const risk of bootstrap.risks) {
+    if (risk.category === "help" && risk.status !== "resolved") {
+      const line = helpLine(risk, bootstrap);
+      add(risk.createdAt, "help:" + risk.id, line);
+      add(risk.updatedAt, "help:" + risk.id, line);
+      continue;
+    }
     if (!risk.blocksWork && !risk.resolvedAt) continue;
     const followUp = risk.mitigationTaskId && tasks.get(risk.mitigationTaskId);
     const next = followUp && risk.status !== "resolved" ? " · " + followUp.title + " · " + assignmentLabel(bootstrap, followUp) : "";
@@ -60,13 +73,14 @@ export function recapChanges(bootstrap: BootstrapPayload) {
 }
 
 export function dailyRecap(date: string, logs: WorkLogRecord[] | undefined, bootstrap: BootstrapPayload) {
-  const groups = new Map<string, { hours: number; notes: Set<string> }>();
+  const groups = new Map<string, { hours: number; notes: Set<string>; photo: boolean }>();
   const people = new Set<string>();
   let hours = 0;
   for (const log of logs ?? bootstrap.workLogs) {
     if (log.date !== date || !isRecapLog(log)) continue;
-    const group = groups.get(log.taskId) ?? { hours: 0, notes: new Set<string>() };
+    const group = groups.get(log.taskId) ?? { hours: 0, notes: new Set<string>(), photo: false };
     group.hours += log.hours;
+    if (log.photoUrl) group.photo = true;
     if (log.notes.trim()) group.notes.add(log.notes.trim());
     groups.set(log.taskId, group);
     for (const person of log.participantIds) people.add(person);
@@ -84,6 +98,7 @@ export function dailyRecap(date: string, logs: WorkLogRecord[] | undefined, boot
     const task = tasks.get(id);
     lines.push("", "• " + (task?.title ?? "Unavailable task") + " (" + formatLoggedTime(group.hours) + ")");
     for (const note of group.notes) lines.push("  " + note);
+    if (group.photo) lines.push("  Photo attached in Work logs");
     if (!task) continue;
 
     const { blockers, mitigations, findings } = taskContext(bootstrap, task);
@@ -97,6 +112,11 @@ export function dailyRecap(date: string, logs: WorkLogRecord[] | undefined, boot
         : edge.kind === "milestone" ? bootstrap.milestones.find(item => item.id === edge.refId)?.title
         : "Physical part";
       lines.push("  Waiting on: " + (prerequisite ?? "Unavailable prerequisite"));
+    }
+    for (const risk of bootstrap.risks) {
+      if (!isOpenHelp(risk, id)) continue;
+      changes?.delete("help:" + risk.id);
+      lines.push("  " + helpLine(risk, bootstrap));
     }
     for (const risk of blockers) {
       lines.push("  Blocked by: " + risk.title);

@@ -38,7 +38,7 @@ export function SlipDialog({ materials, items, lines, onLines, acknowledged, onR
     return [{ ...line, item }];
   });
   return <ModalDialog label="Scan packing slip" onClose={onClose} dismissOnBackdrop>
-    <div className="modal-card">
+    <div className="modal-card stock-dialog">
       <div className="panel-header compact-header"><h2>Scan packing slip</h2><button type="button" className="secondary-action" onClick={onClose}>Close</button></div>
       {lines.length ? <>
         {remaining.length ? review(remaining) : <p role="status">No unchanged matches left on this slip.</p>}

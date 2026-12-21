@@ -96,6 +96,13 @@ describe("purchase receiving UI", () => {
     const short = { ...long, id: "mat-button-1032", name: "10-32 x 1/2 in button head screw", onHandQuantity: 10 };
     const screws = { ...item, materialId: long.id, quantity: 50, receipts: [] };
     const stock = [short, long];
+    const date = "2026-12-04";
+    const sharedDemand = [{ label: "Pit", day: date, quantity: "0.5" }];
+    expect(materialSupplyPlan(short, [], 2, 5.5, date, false, 0).demand).toBeNull();
+    expect(materialSupplyPlan(short, [], 1, 10, date, false, 0, sharedDemand)).toMatchObject({ demand: null, schedule: [] });
+    expect(materialSupplyPlan({ ...short, reorderPoint: 0.5 }, [], 1, 10, date, true, 0).shortNow).toBe(1);
+    expect(materialSupplyPlan(short, [], 1, 11, date, false, 0).shortNow).toBe(1);
+    expect(materialSupplyPlan({ ...short, unit: "ft" }, [], 1, 10.5, date, false, 0, sharedDemand).shortNow).toBe(1);
     expect(receiptPreview(item, stock, "1", null).unit).toBe("units (no stock change)");
     expect(receiptPreview(screws, stock, "0.5", null)).toMatchObject({ valid: false, unit: "each", after: null });
     expect(receiptPreview(screws, [{ ...long, unit: "ft" }], "0.5", null)).toMatchObject({ valid: true, after: 68.5 });

@@ -1,3 +1,4 @@
+import { wholeUnits } from "@/lib/stockUnits";
 import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 
 // The platform material ledger and purchase receipts retain twelve fractional digits.
@@ -18,7 +19,10 @@ export interface Demand { label: string; day: string; quantity: string }
 export function materialSupplyPlan(material: MaterialRecord, purchases: PurchaseItemRecord[], builds: number, perBuild: number, neededBy: string, keepReserve: boolean, held: number, extra: Demand[] = []) {
   const requests = [{ label: "Builds", day: neededBy, quantity: String(builds * perBuild) }, ...extra];
   const demand = ledgerQuantity(requests.reduce((sum, row) => sum + ledgerQuantity(Number(row.quantity)), 0));
-  const valid = Number.isFinite(demand) && Number.isSafeInteger(builds) && builds > 0 && requests.every(row =>
+  const discrete = wholeUnits(material.unit);
+  const validCounts = !discrete || (Number.isSafeInteger(perBuild) && Number.isSafeInteger(demand) &&
+    extra.every(row => Number.isSafeInteger(Number(row.quantity))));
+  const valid = validCounts && Number.isFinite(demand) && Number.isSafeInteger(builds) && builds > 0 && requests.every(row =>
     row.label.trim() && (!extra.length || deliveryDay(row.day)) && Number.isFinite(Number(row.quantity)) && ledgerQuantity(Number(row.quantity)) > 0);
   const days = [...new Set(requests.map(row => row.day))].sort();
   const cutoff = days[days.length - 1];
@@ -26,9 +30,11 @@ export function materialSupplyPlan(material: MaterialRecord, purchases: Purchase
   const balance = material.onHandQuantity === null ? null : ledgerQuantity(material.onHandQuantity - held);
   const available = balance === null ? null : Math.max(0, balance);
   const uncoveredHolds = balance === null ? null : Math.max(0, -balance);
-  const shortNow = valid && balance !== null && reserve !== null
-    ? Math.max(0, ledgerQuantity(demand + reserve - balance))
-    : null;
+  function shortage(required: number, arriving = 0) {
+    if (!valid || balance === null || reserve === null) return null;
+    const gap = Math.max(0, ledgerQuantity(required + reserve - balance - arriving));
+    return discrete ? Math.ceil(gap) : gap;
+  }
 
   const dueOrders: { id: string; title: string; day: string; remaining: number }[] = [];
   let unconfirmed = 0;
@@ -51,11 +57,11 @@ export function materialSupplyPlan(material: MaterialRecord, purchases: Purchase
     const due = requests.filter(row => row.day === day);
     cumulative = ledgerQuantity(cumulative + due.reduce((sum, row) => sum + ledgerQuantity(Number(row.quantity)), 0));
     const received = ledgerQuantity(dueOrders.reduce((sum, order) => sum + (order.day <= day ? order.remaining : 0), 0));
-    const short = balance === null || reserve === null ? null : Math.max(0, ledgerQuantity(cumulative + reserve - balance - received));
+    const short = shortage(cumulative, received);
     return { day, due, cumulative, incoming: received, short };
   }) : [];
   return {
-    schedule, cutoff, demand: valid ? demand : null, shortNow, available, uncoveredHolds, dueOrders, incoming, unconfirmed,
-    afterOrders: shortNow === null ? null : Math.max(0, ledgerQuantity(shortNow - incoming)),
+    discrete, schedule, cutoff, demand: valid ? demand : null, shortNow: shortage(demand), available, uncoveredHolds, dueOrders, incoming, unconfirmed,
+    afterOrders: shortage(demand, incoming),
   };
 }

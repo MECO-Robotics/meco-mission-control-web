@@ -226,7 +226,7 @@ The inventory item editor contains a physical count sheet for its bin. A signed-
 ## Material build planning
 
 In Materials, **Plan build** compares per-build quantities for selected materials
-with shared stock and an optional reorder reserve. Choosing a need-by date shows
+with shared stock and an optional reorder reserve. Countable items require whole numbers for each build and additional job. A fractional reserve rounds the shortage up to the next unit. Measured stock still permits fractions. Choosing a need-by date shows
 the unreceived quantities on visible raw-material orders due by that day. A downloadable pick and buy list records inputs, stock locations, dated
 orders and shortages for a second team member to act on. The planner identifies contributing orders and flags missing dates or quantities.
 Unknown stock or a missing requested reserve leaves the shortfall unknown.
@@ -330,7 +330,9 @@ A traveler reinspection identifies the original hold and records the outcome for
 
 ## Running a small meeting
 
-Open a task to see the latest recorded note and photo independently, with assignments, open QA and test findings, and related risks. A task assigned to mitigate a risk can proceed unless separately blocked. Schedule offers one Daily recap per meeting day with logged work or dated task, risk or QA activity. Only work logs contribute time and participants. Current status may differ from the status on that date. It covers that day across the workspace scope. Applying a person, subsystem or search filter in Work logs excludes board updates from the recap. Edit the draft before copying it to Slack. Nothing posts automatically.
+If a photo upload fails, choose the file again or discard the failed upload before saving. Discarding a failed replacement retains the earlier attachment.
+
+Open a task to see the latest recorded note and photo independently, with assignments, open QA and test findings, and related risks. A task assigned to mitigate a risk can proceed unless separately blocked. Schedule offers one Daily recap per meeting day with logged work or dated task, risk or QA activity. The recap lists open help requests with the reason and assigned mentor and flags attached photos without copying their URLs. Only work logs contribute time and participants. Current status may differ from the status on that date. It covers that day across the workspace scope. Applying a person, subsystem or search filter in Work logs excludes board updates from the recap. Edit the draft before copying it to Slack. Nothing posts automatically.
 
 In Purchases, choose one stock destination for goods. A save applies edits, approval and the selected next order state together. If someone changed a pending request, reopen it to review the current terms. Approval or an order status change locks the commercial fields, including the destination. Mentors and admins can still update tracking and expected delivery. Saving sends only the shipping fields they changed. Enter whole counts for discrete units such as each, kit and box. This also applies to reserving, releasing and using event spares. Measured stock such as feet and kilograms can be fractional. After a lost response, Check again reuses the original operation even if a later delivery has reduced the balance. A confirmed quantity or location refusal releases the fields for correction. Check the refreshed stock bin before submitting again. An uncertain response keeps them locked. Slip matching considers all scoped orders even under table filters. Exact screw sizes such as 10-32 x 2 in can match a printed quantity. Ambiguous counts and pack multipliers require manual entry. Review matched slip lines and enter units or count full packs for a linked stock item. Confirm the projected balance and remaining order before submitting. Only inventory units go into the receipt, including on retry. Connected receiving retains its role checks. Demo receipts stay in the tab.
 

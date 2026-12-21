@@ -19,6 +19,7 @@ export function PhotoUploadField({
   const [selectedFileName, setSelectedFileName] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const fileInput = useRef<HTMLInputElement>(null);
   const uploadGeneration = useRef(0);
   useLayoutEffect(() => () => { uploadGeneration.current += 1; }, []);
 
@@ -39,14 +40,18 @@ export function PhotoUploadField({
 
     try {
       const uploadedUrl = await onUpload(file);
-      if (generation === uploadGeneration.current) onChange(uploadedUrl);
+      if (generation !== uploadGeneration.current) return;
+      onChange(uploadedUrl);
+      input.setCustomValidity("");
     } catch (error) {
       if (generation === uploadGeneration.current) {
-        setErrorMessage(error instanceof Error ? error.message : "Photo upload failed.");
+        const reason = error instanceof Error ? error.message : "Upload failed.";
+        const message = reason + " Choose a file again or discard the failed upload before saving.";
+        input.setCustomValidity(message);
+        setErrorMessage(message);
       }
     } finally {
       if (generation === uploadGeneration.current) {
-        input.setCustomValidity("");
         input.value = "";
         setIsUploading(false);
       }
@@ -95,17 +100,23 @@ export function PhotoUploadField({
         }}
       >
         <input
+          ref={fileInput}
           accept={accept}
           onChange={handleFileChange}
           type="file"
         />
         <button
           className="secondary-action"
-          disabled={!currentUrl || isUploading}
+          disabled={isUploading || (!currentUrl && !errorMessage)}
           type="button"
-          onClick={() => onChange("")}
+          onClick={() => {
+            fileInput.current?.setCustomValidity("");
+            setSelectedFileName("");
+            setErrorMessage(null);
+            if (!errorMessage) onChange("");
+          }}
         >
-          Clear file
+          {errorMessage ? "Discard failed upload" : "Clear file"}
         </button>
         {selectedFileName ? (
           <span style={{ color: "var(--text-copy)", fontSize: "0.85rem" }}>
