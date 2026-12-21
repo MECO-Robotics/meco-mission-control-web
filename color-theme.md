@@ -330,7 +330,7 @@ Neutral notification history uses an inverse gray surface with white text.
 
 Cards and board columns use panel surfaces, thin borders, and soft shadows. Task queue columns have a 16px radius, compact internal grid spacing, and uppercase micro-headings. Board and lane counts use tabular digits in the copy color. Status icons use theme-aware surfaces.
 
-Tables are grid-based rather than native table layouts. Headers use small uppercase labels, muted copy color, and brand-blue sort arrows. Purchase, manufacturing, and print tables each define their own proportional column templates.
+Tables use CSS Grid. Headers use small uppercase labels, muted copy and `--text-accent` sort arrows in both themes. Purchase, manufacturing, and print tables each define their own proportional column templates.
 
 Task queue cards use neutral 1px borders without priority-colored outlines or tinted shadows. Priority uses the shared glyphs, with accessible labels and semantic text colors. Future and completed-task deadlines stay neutral; due-today and overdue deadlines use warning and danger text. Cards use zoom-scaled spacing and type. Board labels use the canonical text tokens. Task status and priority states use the semantic token pairs defined above in both themes.
 
