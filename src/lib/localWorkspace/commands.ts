@@ -1,3 +1,5 @@
+import { purchaseLocked } from "@/lib/purchaseTask";
+import { wholeUnits } from "@/lib/stockUnits";
 import { taskCreationProblem } from "@/lib/appUtils/taskTargets/commands";
 import { applyLocalOutreach } from "./outreach";
 import { localPitLoans } from "./pitLoans";
@@ -131,13 +133,30 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     if (method === "POST") return createLocalMaterialTransaction(snapshot, materialId, body, actorMemberId);
   }
   if (resource === "purchases" && encodedId && extra === "receipts" && parts.length === 3 && method === "POST") return receiveLocalPurchase(snapshot, decodeURIComponent(encodedId), body, actorMemberId);
-  if (resource === "purchases" && extra === "transition" && parts.length === 3 && method === "POST") {
-    if (Object.keys(body).some((field) => field !== "orderStatus" && field !== "finalCost" && field !== "purchaseOrderNumber")) throw new Error("Unsupported purchase transition fields.");
-    return applyLocalCommand(snapshot, `/purchases/${encodedId}`, { ...options, method: "PATCH" });
-  }
-  if (resource === "purchases" && extra === "approval" && parts.length === 3 && method === "PUT") {
-    if (Object.keys(body).some((field) => field !== "approvalStatus")) throw new Error("Unsupported purchase approval fields.");
-    return applyLocalCommand(snapshot, `/purchases/${encodedId}`, { ...options, method: "PATCH" });
+  if (resource === "purchases" && encodedId && parts.length === 3 &&
+      ((extra === "transition" && method === "POST") || (extra === "approval" && method === "PUT"))) {
+    const item = snapshot.purchaseItems.find(row => row.id === decodeURIComponent(encodedId));
+    if (!item) throw localCommandError("Purchase not found.", 404);
+    if (extra === "approval") {
+      const decision = body.approvalStatus;
+      if (decision !== "approved" && decision !== "rejected") throw new Error("Invalid purchase decision.");
+      if (item.approvalStatus === decision) return { item };
+      if (purchaseLocked(item) || !item.quotes.some(q => q.id === item.selectedQuoteId)) throw localCommandError("Select a quote on a pending purchase before recording a decision.", 409);
+      item.approvalStatus = decision;
+      item.approvedAt = workspaceNow().toISOString();
+      item.approvedById = actorMemberId ?? null;
+    } else {
+      if (Object.keys(body).some(field => !["orderStatus", "finalCost", "purchaseOrderNumber"].includes(field))) throw new Error("Unsupported purchase transition fields.");
+      const next = body.orderStatus;
+      if (next === "ordered" && item.approvalStatus !== "approved") throw localCommandError("Approval is required before ordering.", 409);
+      if (item.orderStatus !== next) {
+        if (item.orderStatus === "not-ordered" && next === "ordered") item.orderedAt = workspaceNow().toISOString();
+        else if (item.orderStatus === "shipped" && next === "delivered") item.deliveredAt = workspaceNow().toISOString();
+        else if (!(item.orderStatus === "ordered" && next === "shipped") && !(next === "cancelled" && item.orderStatus !== "delivered")) throw localCommandError("Invalid purchase transition.", 409);
+      }
+      Object.assign(item, body);
+    }
+    return { item };
   }
   if (extra || !(resource in collections)) throw new Error(`This local workspace does not support ${method} /${pathname}; nothing was synced.`);
   const key = collections[resource];
@@ -262,11 +281,20 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     }
   }
   if (resource === "work-logs") {
+    if (method !== "POST" && rows[index].taskId !== item.taskId && rows[index].photoUrl && body.photoUrl !== "") {
+      throw localCommandError("Unlink the work photo before moving this log to another task.", 409);
+    }
     if (method === "POST" && item.submissionId && snapshot.workLogs.some(log => log.submissionId === item.submissionId)) {
       throw localCommandError("This timer was already logged. Check Work logs before starting again.", 409);
     }
     if (!snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("The work log Task no longer exists.");
     if (typeof item.hours !== "number" || !Number.isFinite(item.hours) || item.hours < 1 / 60) throw new Error("Work logs require at least one minute.");
+  }
+  if (resource === "purchases") {
+    if (method === "PATCH" && purchaseLocked(snapshot.purchaseItems[index])) throw localCommandError("Only pending requests can be edited.", 409);
+    const material = snapshot.materials.find(row => row.id === item.materialId);
+    if (item.kind !== "manufacturing-service" && (item.partDefinitionId || wholeUnits(material?.unit)) &&
+        (!Number.isSafeInteger(item.quantity) || Number(item.quantity) < 1)) throw localCommandError("Enter whole stock units.", 400);
   }
   if (resource === "purchases" && item.partDefinitionId && item.materialId) throw localCommandError("Choose either a part or a material for receiving.", 400);
   if (resource === "purchases" && item.taskId !== null && !snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("Purchasing records must link to a procurement or manufacturing Task.");

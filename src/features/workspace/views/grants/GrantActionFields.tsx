@@ -1,3 +1,4 @@
+import { outreachTotalsLabel } from "@/lib/outreachEvidence";
 import { workspaceUtcDay } from "@/lib/dateUtils";
 import { useState } from "react";
 import { newLocalId } from "@/lib/localWorkspace/commandValues";
@@ -56,7 +57,7 @@ export function GrantActionFields({ kind, desk, grant }: { kind: GrantCommand["k
   </>;
   return <>
     {kind === "submit" ? <label className="field modal-wide">Frozen outreach evidence<select required name="packetId" defaultValue="">
-      <option value="">Choose a snapshot</option>{desk.packets.map(p => <option value={p.id} key={p.id}>{p.title} · {p.from} to {p.through} · {p.activities} activities · {p.visits} visits</option>)}</select>
+      <option value="">Choose a snapshot</option>{desk.packets.map(p => <option value={p.id} key={p.id}>{p.title} · {p.from} to {p.through} · {p.activities} activities · {outreachTotalsLabel(p)}</option>)}</select>
       {!desk.packets.length && <span>Freeze an outreach snapshot in this team's season to attach it here.</span>}</label> :
       <label className="field">Outstanding report<select required name="obligation" defaultValue=""><option value="">Choose a report</option>{reports.map(r => <option key={r.id} value={r.id}>{r.title} · due {r.due}</option>)}</select></label>}
     <label className="field">Submission date<input type="date" name="submitted" max={workspaceUtcDay()} required /></label>

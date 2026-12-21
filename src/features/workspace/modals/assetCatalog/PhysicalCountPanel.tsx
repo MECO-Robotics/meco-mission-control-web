@@ -1,3 +1,4 @@
+import { wholeUnits } from "@/lib/stockUnits";
 import { useState } from "react";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
 import { requestItem } from "@/lib/auth/records/common";
@@ -77,7 +78,7 @@ export function PhysicalCountPanel({ materialId, members, refreshStock, handleUn
             catch { setMessage("Count recorded for review. Reopen the sheet to see the latest observations."); }
           });
         }}>
-          <label className="field">Physical quantity ({sheet.material.unit})<input type="number" required min="0" max="1000000000" step="any" disabled={busy} value={quantity} onChange={event => setQuantity(event.target.value)} /></label>
+          <label className="field">Physical quantity ({sheet.material.unit})<input type="number" required min="0" max="1000000000" step={wholeUnits(sheet.material.unit) ? 1 : "any"} disabled={busy} value={quantity} onChange={event => setQuantity(event.target.value)} /></label>
           <label className="field">Count note<input value={note} maxLength={500} disabled={busy} onChange={event => setNote(event.target.value)} /></label>
           <button type="submit" disabled={busy || !quantity.trim()}>Record physical count</button>
         </form>}

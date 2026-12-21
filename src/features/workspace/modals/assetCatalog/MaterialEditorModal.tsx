@@ -1,3 +1,4 @@
+import { wholeUnits } from "@/lib/stockUnits";
 import { InventoryLabel } from "./InventoryLabel";
 import { EventSparePanel } from "./EventSparePanel";
 import { getLocalWorkspaceMode } from "@/lib/localWorkspace/session";
@@ -72,7 +73,8 @@ export function MaterialEditorModal({
   const decreasesStock = movementType === "consumption" || adjustmentDirection === "decrease";
   const missingBalance = decreasesStock && activeInventoryItem?.onHandQuantity === null;
   const quantity = Number(transactionQuantity);
-  const canRecordTransaction = !isRecordingTransaction && Number.isFinite(quantity) && quantity > 0 && Boolean(transactionReason.trim()) && !missingBalance;
+  const discrete = wholeUnits(activeInventoryItem?.unit);
+  const canRecordTransaction = (!discrete || Number.isInteger(quantity)) && !isRecordingTransaction && Number.isFinite(quantity) && quantity > 0 && Boolean(transactionReason.trim()) && !missingBalance;
   const recordTransaction = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!activeMaterialId || !canRecordTransaction) return;
@@ -229,7 +231,7 @@ export function MaterialEditorModal({
             ) : null}
             <label className="field">
               <span style={{ color: "var(--text-title)" }}>Quantity ({materialDraft.unit})</span>
-              <input min="0.000001" step="any" type="number" value={transactionQuantity} onChange={(event) => setTransactionQuantity(event.target.value)} />
+              <input min={discrete ? 1 : 0.000001} step={discrete ? 1 : "any"} type="number" value={transactionQuantity} onChange={(event) => setTransactionQuantity(event.target.value)} />
             </label>
             <label className="field">
               <span style={{ color: "var(--text-title)" }}>Task (optional)</span>

@@ -58,11 +58,13 @@ export function ScheduleAgendaMonthList({
                             </button>
                           ) : <span className="task-calendar-day-details-title">{event.title}</span>}
                           <small>
-                            {timeLabel && <><time dateTime={event.start}>{timeLabel}</time>{" · "}</>}
-                            {event.extendedProps.type.replaceAll("-", " ")}{event.extendedProps.status ? ` · ${event.extendedProps.status.replaceAll("-", " ")}` : ""}
-                            {recordAttendance && <button className="ghost-button" onClick={recordAttendance} type="button">Attendance</button>}
+                            <span>
+                              {timeLabel && <><time dateTime={event.start}>{timeLabel}</time>{" · "}</>}
+                              {event.extendedProps.type.replaceAll("-", " ")}{event.extendedProps.status ? ` · ${event.extendedProps.status.replaceAll("-", " ")}` : ""}
+                            </span>
+                            {recordAttendance && <button className="secondary-action" onClick={recordAttendance} type="button">Attendance</button>}
                             {event.extendedProps.type === "meeting" && (
-                              <button className="ghost-button" onClick={() => onRepeatMeeting(event.extendedProps.recordId)} type="button">
+                              <button className="secondary-action" onClick={() => onRepeatMeeting(event.extendedProps.recordId)} type="button">
                                 Repeat next week
                               </button>
                             )}

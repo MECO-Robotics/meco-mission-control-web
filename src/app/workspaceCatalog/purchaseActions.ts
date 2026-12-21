@@ -1,4 +1,4 @@
-import { purchaseTaskError } from "@/lib/purchaseTask";
+import { purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
 import { useCallback, useState } from "react";
 
 import { buildEmptyPurchasePayload } from "@/lib/appUtils/payloadBuilders";
@@ -93,10 +93,13 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
         setDataMessage("Final cost must be a nonnegative number.");
         return;
       }
+      const existing = bootstrap.purchaseItems.find(item => item.id === activePurchaseId);
       let saved: PurchaseItemRecord;
       if (purchaseModalMode === "create") {
         saved = await createPurchaseItemRecord(payload, handleUnauthorized);
         if (operation.isCurrent()) acknowledgeCreate(saved.id);
+      } else if (existing && purchaseLocked(existing)) {
+        saved = existing;
       } else if (activePurchaseId) {
         const commercial: Partial<PurchaseItemPayload> = { ...payload };
         for (const field of ["taskId", "kind", "approvalStatus", "approvedById", "approvedAt", "orderStatus", "purchaseOrderNumber", "finalCost", "orderedAt", "deliveredAt"] as const) delete commercial[field];

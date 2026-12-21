@@ -73,6 +73,15 @@ export function MeetingAttendanceModal({ meeting, bootstrap, reload, onClose, on
     }
   }
   if (!date) return null;
+  if (meeting.date && meeting.date !== date) {
+    return <ModalDialog label="Attendance date" onClose={onClose}>
+      <section className="modal-card meeting-schedule-modal">
+        <h3>Attendance · {meeting.date}</h3>
+        <p>{meeting.title} falls on {date} in this time zone. Use the meeting’s time zone to review attendance for {meeting.date}.</p>
+        <button className="secondary-action" type="button" onClick={onClose}>Close</button>
+      </section>
+    </ModalDialog>;
+  }
   return (
     <ModalDialog label="Record attendance" onClose={() => { if (!saving) onClose(); }}>
       <section className="modal-card meeting-schedule-modal">

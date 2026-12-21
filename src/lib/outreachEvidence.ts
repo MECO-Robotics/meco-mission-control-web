@@ -32,9 +32,23 @@ export interface OutreachRegister {
 }
 
 export function reportTotals(rows: OutreachEvidence[]) {
-  return rows.reduce((sum, row) => ({
-    visits: sum.visits + row.visits, volunteers: sum.volunteers + row.volunteers,
-  }), { visits: 0, volunteers: 0 });
+  const sum = (key: "durationHours" | "volunteerHours" | "estimatedReach") =>
+    rows.length && rows.every(row => row[key] != null) ? rows.reduce((n, row) => n + row[key]!, 0) : null;
+  return {
+    visits: rows.reduce((n, row) => n + row.visits, 0),
+    volunteers: rows.reduce((n, row) => n + row.volunteers, 0),
+    durationHours: sum("durationHours"), volunteerHours: sum("volunteerHours"), estimatedReach: sum("estimatedReach"),
+  };
+}
+
+export function outreachTotalsLabel(total: ReturnType<typeof reportTotals>) {
+  const hours = (n: number) => Number(n.toFixed(4));
+  return [total.visits + " participant visits",
+    total.volunteers != null && total.volunteers + " volunteer shifts",
+    total.durationHours != null && hours(total.durationHours) + " activity hours",
+    total.volunteerHours != null && hours(total.volunteerHours) + " volunteer hours",
+    total.estimatedReach != null && "Combined estimated reach " + total.estimatedReach,
+  ].filter(Boolean).join(" · ");
 }
 
 export function activitySummary(row: OutreachEvidence) {
@@ -51,7 +65,7 @@ export function activitySummary(row: OutreachEvidence) {
 export function downloadAwardPacket(packet: AwardPacket) {
   const total = reportTotals(packet.evidence);
   const rows = [packet.title, packet.from + " through " + packet.through, "Frozen " + packet.createdAt,
-    packet.evidence.length + " activities; " + total.visits + " participant visits; " + total.volunteers + " volunteer shifts"];
+    packet.evidence.length + " activities · " + outreachTotalsLabel(total)];
   for (const row of packet.evidence) {
     rows.push("", activitySummary(row));
   }

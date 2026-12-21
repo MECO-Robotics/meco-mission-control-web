@@ -119,8 +119,22 @@
 }
 
 .schedule-agenda-list small {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
   color: var(--text-copy);
   font-size: 0.75rem;
+}
+
+@media (max-width: 48rem), (pointer: coarse) {
+  .schedule-agenda-day button {
+    min-height: 2.75rem;
+  }
+
+  .schedule-agenda-list small span {
+    flex-basis: 100%;
+  }
 }
 
 .schedule-agenda-focus {

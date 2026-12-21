@@ -1,5 +1,6 @@
+import { wholeUnits } from "@/lib/stockUnits";
 import { workspaceNow } from "@/lib/dateUtils";
-import { purchaseTaskError } from "@/lib/purchaseTask";
+import { purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
 import type { Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { PurchaseItemPayload } from "@/types/payloads";
@@ -20,7 +21,9 @@ function newQuoteId() {
 export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraft, purchaseFinalCost, setPurchaseDraft, setPurchaseFinalCost }: PurchaseEditorFieldsProps) {
   const acceptedPurchase = bootstrap.purchaseItems.find((item) => item.id === activePurchaseId);
   const taskOptions = activePurchaseId ? bootstrap.tasks : bootstrap.tasks.filter((task) => !purchaseTaskError(purchaseDraft.kind, task, bootstrap));
-  const requiresWholeQuantity = purchaseDraft.kind !== "manufacturing-service" && purchaseDraft.partDefinitionId !== null;
+  const locked = purchaseLocked(acceptedPurchase);
+  const material = bootstrap.materials.find(row => row.id === purchaseDraft.materialId);
+  const requiresWholeQuantity = purchaseDraft.kind !== "manufacturing-service" && (purchaseDraft.partDefinitionId !== null || wholeUnits(material?.unit));
   const selectedQuote = purchaseDraft.quotes.find((quote) => quote.id === purchaseDraft.selectedQuoteId) ?? null;
   const savedQuote = acceptedPurchase?.quotes.find((quote) => quote.id === selectedQuote?.id);
   const price = selectedQuote?.amount ?? savedQuote?.amount;
@@ -66,16 +69,16 @@ export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraf
     </label>
     <label className="field">
       <span>Quantity</span>
-      <input min="1" step={requiresWholeQuantity ? "1" : "any"} type="number" value={purchaseDraft.quantity ?? ""}
+      <input disabled={locked} min="1" step={requiresWholeQuantity ? "1" : "any"} type="number" value={purchaseDraft.quantity ?? ""}
         aria-describedby="purchase-quantity-guidance"
         onChange={(event) => setPurchaseDraft((current) => ({ ...current, quantity: event.target.value === "" ? null : Number(event.target.value) }))}
         required={!activePurchaseId || acceptedPurchase?.quantity != null} />
-      <small id="purchase-quantity-guidance">{requiresWholeQuantity ? "Enter a whole number of parts, at least 1." : "Minimum 1. Materials and services allow decimals, such as 1.5."}</small>
+      <small id="purchase-quantity-guidance">{requiresWholeQuantity ? "Enter whole units, at least 1." : "Minimum 1. Decimals allowed."}</small>
     </label>
-    <label className="field modal-wide"><span>Line title</span><input required minLength={3} value={purchaseDraft.title} onChange={(event) => setPurchaseDraft((current) => ({ ...current, title: event.target.value }))} /></label>
+    <label className="field modal-wide"><span>Line title</span><input disabled={locked} required minLength={3} value={purchaseDraft.title} onChange={(event) => setPurchaseDraft((current) => ({ ...current, title: event.target.value }))} /></label>
     {purchaseDraft.kind === "cots-goods" && <label className="field modal-wide">
       <span>Receive into</span>
-      <select disabled={Boolean(acceptedPurchase?.receipts?.length)}
+      <select disabled={locked || Boolean(acceptedPurchase?.receipts?.length)}
         value={purchaseDraft.partDefinitionId ? "part:" + purchaseDraft.partDefinitionId : purchaseDraft.materialId ? "stock:" + purchaseDraft.materialId : ""}
         onChange={event => {
           const value = event.target.value;
@@ -91,17 +94,17 @@ export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraf
           <option key={part.id} value={"part:" + part.id}>{part.partNumber} — {part.name} (Rev {part.revision})</option>)}</optgroup>
       </select>
     </label>}
-    <label className="field"><span>Quote vendor</span><select value={selectedQuote?.vendorId ?? ""} onChange={(event) => selectVendor(event.target.value)}><option value="">No quote selected</option>{bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>
-    <label className="field"><span>Quote reference</span><input disabled={!selectedQuote} value={selectedQuote?.reference ?? ""} onChange={(event) => updateQuote({ reference: event.target.value || null })} /></label>
-    <label className="field"><span>Quote amount{currency ? ` (${currency})` : ""}</span><input disabled={!selectedQuote} min="0" step="0.01" type="number" value={selectedQuote?.amount?.amount ?? ""} onChange={(event) => updateQuote({ amount: event.target.value ? { amount: Number(event.target.value), currency } : null })} /></label>
-    <label className="field"><span>Quote URL</span><input disabled={!selectedQuote} type="url" value={selectedQuote?.url ?? ""} onChange={(event) => updateQuote({ url: event.target.value || undefined })} /></label>
+    <label className="field"><span>Quote vendor</span><select disabled={locked} value={selectedQuote?.vendorId ?? ""} onChange={(event) => selectVendor(event.target.value)}><option value="">No quote selected</option>{bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>
+    <label className="field"><span>Quote reference</span><input disabled={locked || !selectedQuote} value={selectedQuote?.reference ?? ""} onChange={(event) => updateQuote({ reference: event.target.value || null })} /></label>
+    <label className="field"><span>Quote amount{currency ? ` (${currency})` : ""}</span><input disabled={locked || !selectedQuote} min="0" step="0.01" type="number" value={selectedQuote?.amount?.amount ?? ""} onChange={(event) => updateQuote({ amount: event.target.value ? { amount: Number(event.target.value), currency } : null })} /></label>
+    <label className="field"><span>Quote URL</span><input disabled={locked || !selectedQuote} type="url" value={selectedQuote?.url ?? ""} onChange={(event) => updateQuote({ url: event.target.value || undefined })} /></label>
     <label className="field"><span>Approval</span><select disabled={Boolean(acceptedPurchase && acceptedPurchase.approvalStatus !== "pending")} value={purchaseDraft.approvalStatus} onChange={(event) => setPurchaseDraft((current) => ({ ...current, approvalStatus: event.target.value as PurchaseItemPayload["approvalStatus"] }))}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
     <label className="field"><span>Approved by</span><input readOnly value={bootstrap.members.find((member) => member.id === (acceptedPurchase?.approvedById ?? purchaseDraft.approvedById))?.name ?? "Pending review"} /></label>
     <label className="field"><span>PO number</span><input value={purchaseDraft.purchaseOrderNumber ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, purchaseOrderNumber: event.target.value || null }))} /></label>
     <label className="field"><span>Order status</span><select value={purchaseDraft.orderStatus} onChange={(event) => setPurchaseDraft((current) => ({ ...current, orderStatus: event.target.value as PurchaseItemPayload["orderStatus"] }))}><option value="not-ordered">Not ordered</option><option value="ordered">Ordered</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></label>
-    <label className="field"><span>Expected delivery</span><input type="date" value={purchaseDraft.expectedDeliveryDate ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, expectedDeliveryDate: event.target.value || null }))} /></label>
-    <label className="field"><span>Tracking number</span><input value={purchaseDraft.trackingNumber ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, trackingNumber: event.target.value || null }))} /></label>
-    <label className="field"><span>Tracking URL</span><input type="url" value={purchaseDraft.trackingUrl ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, trackingUrl: event.target.value || null }))} /></label>
+    <label className="field"><span>Expected delivery</span><input disabled={locked} type="date" value={purchaseDraft.expectedDeliveryDate ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, expectedDeliveryDate: event.target.value || null }))} /></label>
+    <label className="field"><span>Tracking number</span><input disabled={locked} value={purchaseDraft.trackingNumber ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, trackingNumber: event.target.value || null }))} /></label>
+    <label className="field"><span>Tracking URL</span><input disabled={locked} type="url" value={purchaseDraft.trackingUrl ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, trackingUrl: event.target.value || null }))} /></label>
     <label className="field"><span>Final cost (USD)</span><input min="0" step="0.01" type="number" value={purchaseFinalCost} onChange={(event) => setPurchaseFinalCost(event.target.value)} /></label>
   </>;
 }

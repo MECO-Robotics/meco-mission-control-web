@@ -1,3 +1,4 @@
+import { wholeUnits } from "@/lib/stockUnits";
 import { workspaceNow } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
@@ -31,6 +32,7 @@ export function createLocalMaterialTransaction(snapshot: BootstrapPayload, mater
   if (!operationId || operationId.length > 200 || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000 || !reason || reason.length > 1000 || !["receipt", "consumption", "adjustment"].includes(String(movementType))) {
     throw localCommandError("Material transaction details are invalid.", 400);
   }
+  if (wholeUnits(material.unit) && !Number.isInteger(quantity)) throw localCommandError("Enter whole stock units.", 400);
   if (movementType === "adjustment" && adjustmentDirection !== "increase" && adjustmentDirection !== "decrease") throw localCommandError("Choose whether the adjustment increases or decreases stock.", 400);
   if (movementType !== "adjustment" && adjustmentDirection !== undefined) throw localCommandError("Adjustment direction only applies to adjustments.", 400);
   const signedQuantity = movementType === "consumption" || (movementType === "adjustment" && adjustmentDirection === "decrease") ? -quantity : quantity;
@@ -93,6 +95,7 @@ export function receiveLocalPurchase(snapshot: BootstrapPayload, itemId: string,
   const isMaterialPurchase = item.kind !== "manufacturing-service" && item.partDefinitionId === null && item.materialId !== null;
   const material = isMaterialPurchase ? snapshot.materials.find((candidate) => candidate.id === item.materialId) : undefined;
   if (isMaterialPurchase && !material) throw localCommandError("Linked stock material not found.", 404);
+  if (wholeUnits(material?.unit) && !Number.isInteger(body.quantity)) throw localCommandError("Enter a whole number of stock units.", 400);
   if (material && existingMovement(snapshot, material.id, operationId)) {
     throw localCommandError("This operationId was already used with a different receipt payload.", 409);
   }

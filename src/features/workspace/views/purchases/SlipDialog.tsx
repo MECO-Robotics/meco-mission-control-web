@@ -1,6 +1,6 @@
 import { PhotoTextField } from "../../shared/media/PhotoTextField";
 import { ModalDialog } from "@/components/ModalDialog";
-import type { PurchaseItemRecord } from "@/types/recordsInventory";
+import type { MaterialRecord, PurchaseItemRecord } from "@/types/recordsInventory";
 import { slipMatches } from "./slipMatches";
 
 // Keep only recognized matches while this dialog is open. Receipt counts invalidate
@@ -11,12 +11,13 @@ interface Props {
   lines: SlipLines;
   onLines: (lines: SlipLines) => void;
   items: PurchaseItemRecord[];
+  materials: MaterialRecord[];
   acknowledged: Set<string>;
   onReceive: (item: PurchaseItemRecord, quantity: string) => void;
   onClose: () => void;
 }
 
-export function SlipDialog({ items, lines, onLines, acknowledged, onReceive, onClose }: Props) {
+export function SlipDialog({ materials, items, lines, onLines, acknowledged, onReceive, onClose }: Props) {
   const review = (matches: SlipLines) => <>
     <p role="status">Check the order and quantity. Scans include purchases hidden by list filters.</p>
     {matches.map(({ item, quantity, row }) => <button className="secondary-action" type="button" key={item.id} onClick={() => {
@@ -43,7 +44,7 @@ export function SlipDialog({ items, lines, onLines, acknowledged, onReceive, onC
         {remaining.length ? review(remaining) : <p role="status">No unchanged matches left on this slip.</p>}
         <button className="secondary-action" type="button" onClick={() => onLines([])}>Scan another slip</button>
       </> : <PhotoTextField label="Packing slip photo">{text => {
-        const matches = slipMatches(text, items, acknowledged);
+        const matches = slipMatches(text, items, acknowledged, materials);
         return matches.length ? review(matches) :
           <p role="status">No matching outstanding purchases in this workspace. Use Receive manually.</p>;
       }}</PhotoTextField>}
