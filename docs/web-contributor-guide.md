@@ -137,6 +137,8 @@ remain alongside them with separate drilldowns. Keep dashboard search,
 project/person scope and creation actions in the shared shell. This exception
 does not authorize a dashboard-wide local toolbar or additional page header.
 
+Use `TopbarAction` for a text action that needs a shorter phone label. Keep its full accessible name and tooltip at every width.
+
 Before changing view chrome, check `AppTopbar` and existing slot consumers. Add
 view guidance to Help/tutorial content instead of duplicating it above the data.
 

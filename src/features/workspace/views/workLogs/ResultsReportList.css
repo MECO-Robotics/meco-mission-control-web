@@ -1,10 +1,28 @@
-.results-report-row {
-  grid-template-columns: var(--workspace-grid-template);
-}
-
 .results-report-disclosure > summary {
   display: grid;
   list-style: none;
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
+
+.results-report-disclosure {
+  border-bottom: 1px solid var(--border-base);
+  overflow-wrap: anywhere;
+}
+
+.results-report-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.results-report-title > svg {
+  flex-shrink: 0;
+  color: var(--text-copy);
+}
+
+.results-report-disclosure[open] .results-report-title > svg {
+  transform: rotate(90deg);
 }
 
 .results-report-disclosure > summary::-webkit-details-marker {

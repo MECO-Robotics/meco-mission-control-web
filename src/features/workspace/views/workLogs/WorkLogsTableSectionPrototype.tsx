@@ -8,7 +8,7 @@ export function WorkLogsTableSectionPrototype() {
   return (
     <PrototypeSurface className="worklogs-prototype worklogs-prototype-logs">
       <PrototypeTable
-        cells={["primary", "primary", "line", "line"]}
+        cells={["primary", "primary", "line"]}
         columns={GRID_TEMPLATE}
       />
     </PrototypeSurface>

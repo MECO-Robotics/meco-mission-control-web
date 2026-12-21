@@ -171,7 +171,31 @@
 
 @media (max-width: 780px) {
   .robot-config-map-surface {
-    min-height: 320px;
+    min-height: clamp(520px, 76dvh, 680px);
+  }
+
+  .robot-config-embedded-cad .cad-viewer-toolbar {
+    gap: 0.4rem;
+    margin-block: 0.5rem;
+  }
+
+  .robot-config-embedded-cad .cad-viewport-layout {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .robot-config-embedded-cad .cad-assembly-tree {
+    position: static;
+    width: 100%;
+    height: 10rem;
+    border: 0;
+    border-radius: 0;
+    order: 1;
+  }
+
+  .robot-config-embedded-cad .cad-local-viewer-embedded {
+    height: calc(100% - 3rem);
   }
 
   .robot-config-card-layer {
@@ -181,6 +205,8 @@
 }
 
 @media (max-width: 560px) {
+  .robot-project-menu .toolbar-filter-icon { display: none; }
+
   .robot-config-unplaced-modal {
     padding: 0.75rem;
     width: calc(100vw - 1rem);

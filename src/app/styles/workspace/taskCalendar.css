@@ -128,7 +128,7 @@
 }
 
 @media (max-width: 48rem), (pointer: coarse) {
-  .schedule-agenda-day button {
+  .schedule-agenda-day :is(button, summary) {
     min-height: 2.75rem;
   }
 

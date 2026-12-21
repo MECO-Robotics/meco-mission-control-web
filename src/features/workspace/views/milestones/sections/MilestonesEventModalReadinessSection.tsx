@@ -1,27 +1,10 @@
+import { referenceName } from "@/features/workspace/shared/model/referenceName";
 import { TaskStatusLogo } from "@/features/workspace/shared/task/TaskStatusLogo";
 import { useEffect, useState } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MilestoneRecord, MilestoneRequirementRecord } from "@/types/recordsExecution";
 import type { DomainReference } from "@/types/common";
 import { getMilestoneRequirementsForMilestone, getMilestoneRequirementTasks, getMilestoneTaskBoardState } from "@/features/workspace/shared/milestones/milestoneTaskState";
-
-function getMilestoneRequirementTargetLabel(
-  target: DomainReference,
-  bootstrap: BootstrapPayload,
-) {
-  switch (target.kind) {
-    case "project": return bootstrap.projects.find((item) => item.id === target.id)?.name ?? target.id;
-    case "workstream": return bootstrap.workstreams.find((item) => item.id === target.id)?.name ?? target.id;
-    case "artifact": return bootstrap.artifacts.find((item) => item.id === target.id)?.title ?? target.id;
-    case "subsystem": return bootstrap.subsystems.find((item) => item.id === target.id)?.name ?? target.id;
-    case "mechanism": return bootstrap.mechanisms.find((item) => item.id === target.id)?.name ?? target.id;
-    case "part-instance": {
-      const instance = bootstrap.partInstances.find((item) => item.id === target.id);
-      return bootstrap.partDefinitions.find((item) => item.id === instance?.partDefinitionId)?.name ?? target.id;
-    }
-    default: return target.id;
-  }
-}
 
 function getMilestoneRequirementTargetTypeLabel(target: DomainReference) {
   const labels: Partial<Record<DomainReference["kind"], string>> = {
@@ -78,7 +61,7 @@ function MilestoneRequirementCard({
   const requirementTasks = getMilestoneRequirementTasks(requirement, bootstrap);
   const requirementState = getMilestoneTaskBoardState(requirementTasks, bootstrap);
   const requirementTargets = requirement.targetRefs.map((target) => ({
-    label: getMilestoneRequirementTargetLabel(target, bootstrap),
+    label: referenceName(target, bootstrap),
     typeLabel: getMilestoneRequirementTargetTypeLabel(target),
   }));
   const requirementConditionLabel = getMilestoneRequirementConditionLabel(requirement);

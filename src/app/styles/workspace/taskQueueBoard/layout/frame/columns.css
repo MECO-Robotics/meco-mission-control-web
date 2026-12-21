@@ -90,9 +90,18 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  padding-left: var(--kanban-project-label-width);
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-base);
+}
+
+.kanban-swimlane-statuses::before {
+  content: "";
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg-panel);
+  flex: 0 0 var(--kanban-project-label-width);
+  margin-right: calc(-0.7rem * var(--task-queue-zoom, 1));
 }
 
 .has-swimlanes .kanban-swimlane {

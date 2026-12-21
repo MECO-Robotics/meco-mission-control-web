@@ -75,6 +75,15 @@
   text-align: center;
 }
 
+.topbar-short-label { display: none; }
+
+@media (max-width: 540px) {
+  .topbar-short-label { display: inline; }
+  .topbar-long-label { display: none; }
+  .workspace-topbar-controls > .secondary-action { padding-inline: 0.5rem; }
+  .workspace-topbar-zoom-label { min-width: 0; }
+}
+
 .topbar-add-menu {
   position: relative;
   display: inline-flex;

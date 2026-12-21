@@ -11,8 +11,9 @@ function timeLabel(value: string) {
   return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: zoned ? "short" : undefined });
 }
 
-function MeetingPlan({ meeting, title, start }: { meeting: MeetingRecord; title: string; start: string }) {
+function MeetingPlan({ meeting, event }: { meeting: MeetingRecord; event: TaskCalendarEvent }) {
   const [notice, setNotice] = useState("");
+  const { title, start, extendedProps: { contextLabel } } = event;
   const day = toEventDateKey(start);
   const { endAt, location, description } = meeting;
   const end = endAt && [toEventDateKey(endAt) !== day && toEventDateKey(endAt), timeLabel(endAt)].filter(Boolean).join(" ");
@@ -20,11 +21,11 @@ function MeetingPlan({ meeting, title, start }: { meeting: MeetingRecord; title:
   const plan = [when, location, description].filter(Boolean).join("\n");
   return (
     <details onToggle={() => setNotice("")}>
-      <summary className="task-calendar-day-details-title">{title}</summary>
+      <summary className="task-calendar-day-details-title" aria-label={contextLabel ? `${title} · ${contextLabel}` : undefined}>{title}</summary>
       <p>{plan}</p>
       <button className="secondary-action" type="button" onClick={async () => {
         try {
-          await navigator.clipboard.writeText(title + "\n" + plan);
+          await navigator.clipboard.writeText([contextLabel, `Meeting: ${title}`].filter(Boolean).join(" | ") + "\n" + plan);
           setNotice("Copied.");
         } catch {
           setNotice("Select the meeting text to copy it manually.");
@@ -82,13 +83,14 @@ export function ScheduleAgendaMonthList({
                       const meeting = event.extendedProps.meeting;
                       return (
                         <li key={event.id}>
-                          {meeting ? <MeetingPlan meeting={meeting} title={event.title} start={event.start} /> : canOpen ? (
-                            <button className="task-calendar-day-details-title" onClick={() => onOpenEvent(event)} type="button">
+                          {meeting ? <MeetingPlan meeting={meeting} event={event} /> : canOpen ? (
+                            <button className="task-calendar-day-details-title" aria-label={event.extendedProps.contextLabel ? `${event.title} · ${event.extendedProps.contextLabel}` : undefined} onClick={() => onOpenEvent(event)} type="button">
                               {event.title}
                             </button>
                           ) : <span className="task-calendar-day-details-title">{event.title}</span>}
                           <small>
                             <span>
+                              {event.extendedProps.contextLabel && `${event.extendedProps.contextLabel} · `}
                               {startTime && <><time dateTime={event.start}>{startTime}</time>{" · "}</>}
                               {event.extendedProps.type.replaceAll("-", " ")}{event.extendedProps.status ? ` · ${event.extendedProps.status.replaceAll("-", " ")}` : ""}
                             </span>

@@ -58,7 +58,6 @@ export function MechanismEditorModal({
 
   return (
     <EditorModalShell
-      eyebrowLabel="Mechanism editor"
       onClose={closeMechanismModal}
       onSubmit={handleMechanismSubmit}
       title={mechanismModalMode === "create" ? "Add mechanism" : "Edit mechanism"}

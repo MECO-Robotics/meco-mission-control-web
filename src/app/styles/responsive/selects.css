@@ -2,7 +2,7 @@
   .app-topbar-search-slot {
     flex: 1 1 9rem;
     min-width: 0;
-    padding-inline: 0.25rem;
+    padding-inline: 0;
   }
 
   .help-docs-list {

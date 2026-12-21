@@ -84,8 +84,7 @@ before using it. A CSS fallback must not silently establish a competing theme.
 Shared zebra treatment uses `--bg-panel` for the first record and
 `--bg-row-stripe` for the second, counting only matching record siblings.
 Tables, board lanes, Timeline project/subsystem bands, roster members,
-subsystem/workflow rows, Teams and Home's Your tasks quicklist use this neutral
-pair. Headers, inline forms and detail siblings do not advance the stripe. Selected and attention states retain their
+subsystem/workflow rows and Teams use this neutral pair. Home task lists use thin dividers. Headers, inline forms and detail siblings do not advance the stripe. Selected and attention states retain their
 own semantic styling; `--row-tint` is not a zebra color. Other record lists and
 modal content do not receive new striping from this rule.
 

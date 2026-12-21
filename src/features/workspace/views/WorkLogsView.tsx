@@ -1,3 +1,4 @@
+import { TopbarAction } from "@/features/workspace/shared/topbar/WorkspaceTopbarControls";
 import { WorkRecap } from "./workLogs/WorkRecap";
 import { EventRetrospectivesDialog } from "./workLogs/EventRetrospectivesDialog";
 import { ModalDialog } from "@/components/ModalDialog";
@@ -19,19 +20,11 @@ import { WorkLogsActivitySection } from "./workLogs/WorkLogsActivitySection";
 import { WorkLogsActivityToolbar } from "./workLogs/WorkLogsActivityToolbar";
 import { WorkLogsTableSection } from "./workLogs/WorkLogsTableSection";
 import { WorkLogsToolbar } from "./workLogs/WorkLogsToolbar";
-import { ResultsReportList, type ResultsListEntry } from "./workLogs/ResultsReportList";
+import { ResultsReportList, resultsEntryDate, type ResultsListEntry } from "./workLogs/ResultsReportList";
 import { WorkspaceSortMenu } from "@/features/workspace/shared/filters/WorkspaceSortMenu";
 import { WorkspaceTopbarAddMenu } from "@/features/workspace/shared/ui";
 import { useRememberedViewState } from "@/features/workspace/shared/navigation/WorkspaceViewMemory";
 import { WorkspaceTopbarControls, buildTopbarAddMenuActions, makeAddMenuAction } from "@/features/workspace/shared/topbar";
-
-function resultsEntryDate(entry: ResultsListEntry) {
-  if (entry.kind === "test-finding") return entry.finding.createdAt;
-  const report = entry.report;
-  return report.reportType === "qa" && report.status === "reviewed"
-    ? report.reviewedAt ?? report.createdAt
-    : report.createdAt;
-}
 
 function resultsEntryTitle(entry: ResultsListEntry) {
   return entry.kind === "test-finding" ? entry.finding.title : entry.report.summary;
@@ -109,7 +102,7 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
         makeAddMenuAction("Draft daily recap", () => setRecap(true)),
         ...(projectChoices.length && !getLocalWorkspaceMode() ? [makeAddMenuAction("Plan corrective action",()=>setRetrospectives("plan"))] : []),
       )} ariaLabel="Log work" title="Log work" /> : null}
-      {view === "logs" && projectChoices.length > 0 && <button type="button" className="secondary-action" onClick={() => setRetrospectives("browse")}>Event retrospectives</button>}
+      {view === "logs" && projectChoices.length > 0 && <TopbarAction label="Event retrospectives" shortLabel="Retros" onClick={() => setRetrospectives("browse")} />}
     </WorkspaceTopbarControls></AppTopbarSlotPortal>
     {view==="reports" && alignmentDialog!==null && <ModalDialog label="Align video and log" onClose={closeAlignment}><section className="modal-card modal-panel-surface">
       <header className="panel-header compact-header"><h2>Align video and log</h2><button type="button" disabled={signingAlignment} onClick={closeAlignment}>Close</button></header>

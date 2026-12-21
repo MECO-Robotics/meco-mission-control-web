@@ -48,7 +48,6 @@ export function SubsystemEditorModal({
   return (
     <>
     <EditorModalShell
-      eyebrowLabel="Subsystem editor"
       onClose={closeSubsystemModal}
       onSubmit={handleSubsystemSubmit}
       title={subsystemState.title}

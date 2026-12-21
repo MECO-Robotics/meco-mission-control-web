@@ -48,9 +48,8 @@
   align-items: center;
   gap: 0.35rem;
   width: 100%;
-  border: 1px solid var(--border-base);
-  border-radius: 10px;
-  background-color: var(--row-bg, var(--bg-panel));
+  border: 1px solid transparent;
+  border-radius: 6px;
   padding: 0.3rem 0.35rem;
 }
 
@@ -76,6 +75,7 @@
 .member-row-copy {
   display: grid;
   gap: 0.08rem;
+  overflow-wrap: anywhere;
   min-width: 0;
 }
 
@@ -86,9 +86,6 @@
 
 .member-row-discipline {
   font-size: 0.74rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .member-row-trailing {
@@ -97,8 +94,6 @@
   justify-content: flex-end;
   gap: 0.32rem;
   min-width: 2.3rem;
-  border-inline-start: 1px solid var(--border-base);
-  padding-inline-start: 0.35rem;
 }
 
 .member-role-badge {

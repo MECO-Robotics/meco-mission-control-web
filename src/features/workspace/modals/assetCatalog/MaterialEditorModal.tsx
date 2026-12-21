@@ -101,7 +101,6 @@ export function MaterialEditorModal({
   return (
     <EditorModalShell
       dialogLabel={isTool ? "Tool editor" : "Material editor"}
-      eyebrowLabel={isTool ? "Tool editor" : "Material editor"}
       title={materialModalMode === "create" ? isTool ? "Add tool" : "Add material" : isTool ? "Edit tool" : "Edit material"}
       onClose={closeMaterialModal}
     >

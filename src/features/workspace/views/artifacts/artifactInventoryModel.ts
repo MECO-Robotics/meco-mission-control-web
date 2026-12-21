@@ -1,3 +1,5 @@
+import type { BootstrapPayload } from "@/types/bootstrap";
+import { referenceLabels } from "@/features/workspace/shared/model/referenceName";
 import type { ArtifactStatus } from "@/types/common";
 import type { ArtifactRecord } from "@/types/recordsInventory";
 import type { ResourceSortDirection } from "@/features/workspace/shared/resourceList/ResourceColumnHeader";
@@ -20,6 +22,23 @@ export const ARTIFACT_STATUS_DISPLAY: Record<
   "in-review": { label: "In review", statusValue: "waiting-for-qa" },
   published: { label: "Published", statusValue: "complete" },
 };
+
+export function documentTargets(bootstrap: BootstrapPayload) {
+  const labels = referenceLabels(bootstrap.artifacts.flatMap(item => item.targetRefs), bootstrap);
+  const targetIds = new Map<string, string[]>();
+  const linkedTargets = new Map<string, string>();
+  for (const artifact of bootstrap.artifacts) {
+    const ids = artifact.targetRefs.map(target => `${target.kind}:${target.id}`);
+    if (!ids.length) {
+      labels.set("project-level", "Project-level");
+      ids.push("project-level");
+    }
+    targetIds.set(artifact.id, ids);
+    linkedTargets.set(artifact.id, ids.map(key => labels.get(key)).join(", "));
+  }
+  const targetOptions = Array.from(labels, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  return { linkedTargets, targetOptions, targetIds };
+}
 
 export function formatUpdatedAt(value: string) {
   if (!value) {
@@ -62,6 +81,7 @@ export function sortArtifacts(
   artifacts: ArtifactRecord[],
   field: ArtifactSortField,
   direction: ResourceSortDirection,
+  linkedTargets: ReadonlyMap<string, string>,
 ) {
   const multiplier = direction === "ascending" ? 1 : -1;
   const getSortValue = (artifact: ArtifactRecord) => {
@@ -69,7 +89,7 @@ export function sortArtifacts(
       case "title":
         return artifact.title;
       case "targets":
-        return artifact.targetRefs.map((target) => `${target.kind}:${target.id}`).join(" ");
+        return linkedTargets.get(artifact.id) ?? "";
       case "status":
         return artifact.status;
       case "uri":

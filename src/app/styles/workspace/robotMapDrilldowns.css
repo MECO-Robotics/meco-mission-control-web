@@ -3,24 +3,11 @@
   gap: 0.55rem;
 }
 
-.robot-config-detail-drilldowns h3 {
-  color: var(--text-title);
-  font-size: 1em;
-  margin: 0;
-}
-
-.robot-config-drilldown-grid {
-  display: grid;
-  gap: 0.5rem;
-}
-
 .robot-config-drilldown-group {
-  background: var(--bg-row-alt);
-  border: 1px solid var(--border-base);
-  border-radius: 0.5rem;
+  border-top: 1px solid var(--border-base);
   display: grid;
   gap: 0.4rem;
-  padding: 0.55rem;
+  padding-top: 0.5rem;
 }
 
 .robot-config-drilldown-group-header {
@@ -30,9 +17,9 @@
   justify-content: space-between;
 }
 
-.robot-config-drilldown-group-header h4 {
+.robot-config-drilldown-group-header h3 {
   color: var(--text-title);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   margin: 0;
 }
 
@@ -53,13 +40,10 @@
   border: 0;
   color: var(--text-link);
   cursor: pointer;
-  display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
-  min-width: 0;
+  font: inherit;
+  min-height: 1.5rem;
   padding: 0;
   text-align: left;
-  width: 100%;
 }
 
 .robot-config-drilldown-link:hover {
@@ -76,22 +60,15 @@
 }
 
 .robot-config-drilldown-row {
-  align-items: center;
+  align-items: baseline;
   color: var(--text-title);
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   justify-content: space-between;
-  min-width: 0;
-}
-
-.robot-config-drilldown-row span,
-.robot-config-drilldown-row small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .robot-config-drilldown-row small {
   color: var(--text-copy);
-  flex: 0 1 auto;
 }

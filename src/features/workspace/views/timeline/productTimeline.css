@@ -117,8 +117,20 @@
 @container (max-width: 720px) {
   .product-timeline-grid { --schedule-work-width: 0px; }
   .product-timeline-summary .product-timeline-work { max-width: calc(100cqi - var(--schedule-project-width)); }
+  .product-timeline-task { position: relative; }
   .product-timeline-task > .product-timeline-work,
+  .product-timeline-task-assignees { display: contents; }
+  .product-timeline-task-assignees > :not(.product-timeline-inspect),
   .product-timeline-header > .product-timeline-work { display: none; }
+  .product-timeline-inspect {
+    position: absolute;
+    grid-column: -2 / -1;
+    top: 0;
+    height: 100%;
+    width: var(--schedule-day-min-width);
+    z-index: 6;
+  }
+  .product-timeline-bar.has-inset-handoff { padding-right: var(--schedule-day-min-width); }
   .product-timeline-task > .product-timeline-track,
   .product-timeline-dates { grid-column: 3; }
   .schedule-milestone-label { grid-column: 1; width: var(--schedule-project-width); max-width: var(--schedule-project-width); }

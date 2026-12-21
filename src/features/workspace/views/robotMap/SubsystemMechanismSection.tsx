@@ -46,11 +46,11 @@ export function SubsystemMechanismSection({
                 <summary>
                   <span>{mechanism.name}</span>
                   <span className="robot-config-mechanism-summary-meta">
-                    <small>{`${mechanism.partCount} parts`}</small>
+                    <small>{mechanism.partCount} {mechanism.partCount === 1 ? "part" : "parts"}</small>
                     <CadSourceBadge source={mechanism.cadSource} />
                   </span>
                 </summary>
-                <p>{mechanism.description || "No description yet."}</p>
+                {mechanism.description && <p>{mechanism.description}</p>}
                 <div className="robot-config-row-actions">
                   <button
                     className="subsystem-manager-action-button subsystem-manager-action-button-primary"
@@ -113,7 +113,7 @@ export function SubsystemMechanismSection({
                     ))}
                   </ul>
                 ) : (
-                  <p className="empty-state">No parts yet. Add part.</p>
+                  <p className="empty-state">No parts yet.</p>
                 )}
               </details>
             ))}

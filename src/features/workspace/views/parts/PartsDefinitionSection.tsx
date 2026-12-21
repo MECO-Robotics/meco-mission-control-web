@@ -76,7 +76,7 @@ export function PartsDefinitionSection({
           const partSubtitle =
             partDefinition.description.trim().length > 0
               ? partDefinition.description
-              : `Acquisition: ${partDefinition.defaultAcquisitionMethod} | Material: ${materialName}`;
+              : `Acquisition: ${partDefinition.defaultAcquisitionMethod}`;
 
           return (
             <button

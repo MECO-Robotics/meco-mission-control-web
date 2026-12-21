@@ -22,7 +22,7 @@ export function HomeWorkChart({ groupBy, onGroupChange, model, onSelectWorkload,
       </div>
     </div>
     <div className="home-workload-totals">
-      <span>{model.taskCount} unfinished tasks · {model.attentionCount} need attention</span>
+      <span>{model.taskCount} unfinished tasks in {model.rows.length} {model.rows.length === 1 ? "group" : "groups"} · {model.attentionCount} need attention</span>
       <button className="home-workload-risks" type="button" onClick={() => onSelectRisks(null)}
         disabled={!model.risks.length} aria-label={`All ${riskCountLabel(model.risks.length)}`}>{riskCountLabel(model.risks.length)}</button>
     </div>

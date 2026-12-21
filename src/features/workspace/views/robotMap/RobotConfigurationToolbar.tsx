@@ -4,7 +4,7 @@ import { TopbarResponsiveSearch } from "@/features/workspace/shared/filters/Topb
 import { AppTopbarSlotPortal } from "@/components/layout/AppTopbarSlotPortal";
 import { FilterDropdown } from "@/features/workspace/shared/filters/FilterDropdown";
 import { WorkspaceSortMenu } from "@/features/workspace/shared/filters/WorkspaceSortMenu";
-import { WorkspaceTopbarControls } from "@/features/workspace/shared/topbar/WorkspaceTopbarControls";
+import { TopbarAction, WorkspaceTopbarControls } from "@/features/workspace/shared/topbar/WorkspaceTopbarControls";
 import type { BootstrapPayload } from "@/types/bootstrap";
 
 interface RobotConfigurationToolbarProps {
@@ -43,7 +43,7 @@ export function RobotConfigurationToolbar({
               allLabel="All robots"
               ariaLabel="Select robot project"
               buttonDataTutorialTarget="robot-select"
-              className="task-queue-filter-menu"
+              className="task-queue-filter-menu robot-project-menu"
               icon={<Bot size={14} strokeWidth={2} />}
               onChange={(selection) => onSelectProject(selection[0] ?? null)}
               options={availableRobotProjects}
@@ -52,7 +52,7 @@ export function RobotConfigurationToolbar({
             />
           ) : null
         }
-        actionsEnd={<>{onBatteryFleet && <button type="button" className="secondary-action" onClick={onBatteryFleet}>Battery fleet</button>}{selectedProjectId && onEditSelectedRobot ? (
+        actionsEnd={<>{onBatteryFleet && <TopbarAction label="Battery fleet" shortLabel="Fleet" onClick={onBatteryFleet} />}{selectedProjectId && onEditSelectedRobot ? (
           <button
             aria-label="Edit robot name"
             className="secondary-action icon-button"

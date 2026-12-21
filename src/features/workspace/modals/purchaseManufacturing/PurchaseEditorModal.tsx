@@ -26,7 +26,6 @@ export function PurchaseEditorModal(props: PurchaseEditorModalProps) {
   return (
     <EditorModalShell
       dialogLabel="Purchase editor"
-      eyebrowLabel="Purchase editor"
       onClose={closePurchaseModal}
       onSubmit={handlePurchaseSubmit}
       title={purchaseModalMode === "create" ? "Add purchase" : "Edit purchase"}

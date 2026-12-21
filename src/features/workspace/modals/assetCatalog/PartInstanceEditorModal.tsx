@@ -35,7 +35,6 @@ export function PartInstanceEditorModal({
   return (
     <EditorModalShell
       dialogLabel="Part instance editor"
-      eyebrowLabel="Physical inventory"
       title={partInstanceModalMode === "create" ? "Add physical part" : "Edit physical part"}
       onClose={closePartInstanceModal}
       onSubmit={handlePartInstanceSubmit}

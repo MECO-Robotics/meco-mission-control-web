@@ -13,7 +13,6 @@ import type {
 } from "./robotMapViewModel";
 
 interface DrilldownGroup {
-  emptyLabel: string;
   items: RobotConfigurationDrilldownLinkModel[];
   label: string;
   target: NavigationTarget;
@@ -41,7 +40,6 @@ interface SubsystemDetailPanelProps {
 }
 
 function SubsystemDrilldownGroup({
-  emptyLabel,
   items,
   label,
   onOpenDrilldownTarget,
@@ -52,29 +50,29 @@ function SubsystemDrilldownGroup({
   return (
     <div className="robot-config-drilldown-group">
       <div className="robot-config-drilldown-group-header">
-        <h4>{label}</h4>
+        <h3>
+          {items.length > 0 && onOpenDrilldownTarget ? (
+            <button
+              className="robot-config-drilldown-link"
+              aria-label={`Open ${label.toLowerCase()}`}
+              onClick={() => onOpenDrilldownTarget(target)}
+              type="button"
+            >
+              {label}
+            </button>
+          ) : label}
+        </h3>
         <small>{items.length}</small>
       </div>
-      {items.length > 0 ? (
-        <>
-          <button
-            className="robot-config-drilldown-link"
-            onClick={() => onOpenDrilldownTarget?.(target)}
-            type="button"
-          >
-            Open {label.toLowerCase()}
-          </button>
-          <ul className="robot-config-drilldown-list">
-            {items.map((item) => (
-              <li className="robot-config-drilldown-row" key={item.id}>
-                <span>{item.label}</span>
-                <small>{item.meta}</small>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="empty-state">{emptyLabel}</p>
+      {items.length > 0 && (
+        <ul className="robot-config-drilldown-list">
+          {items.map((item) => (
+            <li className="robot-config-drilldown-row" key={item.id}>
+              <span>{item.label}</span>
+              <small>{item.meta}</small>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -103,31 +101,26 @@ export function SubsystemDetailPanel({
 
   const drilldownGroups: DrilldownGroup[] = [
     {
-      emptyLabel: "No linked mechanisms yet.",
       items: selectedSubsystem.linkedMechanisms,
       label: "Linked mechanisms",
       target: { tab: "subsystems" },
     },
     {
-      emptyLabel: "No linked parts yet.",
       items: selectedSubsystem.linkedParts,
       label: "Linked parts",
       target: { tab: "inventory", inventoryView: "parts" },
     },
     {
-      emptyLabel: "No linked tasks yet.",
       items: selectedSubsystem.linkedTasks,
       label: "Linked tasks",
       target: { tab: "tasks", taskView: "kanban" },
     },
     {
-      emptyLabel: "No linked risks yet.",
       items: selectedSubsystem.linkedRisks,
       label: "Linked risks",
-      target: { tab: "home" },
+      target: { tab: "risks" },
     },
     {
-      emptyLabel: "No linked worklogs yet.",
       items: selectedSubsystem.linkedWorkLogs,
       label: "Linked worklogs",
       target: { tab: "worklogs", worklogsView: "logs" },
@@ -150,33 +143,23 @@ export function SubsystemDetailPanel({
           </button>
         </div>
         <div className="robot-config-detail-meta-row">
-          <small>{`${selectedSubsystem.mechanismCount} mechanisms | ${selectedSubsystem.partCount} parts`}</small>
+          <small>
+            {selectedSubsystem.mechanismCount} {selectedSubsystem.mechanismCount === 1 ? "mechanism" : "mechanisms"}
+            {" · "}{selectedSubsystem.partCount} {selectedSubsystem.partCount === 1 ? "part" : "parts"}
+          </small>
           <CadSourceBadge source={selectedSubsystem.cadSource} />
         </div>
       </header>
 
-      <section className="robot-config-detail-readonly">
-        <h3>Description</h3>
-        <p className="section-copy">{selectedSubsystem.description || "No description yet."}</p>
-      </section>
+      {selectedSubsystem.description && <p className="section-copy">{selectedSubsystem.description}</p>}
 
       <section className="robot-config-detail-drilldowns" aria-label="Subsystem drilldown links">
-        <h3>Drilldowns</h3>
-        <div className="robot-config-drilldown-grid">
-          {drilldownGroups.map((group) => (
-            <SubsystemDrilldownGroup
-              key={group.label}
-              emptyLabel={group.emptyLabel}
-              items={group.items}
-              label={group.label}
-              onOpenDrilldownTarget={onOpenDrilldownTarget}
-              target={group.target}
-            />
-          ))}
-        </div>
+        {drilldownGroups.map((group) => (
+          <SubsystemDrilldownGroup key={group.label} {...group} onOpenDrilldownTarget={onOpenDrilldownTarget} />
+        ))}
       </section>
 
-      <button type="button" className="ghost-button" onClick={() => setComparing(selectedSubsystem.id)}>Compare fitted hardware</button>
+      <button type="button" className="secondary-action" onClick={() => setComparing(selectedSubsystem.id)}>Compare fitted hardware</button>
       {comparing === selectedSubsystem.id && <FittedHardwareDialog key={comparing} subsystemId={comparing} name={selectedSubsystem.name} onClose={() => setComparing(null)} />}
       <SubsystemMechanismSection
         mechanisms={selectedSubsystem.mechanisms}
