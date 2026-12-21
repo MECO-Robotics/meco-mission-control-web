@@ -6,8 +6,14 @@ function words(text: string) {
 }
 
 export function slipMatches(text: string, items: PurchaseItemRecord[], acknowledged: Set<string>) {
-  const lines = text.split(/\r?\n/);
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const searchable = lines.map(line => ` ${words(line)} `);
+  // Candidate search tolerates OCR punctuation loss. Quantity suggestions must preserve dimensions.
+  const exact = (text: string) => text.toLowerCase().trim().replace(/\s+/g, " ");
+  const titles = new Set(items.map(item => exact(item.title)));
+  const counts = lines.map(line => /^(.*?)\s+(?:qty|quantity|shipped)\s*[:#]?\s*(\d+(?:\.\d+)?)$/i.exec(line));
+  const productRows = counts.map(count => count && titles.has(exact(count[1])) ? count : null);
+  const recognizedBody = productRows.length > 0 && productRows.slice(1).every(Boolean);
   const candidates = items.flatMap(item => {
     const { remaining, outstanding } = receiptBalance(item);
     if (!outstanding || remaining === null || acknowledged.has(item.id)) return [];
@@ -20,15 +26,17 @@ export function slipMatches(text: string, items: PurchaseItemRecord[], acknowled
     if (!title && !reference) return [];
     // Never borrow a quantity from another line or a shared order identifier.
     const rows = title ? lines.filter((_, i) => searchable[i].includes(` ${words(item.title)} `)) : [];
-    const quantities = rows.length === 1 ? [...rows[0].matchAll(/\b(?:qty|quantity|shipped)\s*[:#]?\s*(\d+(?:\.\d+)?)(?=\s|$)/gi)] : [];
-    const value = Number(quantities[0]?.[1]);
-    const continuation = rows.length === 1 ? lines.slice(lines.indexOf(rows[0]) + 1).find(line => line.trim()) : "";
-    const packaging = /\b(?:packs?|packages?|pkgs?|pks?|boxes|box|cases?|cartons?|bags?|sets?|bundles?)\b|\d\s*(?:pk|pack|[x×]\s*\d|\/?\s*ct\b)/i;
-    const packaged = packaging.test(rows[0] ?? "") ||
-      (!!continuation && !/\b(?:qty|quantity|shipped)\b/i.test(continuation) &&
-        (packaging.test(continuation) || /^\s*[x×]\s*\d/i.test(continuation)));
-    const quantity = !packaged && quantities.length === 1 && isValidReceiptQuantity(value, remaining, isDiscretePurchaseReceipt(item)) ? String(value) : "";
-    return [{ item, quantity, reference, row: rows.length === 1 ? rows[0] : "" }];
+    // Require exact product/count rows and at most one matching order header.
+    // Extra text may carry a different shipped count or PO.
+    const row = rows.length === 1 ? rows[0] : "";
+    const header = lines.length > 1 && [item.trackingNumber, item.purchaseOrderNumber]
+      .some(id => id && exact(id) === exact(lines[0]));
+    const count = productRows[lines.indexOf(row)];
+    const value = Number(count?.[2]);
+    const packaged = /\b(?:packs?|packages?|pkgs?|pks?|boxes|box|cases?|cartons?|bags?|sets?|bundles?|backordered)\b|\d\s*(?:pk|pack|[x×]\s*\d|\/?\s*ct\b)/i.test(row);
+    const quantity = recognizedBody && (productRows[0] || header) && count && exact(count[1]) === exact(item.title)
+      && !packaged && isValidReceiptQuantity(value, remaining, isDiscretePurchaseReceipt(item)) ? String(value) : "";
+    return [{ item, quantity, reference, row }];
   });
   // Overlapping product names can match the same line on two orders.
   const seen = new Map<string, number>();

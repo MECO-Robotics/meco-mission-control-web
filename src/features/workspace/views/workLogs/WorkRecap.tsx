@@ -1,22 +1,60 @@
 import { useMemo, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { getTaskWaitingOnDependencies } from "@/lib/taskDependencies";
-import { formatLoggedTime, localTodayDate } from "@/lib/dateUtils";
+import { formatLoggedTime, localTodayDate, toEventDateKey } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkLogRecord } from "@/types/recordsExecution";
 import { LocalDraft } from "../../shared/LocalDraft";
 import { formatTaskDetailStatus } from "../../shared/model/workspaceOptions";
-import { taskContext } from "../../shared/task/handoff";
+import { assignmentLabel, taskContext } from "../../shared/task/handoff";
 
 export function isRecapLog(log: WorkLogRecord): log is WorkLogRecord & { date: string; hours: number } {
   return Boolean(log.date) && log.hours !== null && (!log.recordType || log.recordType === "recorded");
 }
 
-export function dailyRecap(date: string, logs: WorkLogRecord[], bootstrap: BootstrapPayload) {
+// Audit updates don't always identify the changed field. Show current state separately.
+export function recapChanges(bootstrap: BootstrapPayload) {
+  const days = new Map<string, Map<string, string>>();
+  const add = (timestamp: string | null | undefined, key: string, line: string) => {
+    if (!timestamp || Number.isNaN(Date.parse(timestamp))) return;
+    const day = toEventDateKey(timestamp);
+    const entries = days.get(day) ?? new Map<string, string>();
+    entries.set(key, line);
+    days.set(day, entries);
+  };
+  const tasks = new Map(bootstrap.tasks.map(task => [task.id, task]));
+  for (const action of bootstrap.actions) {
+    if (action.entityType !== "task" || action.operation === "delete") continue;
+    const task = tasks.get(action.entityId);
+    if (task) add(action.timestamp, "task:" + task.id,
+      "Task activity · " + task.title + " · Now " + formatTaskDetailStatus(task.status) + " · " + assignmentLabel(bootstrap, task));
+  }
+  for (const risk of bootstrap.risks) {
+    if (!risk.blocksWork && !risk.resolvedAt) continue;
+    const followUp = risk.mitigationTaskId && tasks.get(risk.mitigationTaskId);
+    const next = followUp && risk.status !== "resolved" ? " · " + followUp.title + " · " + assignmentLabel(bootstrap, followUp) : "";
+    const key = "risk:" + risk.id;
+    add(risk.createdAt, key, "Risk opened · " + risk.title + " · Now " + risk.status + next);
+    add(risk.updatedAt, key, "Risk activity · " + risk.title + " · Now " + risk.status + next);
+    add(risk.resolvedAt, key, "Resolved · " + risk.title);
+  }
+  for (const finding of bootstrap.qaFindings) {
+    const label = "QA · " + finding.title + " · Now " + finding.status;
+    add(finding.createdAt, "finding:" + finding.id, label);
+    add(finding.updatedAt, "finding:" + finding.id, label);
+  }
+  for (const report of bootstrap.reports) {
+    if (report.reportType === "qa") add(report.reviewedAt, "review:" + report.id,
+      "QA review · " + report.summary + " · " + (report.result || report.status));
+  }
+  return days;
+}
+
+export function dailyRecap(date: string, logs: WorkLogRecord[] | undefined, bootstrap: BootstrapPayload) {
   const groups = new Map<string, { hours: number; notes: Set<string> }>();
   const people = new Set<string>();
   let hours = 0;
-  for (const log of logs) {
+  for (const log of logs ?? bootstrap.workLogs) {
     if (log.date !== date || !isRecapLog(log)) continue;
     const group = groups.get(log.taskId) ?? { hours: 0, notes: new Set<string>() };
     group.hours += log.hours;
@@ -25,12 +63,13 @@ export function dailyRecap(date: string, logs: WorkLogRecord[], bootstrap: Boots
     for (const person of log.participantIds) people.add(person);
     hours += log.hours;
   }
-  if (!groups.size) return "";
+  const changes = logs ? undefined : recapChanges(bootstrap).get(date);
+  if (!groups.size && !changes) return "";
 
   const tasks = new Map(bootstrap.tasks.map(task => [task.id, task]));
   const lines = [
     "Build recap · " + date,
-    "Participants: " + people.size + " · Logged task time: " + formatLoggedTime(hours),
+    groups.size ? "Participants: " + people.size + " · Logged task time: " + formatLoggedTime(hours) : "No time logged.",
   ];
   for (const [id, group] of groups) {
     const task = tasks.get(id);
@@ -38,9 +77,9 @@ export function dailyRecap(date: string, logs: WorkLogRecord[], bootstrap: Boots
     for (const note of group.notes) lines.push("  " + note);
     if (!task) continue;
 
-    const { owner, blockers, mitigations, findings } = taskContext(bootstrap, task);
+    const { blockers, mitigations, findings } = taskContext(bootstrap, task);
     const due = task.dueDate && task.status !== "complete" ? " · Due " + task.dueDate : "";
-    lines.push("  Now: " + formatTaskDetailStatus(task.status) + " · " + owner + due);
+    lines.push("  Now: " + formatTaskDetailStatus(task.status) + " · " + assignmentLabel(bootstrap, task) + due);
     const waiting = task.status === "complete" ? [] : getTaskWaitingOnDependencies(id, bootstrap);
     if (task.isBlocked && !blockers.length) lines.push("  Blocked");
     if (task.status !== "complete" && task.isWaitingOnDependency && !waiting.length) lines.push("  Waiting on a prerequisite");
@@ -54,12 +93,15 @@ export function dailyRecap(date: string, logs: WorkLogRecord[], bootstrap: Boots
       lines.push("  Blocked by: " + risk.title);
       const next = risk.mitigationTaskId ? tasks.get(risk.mitigationTaskId) : undefined;
       if (next && next.id !== id) {
-        const person = bootstrap.members.find(member => member.id === next.ownerId);
-        lines.push("  Follow-up: " + next.title + " · " + (person?.name ?? "Unassigned"));
+        lines.push("  Follow-up: " + next.title + " · " + assignmentLabel(bootstrap, next));
       }
     }
     for (const risk of mitigations) lines.push("  Addresses: " + risk.title);
     for (const finding of findings) lines.push("  Open QA: " + finding.title);
+  }
+  if (changes) {
+    const updates = Array.from(changes, ([key, line]) => key.startsWith("task:") && groups.has(key.slice(5)) ? "" : "• " + line).filter(Boolean);
+    if (updates.length) lines.push("", "Board updates", ...updates);
   }
   return lines.join("\n");
 }
@@ -74,13 +116,13 @@ type RecapProps = {
 export function WorkRecap({ bootstrap, logs, initialDate, onClose }: RecapProps) {
   const [date, setDate] = useState(() => initialDate ?? localTodayDate());
   const [notice, setNotice] = useState("");
-  const [source] = useState(() => ({ logs: logs ?? bootstrap.workLogs, bootstrap }));
+  const [source] = useState(() => ({ logs, bootstrap }));
   const [editedDraft, setEditedDraft] = useState(false);
   const [editedText, setEditedText] = useState<string>();
   const original = useMemo(() => dailyRecap(date, source.logs, source.bootstrap), [date, source]);
   const text = editedText ?? original;
   const changed = useMemo(() => {
-    const current = logs ?? bootstrap.workLogs;
+    const current = logs;
     if (source.logs === current && source.bootstrap === bootstrap) return false;
     return original !== dailyRecap(date, current, bootstrap);
   }, [bootstrap, date, logs, original, source]);
@@ -95,7 +137,7 @@ export function WorkRecap({ bootstrap, logs, initialDate, onClose }: RecapProps)
         if (!canLeave()) return;
         setEditedText(undefined); setEditedDraft(false); setDate(event.target.value); setNotice("");
       }} /></label>
-      <p>{logs ? "Recorded work matching the current filters." : "All recorded work for this day in the selected projects."} Owners, blockers and QA reflect current records.</p>
+      <p>{logs ? "Recorded work matching the current filters." : "Recorded work and board updates in the selected projects."} Owners, blockers and QA reflect current records.</p>
       {original ? <>
         <label className="field">Review before sharing
           <textarea aria-label="Daily recap text" rows={12} readOnly={editedDraft} value={text}
@@ -108,7 +150,7 @@ export function WorkRecap({ bootstrap, logs, initialDate, onClose }: RecapProps)
         }}>Copy recap</button></div>
         {new TextEncoder().encode(text).length <= 6000 &&
           <LocalDraft kind="recap" text={text} onEdited={setEditedDraft} />}
-      </> : <p>No recorded work for this date and scope.</p>}
+      </> : <p>No matching activity for this date.</p>}
       {changed && <p role="status">Workspace data changed. Reopen to include updates.</p>}
       <p role="status">{notice}</p>
     </section>

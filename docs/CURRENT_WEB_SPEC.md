@@ -330,11 +330,15 @@ A traveler reinspection identifies the original hold and records the outcome for
 
 ## Running a small meeting
 
-Open a task to see its latest dated work note, owner, related QA and risks. A task assigned to mitigate a risk can proceed unless separately blocked. Schedule offers one Daily recap per meeting day with recorded work. It covers that day across the workspace scope. Work logs uses the current filters. Edit the draft before copying it to Slack. Nothing posts automatically.
+Open a task to see the latest recorded note and photo independently, with assignments, related QA and risks. A task assigned to mitigate a risk can proceed unless separately blocked. Schedule offers one Daily recap per meeting day with logged work or dated task, risk or QA activity. Only work logs contribute time and participants. Current status may differ from the status on that date. It covers that day across the workspace scope. Work logs uses the current filters. Edit the draft before copying it to Slack. Nothing posts automatically.
 
-In Purchases, review matched slip lines and enter units or count full packs for a linked stock item. Confirm the projected balance and remaining order before submitting. Only inventory units go into the receipt, including on retry. Connected receiving retains its role checks. Demo receipts stay in the tab.
+In Purchases, choose one stock destination for goods. A first receipt locks the destination. Slip matching considers all scoped orders even under table filters. Ambiguous counts require manual entry. Review matched slip lines and enter units or count full packs for a linked stock item. Confirm the projected balance and remaining order before submitting. Only inventory units go into the receipt, including on retry. Connected receiving retains its role checks. Demo receipts stay in the tab.
 
 Use Team to assign an existing unowned task to a member or create work for them. In a task, request help through a linked risk. The notification menu gathers assigned help and QA requests. Start a task timer and return to it from the sidebar in the same tab. Review the duration before logging work.
+
+For an outreach project, open Outreach evidence in Documents. Select a scheduled activity, confirm the date and source, and enter counts once. Optional activity hours, volunteer hours and estimated reach are distinct from visits and shifts. Copy the saved summary with its evidence link for Impact, grant or sponsor updates. Frozen snapshots retain the original figures.
+
+Attendance follows the Schedule day, including local times near UTC midnight. The first confirmation sets a missing meeting date. A reviewer seeing a different date cannot enter another batch for the same meeting.
 
 From the Schedule agenda, repeat a meeting as an editable draft for next week. Mentors and administrators can record attendance in one pass for an eligible day. Check only people who attended and adjust the suggested duration to their total for the day across all meetings. Existing totals can be corrected. A conflict requires refreshing before trying again. The demo keeps these edits in the browser.
 

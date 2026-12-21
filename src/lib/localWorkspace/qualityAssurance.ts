@@ -1,4 +1,4 @@
-import { workspaceUtcDay } from "../dateUtils";
+import { workspaceNow, workspaceUtcDay } from "../dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
 import { isMemberActiveInSeason, isStudentRole } from "@/lib/appUtils/common";
@@ -44,7 +44,7 @@ export function submitLocalQaReport(snapshot: BootstrapPayload, body: Record<str
       throw localCommandError("A pass requires a task waiting for QA with no blocking risks or unfinished dependencies.", 409);
     }
   }
-  const now = new Date().toISOString();
+  const now = workspaceNow().toISOString();
   const report: BootstrapPayload["reports"][number] = {
     id: newLocalId(), projectId, reportType: "qa", targetRefs,
     createdByMemberId: typeof body.createdByMemberId === "string" ? body.createdByMemberId : null,
@@ -160,7 +160,7 @@ export function submitLocalQaRequest(snapshot: BootstrapPayload, body: Record<st
     subject,
     mentorId,
     requestedById: requestedBy.id,
-    createdAt: new Date().toISOString(),
+    createdAt: workspaceNow().toISOString(),
     status: "requested",
   };
   validateRosterReferences(snapshot, request);
@@ -219,7 +219,7 @@ export function retestLocalFinding(snapshot: BootstrapPayload, findingId: string
   }
   const reviewer = snapshot.members.find((member) => member.id === actorMemberId && (member.role === "mentor" || member.role === "admin"));
   if (!reviewer) throw localCommandError("A local mentor or admin reviewer is required to record a retest.", 403);
-  const reviewedAt = new Date().toISOString();
+  const reviewedAt = workspaceNow().toISOString();
   const sourceId = sourceType === "qa" ? finding.reportId : (finding as BootstrapPayload["testFindings"][number]).testResultId;
   if (sourceType === "qa" && !sourceId) throw localCommandError("QA finding has no source report.", 409);
   const retest = {

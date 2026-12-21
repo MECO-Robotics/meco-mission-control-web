@@ -16,7 +16,7 @@ export function WorkspaceDocumentsSection(props: WorkspaceContentPanelsViewProps
   return (
     <WorkspaceSectionPanel disableAnimations={props.disablePanelAnimations} isActive={props.activeTab === "documents"} tabSwitchDirection={props.tabSwitchDirection}>
       {project?.projectType === "outreach" && openProject === project.id &&
-        <OutreachEvidenceDialog key={project.id} projectId={project.id} onUnauthorized={props.handleUnauthorized} onClose={() => setOpenProject("")} />}
+        <OutreachEvidenceDialog milestones={props.bootstrap.milestones} key={project.id} projectId={project.id} onUnauthorized={props.handleUnauthorized} onClose={() => setOpenProject("")} />}
       {project && grantProject === project.id && <GrantApplicationsDialog key={project.id} projectId={project.id} onUnauthorized={props.handleUnauthorized} onClose={() => setGrantProject("")} />}
       {project && sponsorProject === project.id && <SponsorAgreementsDialog key={project.id} projectId={project.id} onClose={()=>setSponsorProject("")} onUnauthorized={props.handleUnauthorized} />}
       <ArtifactInventoryView

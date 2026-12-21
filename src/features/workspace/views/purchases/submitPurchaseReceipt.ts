@@ -44,7 +44,7 @@ export function receiptPreview(item: PurchaseItemRecord, materials: MaterialReco
   const valid = remaining !== null && isValidReceiptQuantity(quantity, remaining, discrete);
   return {
     stock, discrete, quantity, valid, remaining,
-    unit: discrete ? "parts" : stock?.unit || (item.materialId ? "inventory units" : "service units"),
+    unit: discrete ? "parts" : item.kind === "manufacturing-service" ? "service units" : stock?.unit || (item.materialId ? "inventory units" : "units (no stock change)"),
     after: valid && stock?.onHandQuantity != null ? sumReceiptQuantities([stock.onHandQuantity, quantity]) : null,
     outstanding: valid ? Math.max(0, normalizeReceiptQuantity(remaining - quantity)) : null,
   };

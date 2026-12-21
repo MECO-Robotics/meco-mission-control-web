@@ -1,5 +1,6 @@
+import { toEventDateKey } from "@/lib/dateUtils";
 import { canOpenTaskCalendarEvent, type TaskCalendarEvent } from "./taskCalendarEvents";
-import { toEventDateKey, type groupTaskCalendarEventsByMonth } from "./taskCalendarLayout";
+import { type groupTaskCalendarEventsByMonth } from "./taskCalendarLayout";
 
 export function ScheduleAgendaMonthList({
   groups,

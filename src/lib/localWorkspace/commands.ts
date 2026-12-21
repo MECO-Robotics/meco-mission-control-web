@@ -5,7 +5,7 @@ import type { PracticeComparison } from "@/types/recordsReporting";
 import { comparisonProblem } from "@/lib/practiceComparison";
 import { isPackingMilestone, preservesPackedItems, packingProblem, type PackingLine, type PackingManifest } from "../packingManifest";
 import { checkMemberAssignments, checkTaskAssignment, reconcileTeamPrimaries, teamSelection } from "./teamMembership";
-import { localTodayDate, workspaceUtcDay } from "@/lib/dateUtils";
+import { localTodayDate, toEventDateKey, workspaceNow } from "@/lib/dateUtils";
 import { applyLocalTaskEdit, checkedTaskSelections } from "./taskEdit";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { localCommandError, newLocalId } from "./commandValues";
@@ -68,8 +68,8 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     const meeting = snapshot.meetings.find((row) => row.id === decodeURIComponent(encodedId));
     const season = snapshot.seasons.find((row) => row.id === meeting?.seasonId);
     const { date, entries } = body;
-    if (!season || typeof date !== "string" || (meeting?.startAt ?? meeting?.date)?.slice(0, 10) !== date ||
-        date < season.startDate || date > season.endDate || date > workspaceUtcDay() ||
+    if (!meeting || !season || typeof date !== "string" || (meeting.date && meeting.date !== date) || toEventDateKey(meeting?.startAt || meeting?.date || "") !== date ||
+        date < season.startDate || date > season.endDate || date > localTodayDate() ||
         !Array.isArray(entries) || !entries.length || entries.length > 500) throw new Error("Check the meeting date and attendees.");
     const seen = new Set<string>();
     let updated = 0;
@@ -88,6 +88,7 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       else throw new Error("Enter hours for each new attendee.");
       updated++;
     }
+    if (updated) meeting.date = date;
     return { updated };
   }
   if (resource === "milestones" && encodedId && extra === "turnaround" && parts.length === 3) {
@@ -242,6 +243,13 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
       if (existing?.isBlocked || existing?.isWaitingOnDependency) throw new Error("Resolve Risks and required dependencies before completing this task.");
     }
   }
+  if (resource === "meetings" && method !== "POST" && !("date" in body) && item.startAt !== rows[index].startAt) item.date = null;
+  if (resource === "risks" || resource === "qa-findings") {
+    const timestamp = workspaceNow().toISOString();
+    if (method === "POST") item.createdAt = timestamp;
+    item.updatedAt = timestamp;
+    if (resource === "risks") item.resolvedAt = item.status === "resolved" ? rows[index]?.resolvedAt ?? timestamp : null;
+  }
   if (resource === "reports" && item.practiceComparison !== undefined) {
     const problem = comparisonProblem(item.practiceComparison as PracticeComparison);
     if (problem) throw localCommandError(problem, 400);
@@ -260,9 +268,19 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     if (!snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("The work log Task no longer exists.");
     if (typeof item.hours !== "number" || !Number.isFinite(item.hours) || item.hours < 1 / 60) throw new Error("Work logs require at least one minute.");
   }
+  if (resource === "purchases" && item.partDefinitionId && item.materialId) throw localCommandError("Choose either a part or a material for receiving.", 400);
   if (resource === "purchases" && item.taskId !== null && !snapshot.tasks.some((task) => task.id === item.taskId)) throw new Error("Purchasing records must link to a procurement or manufacturing Task.");
   if (resource === "purchases" && item.taskId === null && !item.sourceReference) throw new Error("Purchasing records must link to a procurement Task or a source record.");
   if (method === "POST") rows.push(item); else rows[index] = item;
+  if (resource === "tasks") {
+    const operation = method === "POST" ? "create" : "update";
+    snapshot.actions.unshift({
+      id: newLocalId(), timestamp: workspaceNow().toISOString(), operation, entityType: "task",
+      entityId: item.id, entityLabel: String(item.title), taskId: item.id, message: operation + " task",
+      changedFields: [], projectId: String(item.projectId), subsystemId: null,
+      actorMemberId: actorMemberId ?? null, memberIds: [],
+    });
+  }
   if (resource === "members" || resource === "responsible-groups") {
     reconcileTeamPrimaries(snapshot, resource === "responsible-groups" && body.primaryMemberIds ? item.id : undefined);
   }

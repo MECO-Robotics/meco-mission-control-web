@@ -45,7 +45,7 @@ export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraf
       <span>Acquisition</span>
       <select disabled={activePurchaseId !== null} value={purchaseDraft.kind} onChange={(event) => {
         const kind = event.target.value as PurchaseItemPayload["kind"];
-        setPurchaseDraft((current) => ({ ...current, kind, taskId: "" }));
+        setPurchaseDraft((current) => ({ ...current, kind, taskId: "", partDefinitionId: null, materialId: null }));
       }}>
         <option value="cots-goods">COTS goods</option>
         <option value="manufacturing-service">Outsourced manufacturing service</option>
@@ -73,8 +73,24 @@ export function PurchaseEditorFields({ bootstrap, activePurchaseId, purchaseDraf
       <small id="purchase-quantity-guidance">{requiresWholeQuantity ? "Enter a whole number of parts, at least 1." : "Minimum 1. Materials and services allow decimals, such as 1.5."}</small>
     </label>
     <label className="field modal-wide"><span>Line title</span><input required minLength={3} value={purchaseDraft.title} onChange={(event) => setPurchaseDraft((current) => ({ ...current, title: event.target.value }))} /></label>
-    <label className="field"><span>Part definition</span><select value={purchaseDraft.partDefinitionId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, partDefinitionId: event.target.value || null }))}><option value="">Not linked to a part definition</option>{bootstrap.partDefinitions.map((part) => <option key={part.id} value={part.id}>{part.partNumber} — {part.name} (Rev {part.revision})</option>)}</select></label>
-    <label className="field"><span>Inventory item</span><select value={purchaseDraft.materialId ?? ""} onChange={(event) => setPurchaseDraft((current) => ({ ...current, materialId: event.target.value || null }))}><option value="">Not linked to inventory</option>{bootstrap.materials.map((material) => <option key={material.id} value={material.id}>{material.name} ({material.category === "tool" ? "tool" : "material"})</option>)}</select></label>
+    {purchaseDraft.kind === "cots-goods" && <label className="field modal-wide">
+      <span>Receive into</span>
+      <select disabled={Boolean(acceptedPurchase?.receipts?.length)}
+        value={purchaseDraft.partDefinitionId ? "part:" + purchaseDraft.partDefinitionId : purchaseDraft.materialId ? "stock:" + purchaseDraft.materialId : ""}
+        onChange={event => {
+          const value = event.target.value;
+          setPurchaseDraft(current => ({ ...current,
+            partDefinitionId: value.startsWith("part:") ? value.slice(5) : null,
+            materialId: value.startsWith("stock:") ? value.slice(6) : null,
+          }));
+        }}>
+        <option value="">No stock change</option>
+        <optgroup label="Material stock">{bootstrap.materials.map(material =>
+          <option key={material.id} value={"stock:" + material.id}>{material.name} ({material.unit})</option>)}</optgroup>
+        <optgroup label="Individual parts">{bootstrap.partDefinitions.map(part =>
+          <option key={part.id} value={"part:" + part.id}>{part.partNumber} — {part.name} (Rev {part.revision})</option>)}</optgroup>
+      </select>
+    </label>}
     <label className="field"><span>Quote vendor</span><select value={selectedQuote?.vendorId ?? ""} onChange={(event) => selectVendor(event.target.value)}><option value="">No quote selected</option>{bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>
     <label className="field"><span>Quote reference</span><input disabled={!selectedQuote} value={selectedQuote?.reference ?? ""} onChange={(event) => updateQuote({ reference: event.target.value || null })} /></label>
     <label className="field"><span>Quote amount{currency ? ` (${currency})` : ""}</span><input disabled={!selectedQuote} min="0" step="0.01" type="number" value={selectedQuote?.amount?.amount ?? ""} onChange={(event) => updateQuote({ amount: event.target.value ? { amount: Number(event.target.value), currency } : null })} /></label>

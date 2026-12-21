@@ -1,4 +1,4 @@
-import { workspaceUtcDay } from "@/lib/dateUtils";
+import { localTodayDate, toEventDateKey } from "@/lib/dateUtils";
 import { useRef, useState, type FormEvent } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { isMemberActiveInSeason, toErrorMessage } from "@/lib/appUtils/common";
@@ -7,14 +7,14 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { MeetingRecord } from "@/types/recordsExecution";
 
 export function attendanceDay(meeting: MeetingRecord, bootstrap: BootstrapPayload) {
-  const date = (meeting.startAt || meeting.date || "").slice(0, 10);
+  const date = toEventDateKey(meeting.startAt || meeting.date || "");
   const season = bootstrap.seasons.find(item => item.id === meeting.seasonId);
-  return season && date >= season.startDate && date <= season.endDate && date <= workspaceUtcDay()
+  return season && date >= season.startDate && date <= season.endDate && date <= localTodayDate()
     ? date : null;
 }
 
 function attendanceRows(meeting: MeetingRecord, bootstrap: BootstrapPayload, date: string) {
-  const duration = meeting.startAt && meeting.endAt && meeting.endAt.slice(0, 10) === date
+  const duration = meeting.startAt && meeting.endAt && toEventDateKey(meeting.endAt) === date
     ? (Date.parse(meeting.endAt) - Date.parse(meeting.startAt)) / 3600000 : 0;
   const defaultHours = duration > 0 && duration <= 24 ? String(Math.round(duration * 100) / 100) : "";
   const hours = new Map<string, number | null>();
@@ -55,7 +55,8 @@ export function MeetingAttendanceModal({ meeting, bootstrap, reload, onClose, on
     pending.current = true;
     setSaving(true);
     setError("");
-    const payload = { date, entries };
+    const start = new Date(meeting.startAt || date + "T12:00");
+    const payload = { date, entries, startOffsetMinutes: -start.getTimezoneOffset(), currentOffsetMinutes: -new Date().getTimezoneOffset() };
     let committed = false;
     try {
       await requestRecord<{ updated: number }, typeof payload>(

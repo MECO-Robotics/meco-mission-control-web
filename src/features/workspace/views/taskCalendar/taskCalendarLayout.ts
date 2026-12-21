@@ -1,4 +1,4 @@
-import { formatLocalDate } from "@/lib/dateUtils";
+import { toEventDateKey } from "@/lib/dateUtils";
 import type {
   TaskCalendarEvent,
   TaskCalendarEventType,
@@ -40,12 +40,6 @@ const TASK_CALENDAR_PRIORITY_SORT_ORDER: Record<string, number> = {
 const CALENDAR_DEFAULT_PRIORITY_ORDER = 9;
 
 export type TaskCalendarSortMode = (typeof TASK_CALENDAR_SORT_OPTIONS)[number]["value"];
-
-export function toEventDateKey(start: string) {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(start)) return start;
-  const parsed = new Date(start);
-  return Number.isNaN(parsed.getTime()) ? start.slice(0, 10) : formatLocalDate(parsed);
-}
 
 function compareTaskCalendarEventsByDate(left: TaskCalendarEvent, right: TaskCalendarEvent) {
   const leftStart = new Date(left.start).getTime();

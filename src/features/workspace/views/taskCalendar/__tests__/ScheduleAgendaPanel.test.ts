@@ -1,4 +1,6 @@
 import React from "react";
+import { dailyRecap } from "../../workLogs/WorkRecap";
+import { taskHandoff } from "../../../shared/task/handoff";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MeetingAttendanceModal } from "../MeetingAttendanceModal";
 import { ScheduleAgendaPanel } from "../ScheduleAgendaPanel";
@@ -49,6 +51,24 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   expect(closed).not.toContain("Meeting 2026-04-01");
 
   const bootstrap = createBootstrap();
+  const task = bootstrap.tasks[0];
+  task.assigneeIds = ["lead-1"];
+  bootstrap.actions.push({
+    id: "task-edit", timestamp: "2026-04-08T18:00", operation: "update", entityType: "task",
+    entityId: task.id, entityLabel: task.title, taskId: task.id, message: "update task",
+    changedFields: [], projectId: task.projectId, subsystemId: null, actorMemberId: null, memberIds: [],
+  });
+  const changes = dailyRecap("2026-04-08", undefined, bootstrap);
+  expect(changes).toContain("No time logged.");
+  expect(changes).toContain("Owner needed · Assigned to Lead Student");
+  expect(dailyRecap("2026-04-08", [], bootstrap)).toBe("");
+  const log = { taskId: task.id, participantIds: ["lead-1"], hours: 1 };
+  bootstrap.workLogs = [
+    { ...log, id: "photo", date: "2026-04-07", notes: "", photoUrl: "photo" },
+    { ...log, id: "text", date: "2026-04-08", notes: "Next step" },
+  ];
+  expect(taskHandoff(bootstrap, task)).toMatchObject({ latest: { id: "text" }, photo: { id: "photo" } });
+  expect(dailyRecap("2026-04-08", undefined, bootstrap).match(/Initial task/g)).toHaveLength(1);
   bootstrap.seasons[0].startDate = "2024-01-01";
   bootstrap.seasons[0].endDate = "2024-04-30";
   const date = "2024-04-30";
