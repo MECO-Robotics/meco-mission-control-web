@@ -130,8 +130,8 @@ describe("purchase receiving UI", () => {
     expect(materialSupplyPlan(material, [order], 1, 4, "2026-12-04", false, 8)).toMatchObject({
       available: 0, uncoveredHolds: 5, shortNow: 9, incoming: 4, afterOrders: 5,
     });
-    const pending = { ...order, id: "request", orderStatus: "not-ordered", approvalStatus: "pending", quantity: 3, receipts: [] } as const;
-    const planWith = (quantity: number | null) => materialSupplyPlan(material, [order, { ...pending, quantity, receipts: [] }], 1, 4, "2026-12-04", false, 8);
+    const pending: PurchaseItemRecord = { ...order, id: "request", orderStatus: "not-ordered", approvalStatus: "pending", quantity: 3, receipts: [] };
+    const planWith = (quantity: number | null) => materialSupplyPlan(material, [order, { ...pending, quantity }], 1, 4, "2026-12-04", false, 8);
     expect(planWith(3)).toMatchObject({ afterOrders: 5, requestQuantity: 2 });
     expect(planWith(5).requestQuantity).toBe(0);
     expect(additionalPurchase(15, [{ order: pending, remaining: 10 }], true)).toBe(5);
