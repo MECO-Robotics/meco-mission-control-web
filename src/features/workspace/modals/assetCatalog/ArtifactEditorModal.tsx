@@ -1,4 +1,4 @@
-import { referenceName } from "@/features/workspace/shared/model/referenceName";
+import { referenceLabels } from "@/features/workspace/shared/model/referenceName";
 import { EditorModalShell } from "@/features/workspace/modals/EditorModalShell";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { ArtifactPayload } from "@/types/payloads";
@@ -33,6 +33,7 @@ export function ArtifactEditorModal({
   setArtifactDraft,
   requestPhotoUpload,
 }: ArtifactEditorModalProps) {
+  const linkedLabels = referenceLabels(artifactDraft.targetRefs, bootstrap);
   const targets = [
     ...bootstrap.tasks.map((x) => ({ kind: "task" as const, id: x.id, label: `Task · ${x.title}` })),
     ...bootstrap.subsystems.map((x) => ({ kind: "subsystem" as const, id: x.id, label: `Subsystem · ${x.name}` })),
@@ -99,7 +100,7 @@ export function ArtifactEditorModal({
           <option value="">Add a linked record…</option>
           {targets.map((target) => <option key={`${target.kind}:${target.id}`} value={`${target.kind}:${target.id}`}>{target.label}</option>)}
         </select>
-        <span>{artifactDraft.targetRefs.map((ref) => <button key={`${ref.kind}:${ref.id}`} className="secondary-action" type="button" onClick={() => setArtifactDraft((current) => ({ ...current, targetRefs: current.targetRefs.filter((item) => item.kind !== ref.kind || item.id !== ref.id) }))}>{targets.find((target) => target.kind === ref.kind && target.id === ref.id)?.label ?? `${ref.kind.replaceAll("-", " ")} · ${referenceName(ref, bootstrap)}`} ×</button>)}</span>
+        <span>{artifactDraft.targetRefs.map((ref) => <button key={`${ref.kind}:${ref.id}`} className="secondary-action" type="button" onClick={() => setArtifactDraft((current) => ({ ...current, targetRefs: current.targetRefs.filter((item) => item.kind !== ref.kind || item.id !== ref.id) }))}>{linkedLabels.get(`${ref.kind}:${ref.id}`)} ×</button>)}</span>
       </label>
       <label className="field">
         <span style={{ color: "var(--text-title)" }}>Status</span>

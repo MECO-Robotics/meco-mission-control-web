@@ -25,3 +25,20 @@ export function referenceName(
     default: return target.id;
   }
 }
+
+export function referenceLabels(refs: DomainReference[], bootstrap: BootstrapPayload) {
+  const labels = new Map<string, string>();
+  const counts = new Map<string, number>();
+  for (const ref of refs) {
+    const key = `${ref.kind}:${ref.id}`;
+    if (labels.has(key)) continue;
+    const kind = ref.kind.replaceAll("-", " ");
+    const label = `${kind[0].toUpperCase()}${kind.slice(1)} · ${referenceName(ref, bootstrap)}`;
+    labels.set(key, label);
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  for (const [key, label] of labels) {
+    if ((counts.get(label) ?? 0) > 1) labels.set(key, `${label} (${key.slice(key.indexOf(":") + 1)})`);
+  }
+  return labels;
+}

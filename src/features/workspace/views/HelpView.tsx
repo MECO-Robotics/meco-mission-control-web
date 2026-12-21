@@ -45,11 +45,11 @@ export function HelpView({
 
   const hasInteractiveChapterLauncher =
     Boolean(onStartInteractiveTutorialChapter) && interactiveTutorialChapters.length > 0;
-  const normalizedSearch = searchFilter.trim().toLowerCase();
-  const visibleChapters = interactiveTutorialChapters.filter(chapter =>
-    `Interactive tutorial chapters ${chapter.title} ${chapter.summary}`.toLowerCase().includes(normalizedSearch),
-  );
-  const filteredHelpSections = useMemo(() => {
+  const { visibleChapters, filteredHelpSections } = useMemo(() => {
+    const normalizedSearch = searchFilter.trim().toLowerCase();
+    const visibleChapters = interactiveTutorialChapters.filter(chapter =>
+      `Interactive tutorial chapters ${chapter.title} ${chapter.summary}`.toLowerCase().includes(normalizedSearch),
+    );
     const sections = normalizedSearch.length === 0 ? HELP_SECTIONS : HELP_SECTIONS
       .map((section) => ({
         ...section,
@@ -58,13 +58,14 @@ export function HelpView({
         ),
       }))
       .filter((section) => section.items.length > 0);
-    if (sortField === "curated") return sections;
+    if (sortField === "curated") return { visibleChapters, filteredHelpSections: sections };
     const direction = sortDirection === "asc" ? 1 : -1;
-    return sections.map((section) => ({
+    const filteredHelpSections = sections.map((section) => ({
       ...section,
       items: [...section.items].sort((a, b) => getHelpItemText(a).localeCompare(getHelpItemText(b)) * direction),
     })).sort((a, b) => a.title.localeCompare(b.title) * direction);
-  }, [normalizedSearch, sortDirection, sortField]);
+    return { visibleChapters, filteredHelpSections };
+  }, [interactiveTutorialChapters, searchFilter, sortDirection, sortField]);
 
   return (
     <section className={`panel dense-panel help-page ${WORKSPACE_PANEL_CLASS}`}>

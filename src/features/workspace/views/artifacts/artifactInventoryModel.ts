@@ -1,5 +1,5 @@
 import type { BootstrapPayload } from "@/types/bootstrap";
-import { referenceName } from "@/features/workspace/shared/model/referenceName";
+import { referenceLabels } from "@/features/workspace/shared/model/referenceName";
 import type { ArtifactStatus } from "@/types/common";
 import type { ArtifactRecord } from "@/types/recordsInventory";
 import type { ResourceSortDirection } from "@/features/workspace/shared/resourceList/ResourceColumnHeader";
@@ -24,31 +24,18 @@ export const ARTIFACT_STATUS_DISPLAY: Record<
 };
 
 export function documentTargets(bootstrap: BootstrapPayload) {
-  const labels = new Map<string, string>();
-  const counts = new Map<string, number>();
+  const labels = referenceLabels(bootstrap.artifacts.flatMap(item => item.targetRefs), bootstrap);
   const targetIds = new Map<string, string[]>();
+  const linkedTargets = new Map<string, string>();
   for (const artifact of bootstrap.artifacts) {
-    const ids = artifact.targetRefs.map(target => {
-      const key = `${target.kind}:${target.id}`;
-      if (!labels.has(key)) {
-        const kind = target.kind.replaceAll("-", " ");
-        const label = `${kind[0].toUpperCase()}${kind.slice(1)} · ${referenceName(target, bootstrap)}`;
-        labels.set(key, label);
-        counts.set(label, (counts.get(label) ?? 0) + 1);
-      }
-      return key;
-    });
+    const ids = artifact.targetRefs.map(target => `${target.kind}:${target.id}`);
     if (!ids.length) {
       labels.set("project-level", "Project-level");
       ids.push("project-level");
     }
     targetIds.set(artifact.id, ids);
+    linkedTargets.set(artifact.id, ids.map(key => labels.get(key)).join(", "));
   }
-  for (const [key, label] of labels) {
-    if ((counts.get(label) ?? 0) > 1) labels.set(key, `${label} (${key.slice(key.indexOf(":") + 1)})`);
-  }
-  const linkedTargets = new Map<string, string>();
-  for (const [id, ids] of targetIds) linkedTargets.set(id, ids.map(key => labels.get(key)).join(", "));
   const targetOptions = Array.from(labels, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   return { linkedTargets, targetOptions, targetIds };
 }
