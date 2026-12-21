@@ -66,7 +66,7 @@ export function TaskDetailsModal({
   const requestLock = useRef(false);
   const qa = onRequestQa ? getTaskQaRequestState(activeTask, signedInMemberId, bootstrap, acknowledgedQaTaskIds) : null;
   const canInlineEdit = Boolean(taskDraft && setTaskDraft);
-  const { history: workHistory, latest, photo, part, blockers, mitigations, findings, linkedRisks } = taskHandoff(bootstrap, activeTask);
+  const { history: workHistory, latest, photo, part, blockers, mitigations, findings, reviews, linkedRisks } = taskHandoff(bootstrap, activeTask);
   const linkedRiskIds = new Set(linkedRisks.map(risk => risk.id));
   const taskRisks = linkedRisks.filter(risk => !blockers.includes(risk) && !mitigations.includes(risk));
   const taskAuditActions = bootstrap.actions.filter(
@@ -114,7 +114,7 @@ export function TaskDetailsModal({
         <div className="modal-form task-details-grid" style={{ color: "var(--text-copy)" }}>
           {beforeOverviewContent}
 
-          {showDependencyBlockersSection && (latest || photo || part || blockers.length + mitigations.length + findings.length > 0) && (
+          {showDependencyBlockersSection && (latest || photo || part || blockers.length + mitigations.length + findings.length + reviews.length > 0) && (
             <section className="modal-wide task-detail-list-shell task-handoff" aria-label="Shift handoff">
               {latest && <p className="task-detail-copy"><strong>Latest work note · {latest.date}</strong> {latest.notes}</p>}
               {photo && <p className="task-detail-copy"><a href={photo.photoUrl} target="_blank" rel="noreferrer">Latest work photo · {photo.date}</a></p>}
@@ -131,6 +131,7 @@ export function TaskDetailsModal({
                   {followUp && <><br /><strong>Follow-up</strong> {followUp.title} · {assignmentLabel(bootstrap, followUp)} · {followUp.status.replaceAll("-", " ")}</>}
                 </p>;
               })}
+              {reviews.map(({ request, line }) => <p key={request.id} className="task-detail-copy">{line}</p>)}
               {findings.map(finding => <p key={finding.kind + ":" + finding.id} className="task-detail-copy">
                 <strong>Linked {finding.kind} · {finding.status}</strong> {finding.title}
               </p>)}

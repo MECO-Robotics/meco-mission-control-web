@@ -1,5 +1,4 @@
-import { wholeUnits } from "@/lib/stockUnits";
-import { orderOptions, purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
+import { selectPurchaseVendor, orderOptions, purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
 import { useCallback, useRef, useState } from "react";
 
 import { buildEmptyPurchasePayload } from "@/lib/appUtils/payloadBuilders";
@@ -45,15 +44,19 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
     selectedSeasonId,
     toDraft: purchaseToPayload,
   });
-  const openCreatePurchaseModalAndResetFinalCost = useCallback((material?: MaterialRecord) => {
+  const openCreatePurchaseModalAndResetFinalCost = useCallback((material?: MaterialRecord, plannedQuantity?: number) => {
     originalOrder.current = null;
     openCreatePurchaseModal();
-    if (material && material.reorderPoint !== null && material.onHandQuantity !== null) {
-      const deficit = Number((material.reorderPoint - material.onHandQuantity).toFixed(12));
-      setPurchaseDraft(current => ({ ...current, materialId: material.id, title: `Reorder ${material.name}`, quantity: Math.max(1, wholeUnits(material.unit) ? Math.ceil(deficit) : deficit) }));
+    if (material) {
+      const quantity = plannedQuantity ?? null;
+      const vendor = bootstrap.vendors.find(row => !row.isArchived && row.id === material.preferredVendorId);
+      setPurchaseDraft(current => {
+        const draft = { ...current, materialId: material.id, title: `Reorder ${material.name}`, quantity };
+        return vendor ? selectPurchaseVendor(draft, vendor.id, null) : draft;
+      });
     }
     setPurchaseFinalCost("");
-  }, [openCreatePurchaseModal, setPurchaseDraft]);
+  }, [bootstrap.vendors, openCreatePurchaseModal, setPurchaseDraft]);
 
   const openEditPurchaseModalAndSetFinalCost = useCallback((item: PurchaseItemRecord) => {
     originalOrder.current = item;

@@ -1,7 +1,8 @@
 import { localTodayDate, parseLocalDate } from "@/lib/dateUtils";
+import { taskWorkHistory } from "../../shared/task/handoff";
 import { ReportTaskField } from "./ReportTaskField";
 import { ModalDialog } from "@/components/ModalDialog";
-import { useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useMemo, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { QaReportPayload } from "@/types/payloads";
 import { PhotoUploadField } from "@/features/workspace/shared/media/PhotoUploadField";
@@ -35,6 +36,9 @@ export function QaReportEditorModal({
   };
   const taskRef = qaReportDraft.targetRefs.find((ref) => ref.kind === "task");
   const selectedTask = bootstrap.tasks.find((task) => task.id === taskRef?.id);
+  const history = useMemo(() => selectedTask && taskWorkHistory(bootstrap, selectedTask.id), [bootstrap, selectedTask]);
+  const workPhoto = history?.photo;
+  const source = qaReportDraft.photoUrl && history?.recorded.find(log => log.photoUrl === qaReportDraft.photoUrl);
   const disableSave = isSavingQaReport || !selectedTask || !qaReportDraft.participantIds.length || !bootstrap.members.length;
   const participantOptions = bootstrap.members.map((member) => ({ id: member.id, name: member.name }));
 
@@ -133,10 +137,16 @@ export function QaReportEditorModal({
           </label>
           {selectedTask && (
             <PhotoUploadField
-              key={selectedTask.projectId}
+              key={selectedTask.id}
               accept="image/*,video/*"
               currentUrl={qaReportDraft.photoUrl ?? ""}
-              label="QA report media"
+              label={source ? `QA report media · Work photo from ${source.date}` : "QA report media"}
+              emptyAction={workPhoto?.photoUrl && (
+                <button type="button" className="secondary-action" disabled={isSavingQaReport}
+                  onClick={() => setQaReportDraft(current => ({ ...current, photoUrl: workPhoto.photoUrl }))}>
+                  Use work photo · {workPhoto.date}
+                </button>
+              )}
               onChange={(photoUrl) => setQaReportDraft((current) => ({ ...current, photoUrl }))}
               onUpload={(file) => requestPhotoUpload(selectedTask.projectId, file)}
             />

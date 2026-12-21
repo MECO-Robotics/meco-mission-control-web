@@ -1,6 +1,6 @@
 import { wholeUnits } from "@/lib/stockUnits";
 import { workspaceNow } from "@/lib/dateUtils";
-import { orderOptions, purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
+import { selectPurchaseVendor, orderOptions, purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
 import type { Dispatch, SetStateAction } from "react";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { PurchaseItemPayload } from "@/types/payloads";
@@ -13,10 +13,6 @@ interface PurchaseEditorFieldsProps {
   purchaseFinalCost: string;
   setPurchaseDraft: Dispatch<SetStateAction<PurchaseItemPayload>>;
   setPurchaseFinalCost: (value: string) => void;
-}
-
-function newQuoteId() {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `quote-${Date.now()}`;
 }
 
 export function PurchaseEditorFields({ canManageOrders, bootstrap, activePurchaseId, purchaseDraft, purchaseFinalCost, setPurchaseDraft, setPurchaseFinalCost }: PurchaseEditorFieldsProps) {
@@ -36,15 +32,6 @@ export function PurchaseEditorFields({ canManageOrders, bootstrap, activePurchas
     const existing = current.quotes.find((quote) => quote.id === current.selectedQuoteId);
     if (!existing) return current;
     return { ...current, quotes: current.quotes.map((quote) => quote.id === existing.id ? { ...quote, ...patch } : quote) };
-  });
-
-  const selectVendor = (vendorId: string) => setPurchaseDraft((current) => {
-    if (!vendorId) return { ...current, selectedQuoteId: null };
-    const existing = current.quotes.find((quote) => quote.vendorId === vendorId && quote.id === current.selectedQuoteId) ??
-      current.quotes.find((quote) => quote.vendorId === vendorId);
-    if (existing) return { ...current, selectedQuoteId: existing.id };
-    const quote = { id: newQuoteId(), vendorId, reference: null, amount: null, quotedAt: workspaceNow().toISOString() };
-    return { ...current, quotes: [...current.quotes, quote], selectedQuoteId: quote.id };
   });
 
   return <>
@@ -98,7 +85,10 @@ export function PurchaseEditorFields({ canManageOrders, bootstrap, activePurchas
           <option key={part.id} value={"part:" + part.id}>{part.partNumber} — {part.name} (Rev {part.revision})</option>)}</optgroup>
       </select>
     </label>}
-    <label className="field"><span>Quote vendor</span><select disabled={locked} value={selectedQuote?.vendorId ?? ""} onChange={(event) => selectVendor(event.target.value)}><option value="">No quote selected</option>{bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>
+    <label className="field"><span>Quote vendor</span><select disabled={locked} value={selectedQuote?.vendorId ?? ""} onChange={event => {
+      const vendorId = event.target.value;
+      setPurchaseDraft(current => selectPurchaseVendor(current, vendorId, workspaceNow().toISOString()));
+    }}><option value="">No quote selected</option>{bootstrap.vendors.filter((vendor) => !vendor.isArchived).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>
     <label className="field"><span>Quote reference</span><input disabled={locked || !selectedQuote} value={selectedQuote?.reference ?? ""} onChange={(event) => updateQuote({ reference: event.target.value || null })} /></label>
     <label className="field"><span>Quote amount{currency ? ` (${currency})` : ""}</span><input disabled={locked || !selectedQuote} min="0" step="0.01" type="number" value={selectedQuote?.amount?.amount ?? ""} onChange={(event) => updateQuote({ amount: event.target.value ? { amount: Number(event.target.value), currency } : null })} /></label>
     <label className="field"><span>Quote URL</span><input disabled={locked || !selectedQuote} type="url" value={selectedQuote?.url ?? ""} onChange={(event) => updateQuote({ url: event.target.value || undefined })} /></label>

@@ -8,7 +8,7 @@ import { LocalDraft } from "../../shared/LocalDraft";
 import { formatTaskDetailStatus } from "../../shared/model/workspaceOptions";
 import { isOpenHelp } from "../../shared/task/taskRequests";
 import type { RiskRecord } from "@/types/recordsReporting";
-import { assignmentLabel, findingGroups, taskContext } from "../../shared/task/handoff";
+import { assignmentLabel, findingGroups, pendingQaHandoffs, taskContext } from "../../shared/task/handoff";
 
 export function isRecapLog(log: WorkLogRecord): log is WorkLogRecord & { date: string; hours: number } {
   return Boolean(log.date) && log.hours !== null && (!log.recordType || log.recordType === "recorded");
@@ -35,6 +35,9 @@ export function recapChanges(bootstrap: BootstrapPayload) {
     const task = tasks.get(action.entityId);
     if (task) add(action.timestamp, "task:" + task.id,
       "Task activity · " + task.title + " · Now " + formatTaskDetailStatus(task.status) + " · " + assignmentLabel(bootstrap, task));
+  }
+  for (const { request, line } of pendingQaHandoffs(bootstrap)) {
+    add(request.createdAt, "qa-request:" + request.id, request.subject + " · " + line);
   }
   for (const risk of bootstrap.risks) {
     if (risk.category === "help" && risk.status !== "resolved") {
@@ -101,7 +104,7 @@ export function dailyRecap(date: string, logs: WorkLogRecord[] | undefined, boot
     if (group.photo) lines.push("  Photo attached in Work logs");
     if (!task) continue;
 
-    const { blockers, mitigations, findings } = taskContext(bootstrap, task);
+    const { blockers, mitigations, findings, reviews } = taskContext(bootstrap, task);
     const due = task.dueDate && task.status !== "complete" ? " · Due " + task.dueDate : "";
     lines.push("  Now: " + formatTaskDetailStatus(task.status) + " · " + assignmentLabel(bootstrap, task) + due);
     const waiting = task.status === "complete" ? [] : getTaskWaitingOnDependencies(id, bootstrap);
@@ -112,6 +115,10 @@ export function dailyRecap(date: string, logs: WorkLogRecord[] | undefined, boot
         : edge.kind === "milestone" ? bootstrap.milestones.find(item => item.id === edge.refId)?.title
         : "Physical part";
       lines.push("  Waiting on: " + (prerequisite ?? "Unavailable prerequisite"));
+    }
+    for (const { request, line } of reviews) {
+      changes?.delete("qa-request:" + request.id);
+      lines.push("  " + line);
     }
     for (const risk of bootstrap.risks) {
       if (!isOpenHelp(risk, id)) continue;

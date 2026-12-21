@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from "react";
 
 interface PhotoUploadFieldProps {
   accept?: string;
+  emptyAction?: ReactNode;
   currentUrl: string;
   label: string;
   onChange: (value: string) => void;
@@ -10,6 +11,7 @@ interface PhotoUploadFieldProps {
 
 export function PhotoUploadField({
   accept = "image/*",
+  emptyAction,
   currentUrl,
   label,
   onChange,
@@ -105,6 +107,7 @@ export function PhotoUploadField({
           onChange={handleFileChange}
           type="file"
         />
+        {!currentUrl && !isUploading && !errorMessage && emptyAction}
         <button
           className="secondary-action"
           disabled={isUploading || (!currentUrl && !errorMessage)}

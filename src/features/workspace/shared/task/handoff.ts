@@ -13,6 +13,16 @@ export function findingGroups(bootstrap: BootstrapPayload) {
   return [["QA", bootstrap.qaFindings, "qa-finding"], ["Test", bootstrap.testFindings, "test-finding"]] as const;
 }
 
+export function pendingQaHandoffs(bootstrap: BootstrapPayload, taskId?: string) {
+  return bootstrap.qaRequests.flatMap(request => {
+    if (request.status !== "requested" && request.status !== "in-review") return [];
+    if (taskId && !request.targetRefs.some(ref => ref.kind === "task" && ref.id === taskId)) return [];
+    const mentor = bootstrap.members.find(member => member.id === request.mentorId);
+    const label = request.status === "requested" ? "QA requested" : "QA in review";
+    return [{ request, line: label + " · " + (mentor?.name ?? "Reviewer needed") }];
+  });
+}
+
 export function taskContext(bootstrap: BootstrapPayload, task: TaskRecord) {
   const targetsTask = (ref: { kind: string; id: string }) => ref.kind === "task" && ref.id === task.id;
   const linkedRisks = bootstrap.risks.filter(risk =>
@@ -34,15 +44,19 @@ export function taskContext(bootstrap: BootstrapPayload, task: TaskRecord) {
   const part = ref?.kind === "part-definition"
     ? bootstrap.partDefinitions.find(item => item.id === ref.partDefinitionId) : ref;
 
-  return { blockers, mitigations, findings, linkedRisks, part };
+  return { blockers, mitigations, findings, linkedRisks, part, reviews: pendingQaHandoffs(bootstrap, task.id) };
 }
 
-export function taskHandoff(bootstrap: BootstrapPayload, task: TaskRecord) {
+export function taskWorkHistory(bootstrap: BootstrapPayload, taskId: string) {
   // Both stores append new logs. Prefer the last entry when dates tie.
-  const history = bootstrap.workLogs.filter(log => log.taskId === task.id)
+  const history = bootstrap.workLogs.filter(log => log.taskId === taskId)
     .reverse().sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   const recorded = history.filter(log => log.date && (!log.recordType || log.recordType === "recorded"));
   const latest = recorded.find(log => log.notes.trim());
   const photo = recorded.find(log => log.photoUrl);
-  return { ...taskContext(bootstrap, task), history, latest, photo };
+  return { history, recorded, latest, photo };
+}
+
+export function taskHandoff(bootstrap: BootstrapPayload, task: TaskRecord) {
+  return { ...taskContext(bootstrap, task), ...taskWorkHistory(bootstrap, task.id) };
 }
