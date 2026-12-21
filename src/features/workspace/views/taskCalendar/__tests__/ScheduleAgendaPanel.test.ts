@@ -1,3 +1,4 @@
+import { retestLocalFinding, submitLocalQaReport } from "@/lib/localWorkspace/qualityAssurance";
 import React from "react";
 import { dailyRecap } from "../../workLogs/WorkRecap";
 import { taskHandoff } from "../../../shared/task/handoff";
@@ -66,9 +67,12 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
       { order: 2, reviewedAt: "2026-04-09T18:00", reviewedById: "mentor-1", notes: "", result: "pass" },
     ],
   });
+  bootstrap.testFindings.push({ ...bootstrap.qaFindings[0], testResultId: "run", title: "Spin",
+    targetRefs: [{ kind: "task", id: task.id }] });
   expect(dailyRecap("2026-04-09", undefined, bootstrap)).toContain("QA retest 2 · Bearing fit · pass");
   const changes = dailyRecap("2026-04-08", undefined, bootstrap);
   expect(changes).toContain("QA retest 1 · Bearing fit · fail");
+  expect(changes).toContain("Test retest 1 · Spin · fail");
   expect(changes).not.toContain("Bearing fit · pass");
   expect(changes).toContain("No time logged.");
   expect(changes).toContain("Owner needed · Assigned to Lead Student");
@@ -80,6 +84,21 @@ it("presents a focused phone Agenda in one closable dialog and removes it when c
   ];
   expect(taskHandoff(bootstrap, task)).toMatchObject({ latest: { id: "text" }, photo: { id: "photo" } });
   expect(dailyRecap("2026-04-08", undefined, bootstrap).match(/Initial task/g)).toHaveLength(1);
+  submitLocalQaReport(bootstrap, {
+    projectId: task.projectId, reportType: "qa", status: "reviewed", result: "iteration-worthy",
+    participantIds: ["lead-1"], targetRefs: [{ kind: "task", id: task.id }], summary: "Repeat fit check",
+  }, "mentor-1");
+  const hold = bootstrap.risks[0];
+  const retest = (result: string, operationId: string) => retestLocalFinding(bootstrap, bootstrap.qaFindings[1].id,
+    { sourceType: "qa", result, notes: "Trial", operationId }, "mentor-1");
+  retest("pass", "resolved");
+  expect(hold.status).toBe("resolved");
+  expect(bootstrap.tasks[0].isBlocked).toBe(false);
+  retest("fail", "reopened");
+  expect(bootstrap.tasks[0].isBlocked).toBe(true);
+  bootstrap.testFindings[0].riskId = hold.id;
+  retest("pass", "shared");
+  expect(hold.status).toBe("open");
   bootstrap.seasons[0].startDate = "2024-01-01";
   bootstrap.seasons[0].endDate = "2024-04-30";
   const date = "2024-04-30";

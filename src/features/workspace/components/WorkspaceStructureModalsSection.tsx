@@ -30,6 +30,7 @@ export function WorkspaceStructureModalsSection(props: WorkspaceModalHostViewPro
       {props.purchaseEditor.purchaseModalMode ? (
         <PurchaseEditorModal
           {...props.purchaseEditor}
+          canManageOrders={props.canManageOrders}
           purchaseModalMode={props.purchaseEditor.purchaseModalMode}
           bootstrap={props.bootstrap}
         />

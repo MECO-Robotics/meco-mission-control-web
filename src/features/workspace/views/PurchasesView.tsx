@@ -17,7 +17,7 @@ import { PurchaseTable } from "./purchases/PurchaseTable";
 import { ModalDialog } from "@/components/ModalDialog";
 import { receivePurchaseItemRecord } from "@/lib/auth/records/production";
 import { createClientOperationId } from "@/lib/appUtils/clientOperationId";
-import { createStableReceiptOperation, receiptPreview, receiptStock, persistReceiptOperation, receiptOperationStorageKey, reconcileAcknowledgedReceiptOperation, reconcilePendingReceiptOperation, restoreReceiptOperation, submitPersistedPurchaseReceipt, receiptBalance } from "./purchases/submitPurchaseReceipt";
+import { createStableReceiptOperation, receiptPreview, persistReceiptOperation, receiptOperationStorageKey, reconcileAcknowledgedReceiptOperation, reconcilePendingReceiptOperation, restoreReceiptOperation, submitPersistedPurchaseReceipt, receiptBalance } from "./purchases/submitPurchaseReceipt";
 
 interface PurchasesViewProps {
   activePersonFilter: FilterSelection;
@@ -50,7 +50,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
   const receivingItem = bootstrap.purchaseItems.find(item => item.id === receivingId) ?? null;
   const [receiptQuantity, setReceiptQuantity] = useState("1");
   const [packSize, setPackSize] = useState<string | null>(null);
-  const [receiptLocation, setReceiptLocation] = useState("");
+  const [locationOverride, setReceiptLocation] = useState<string | null>(null);
   const [receiptOutcomeUnknown, setReceiptOutcomeUnknown] = useState(false);
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [receiptStorageBlocked, setReceiptStorageBlocked] = useState(false);
@@ -192,8 +192,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     const { remaining } = receiptBalance(item);
     setReceiptQuantity(savedPayload ? String(savedPayload.quantity) : suggestedQuantity ?? String(Math.min(1, remaining ?? 1)));
     setPackSize(null);
-    const stock = receiptStock(item, bootstrap.materials);
-    setReceiptLocation(savedPayload?.location ?? stock?.location ?? "");
+    setReceiptLocation(savedPayload?.location ?? null);
     setReceiptStorageBlocked(invalidSavedOperation);
     setReceiptOutcomeUnknown(operation.isOutcomeUnknown() || invalidSavedOperation);
     setReceiptError(invalidSavedOperation
@@ -204,6 +203,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     setIsReceiving(receiptWriteLocks.current.has(mapKey));
   };
   const preview = receivingItem ? receiptPreview(receivingItem, bootstrap.materials, receiptQuantity, packSize) : null;
+  const receiptLocation = locationOverride ?? preview?.stock?.location ?? "";
   const submitReceipt = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canReceivePurchases || !receivingItem || !preview || isReceiving || acknowledgedReceiptIds.has(receivingItem.id)) return;
@@ -229,6 +229,7 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
     const isCurrentEditor = () => isCurrentReceipt() && dialogGeneration.current === submittedEditorGeneration && receiptViewScopeRef.current === submittedViewScope;
     receiptWriteLocks.current.add(mapKey);
     setIsReceiving(true);
+    setReceiptLocation(operation.location);
     setReceiptOutcomeUnknown(false);
     const outcome = await submitPersistedPurchaseReceipt({
       storage: getReceiptStorage(),
@@ -268,7 +269,8 @@ export function PurchasesView({ activePersonFilter, bootstrap, receiptOperationS
       return;
     }
     if (outcome === "unknown") receiptOperation.markOutcomeUnknown();
-    if (outcome === "rejected") {
+    if (outcome === "rejected" || outcome === "location-rejected") {
+      if (outcome === "location-rejected" && isCurrentReceipt()) setReceiptLocation(null);
       receiptOperation.reset();
       clearSavedReceiptOperation(receiptOperationScope, receivingItem.id);
     }

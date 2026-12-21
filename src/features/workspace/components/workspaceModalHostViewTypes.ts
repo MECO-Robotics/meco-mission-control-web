@@ -29,7 +29,7 @@ export interface WorkspaceModalHostViewProps {
     showTimelineCreateToggleInTaskModal: boolean;
     switchTaskCreateToMilestone: () => void;
   };
-  purchaseEditor: Omit<ComponentProps<typeof PurchaseEditorModal>, "bootstrap" | "purchaseModalMode"> & { purchaseModalMode: "create" | "edit" | null };
+  purchaseEditor: Omit<ComponentProps<typeof PurchaseEditorModal>, "canManageOrders" | "bootstrap" | "purchaseModalMode"> & { purchaseModalMode: "create" | "edit" | null };
   mechanismEditor: Omit<ComponentProps<typeof MechanismEditorModal>, "bootstrap" | "requestPhotoUpload" | "mechanismModalMode"> & { mechanismModalMode: "create" | "edit" | null };
   subsystemEditor: Omit<ComponentProps<typeof SubsystemEditorModal>, "bootstrap" | "requestPhotoUpload" | "subsystemModalMode"> & { subsystemModalMode: "create" | "edit" | null };
   partInstanceEditor: Omit<ComponentProps<typeof PartInstanceEditorModal>, "bootstrap" | "requestPhotoUpload" | "partDefinitionDraftsById" | "partInstanceModalMode"> & { partInstanceModalMode: "create" | "edit" | null };
@@ -56,6 +56,7 @@ export interface WorkspaceModalHostViewProps {
   requestPhotoUpload: (projectId: string, file: File) => Promise<string>;
   workTypesById: Record<string, BootstrapPayload["workTypes"][number]>;
   handleQaReportSubmit: (milestone: FormEvent<HTMLFormElement>, status: QaReportPayload["status"]) => Promise<void>;
+  canManageOrders: boolean;
   canReviewQa?: boolean;
   canCreateQaReport?: boolean;
   handleMilestoneReportSubmit: (milestone: FormEvent<HTMLFormElement>) => Promise<void>;

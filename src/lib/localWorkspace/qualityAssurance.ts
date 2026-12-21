@@ -230,5 +230,21 @@ export function retestLocalFinding(snapshot: BootstrapPayload, findingId: string
   const updated = { ...finding, status: result === "pass" ? "resolved" as const : "open" as const, updatedAt: reviewedAt, retests: [...(finding.retests ?? []), retest] };
   if (sourceType === "qa") snapshot.qaFindings[index] = updated as BootstrapPayload["qaFindings"][number];
   else snapshot.testFindings[index] = updated as BootstrapPayload["testFindings"][number];
+  const risk = snapshot.risks.find(row => row.id === finding.riskId);
+  // Only change a risk owned exclusively by this finding and its original source.
+  if (risk?.category === "qa" && risk.projectId === finding.projectId &&
+      risk.mitigationTaskId === (finding.correctiveTaskId ?? null) &&
+      risk.relatedTargets.some(target => finding.targetRefs.some(ref => ref.kind === target.kind && ref.id === target.id)) &&
+      (sourceType === "test" ? risk.source.kind === "test-result" && risk.source.id === sourceId :
+        risk.source.kind === "report" && risk.source.id === sourceId &&
+        snapshot.reports.some(report => report.id === sourceId && report.followUpRiskId === risk.id)) &&
+      !snapshot.qaFindings.some(row => row !== updated && row.riskId === risk.id) &&
+      !snapshot.testFindings.some(row => row !== updated && row.riskId === risk.id) &&
+      (result === "pass") !== (risk.status === "resolved")) {
+    risk.status = updated.status;
+    risk.resolvedAt = result === "pass" ? reviewedAt : null;
+    risk.updatedAt = reviewedAt;
+    refreshLocalTaskState(snapshot);
+  }
   return { item: updated };
 }

@@ -38,15 +38,18 @@ export function recapChanges(bootstrap: BootstrapPayload) {
     add(risk.updatedAt, key, "Risk activity · " + risk.title + " · Now " + risk.status + next);
     add(risk.resolvedAt, key, "Resolved · " + risk.title);
   }
-  for (const finding of bootstrap.qaFindings) {
-    const label = "QA · " + finding.title + " · Now " + finding.status;
-    add(finding.createdAt, "finding:" + finding.id, label);
-    if (!finding.retests?.some(test => test.reviewedAt === finding.updatedAt)) {
-      add(finding.updatedAt, "finding:" + finding.id, label);
-    }
-    for (const test of finding.retests ?? []) {
-      add(test.reviewedAt, "retest:" + finding.id + ":" + test.order,
-        "QA retest " + test.order + " · " + finding.title + " · " + test.result);
+  for (const [kind, findings] of [["QA", bootstrap.qaFindings], ["Test", bootstrap.testFindings]] as const) {
+    for (const finding of findings) {
+      const key = kind + ":" + finding.id;
+      const label = kind + " · " + finding.title + " · Now " + finding.status;
+      add(finding.createdAt, key, label);
+      if (!finding.retests?.some(test => test.reviewedAt === finding.updatedAt)) {
+        add(finding.updatedAt, key, label);
+      }
+      for (const test of finding.retests ?? []) {
+        add(test.reviewedAt, "retest:" + key + ":" + test.order,
+          kind + " retest " + test.order + " · " + finding.title + " · " + test.result);
+      }
     }
   }
   for (const report of bootstrap.reports) {
