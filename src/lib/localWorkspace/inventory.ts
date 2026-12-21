@@ -1,3 +1,4 @@
+import { orderOptions } from "@/lib/purchaseTask";
 import { wholeUnits } from "@/lib/stockUnits";
 import { workspaceNow } from "@/lib/dateUtils";
 import type { BootstrapPayload } from "@/types/bootstrap";
@@ -124,4 +125,19 @@ export function receiveLocalPurchase(snapshot: BootstrapPayload, itemId: string,
   }
   refreshLocalTaskState(snapshot);
   return { item, receipt };
+}
+
+export function transitionLocalPurchase(item: BootstrapPayload["purchaseItems"][number], body: Record<string, unknown>) {
+  const shipping = ["expectedDeliveryDate", "trackingUrl", "trackingNumber"];
+  if (Object.keys(body).some(field => !["orderStatus", "finalCost", "purchaseOrderNumber", ...shipping].includes(field))) throw new Error("Unsupported purchase transition fields.");
+  if (shipping.some(field => Object.hasOwn(body, field)) && (item.approvalStatus !== "approved" || item.orderStatus === "cancelled")) {
+    throw localCommandError("Shipping updates require an approved, active purchase.", 409);
+  }
+  const next = Object.hasOwn(body, "orderStatus") ? body.orderStatus : item.orderStatus;
+  if (!orderOptions(item.orderStatus, item.approvalStatus === "approved").some(status => status === next)) {
+    throw localCommandError("Invalid purchase transition.", 409);
+  }
+  if (item.orderStatus !== next && next === "ordered") item.orderedAt = workspaceNow().toISOString();
+  if (item.orderStatus !== next && next === "delivered") item.deliveredAt = workspaceNow().toISOString();
+  Object.assign(item, body);
 }

@@ -9,6 +9,10 @@ export function assignmentLabel(bootstrap: BootstrapPayload, task: TaskRecord) {
   return assigned.length ? owner + " · Assigned to " + assigned.join(", ") : owner;
 }
 
+export function findingGroups(bootstrap: BootstrapPayload) {
+  return [["QA", bootstrap.qaFindings, "qa-finding"], ["Test", bootstrap.testFindings, "test-finding"]] as const;
+}
+
 export function taskContext(bootstrap: BootstrapPayload, task: TaskRecord) {
   const targetsTask = (ref: { kind: string; id: string }) => ref.kind === "task" && ref.id === task.id;
   const linkedRisks = bootstrap.risks.filter(risk =>
@@ -16,12 +20,15 @@ export function taskContext(bootstrap: BootstrapPayload, task: TaskRecord) {
   const blockers = linkedRisks.filter(risk => isBlockingRisk(risk) && risk.relatedTargets.some(targetsTask));
   const mitigations = linkedRisks.filter(risk =>
     risk.status !== "resolved" && risk.mitigationTaskId === task.id && !blockers.includes(risk));
-  const findings = bootstrap.qaFindings.filter(finding => finding.status !== "resolved" && (
-    finding.correctiveTaskId === task.id || finding.targetRefs.some(targetsTask) ||
-    linkedRisks.some(risk => finding.riskId === risk.id ||
-      (risk.source.kind === "report" && risk.source.id === finding.reportId) ||
-      (risk.source.kind === "qa-finding" && risk.source.id === finding.id))
-  ));
+  const findings = findingGroups(bootstrap).flatMap(([kind, records, source]) => records
+    .filter(finding => finding.status !== "resolved" && (
+      finding.correctiveTaskId === task.id || finding.targetRefs.some(targetsTask) ||
+      linkedRisks.some(risk => finding.riskId === risk.id ||
+        (risk.source.kind === "report" && risk.source.id === finding.reportId) ||
+        (risk.source.kind === "test-result" && "testResultId" in finding && risk.source.id === finding.testResultId) ||
+        (risk.source.kind === source && risk.source.id === finding.id))
+    ))
+    .map(({ id, title, status }) => ({ kind, id, title, status })));
 
   const ref = task.manufacturingDetails?.part;
   const part = ref?.kind === "part-definition"

@@ -15,7 +15,7 @@ import { refreshLocalTaskState } from "./taskState";
 import { taskPartPlacement } from "@/lib/appUtils/taskTargets/normalization";
 import { removeReferences, updateMechanismPlacements, validatePartReferences, validateRosterReferences } from "./recordReferences";
 import { submitLocalQaReport, submitLocalQaRequest, updateLocalQaRequest, retestLocalFinding } from "./qualityAssurance";
-import { createLocalMaterialTransaction, receiveLocalPurchase } from "./inventory";
+import { createLocalMaterialTransaction, receiveLocalPurchase, transitionLocalPurchase } from "./inventory";
 
 type CollectionKey = Exclude<keyof BootstrapPayload, "x_contract">;
 type Row = Record<string, unknown> & { id: string };
@@ -133,33 +133,10 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     if (method === "POST") return createLocalMaterialTransaction(snapshot, materialId, body, actorMemberId);
   }
   if (resource === "purchases" && encodedId && extra === "receipts" && parts.length === 3 && method === "POST") return receiveLocalPurchase(snapshot, decodeURIComponent(encodedId), body, actorMemberId);
-  if (resource === "purchases" && encodedId && parts.length === 3 &&
-      ((extra === "transition" && method === "POST") || (extra === "approval" && method === "PUT"))) {
+  if (resource === "purchases" && encodedId && parts.length === 3 && extra === "transition" && method === "POST") {
     const item = snapshot.purchaseItems.find(row => row.id === decodeURIComponent(encodedId));
     if (!item) throw localCommandError("Purchase not found.", 404);
-    if (extra === "approval") {
-      const decision = body.approvalStatus;
-      if (decision !== "approved" && decision !== "rejected") throw new Error("Invalid purchase decision.");
-      if (item.approvalStatus === decision) return { item };
-      if (purchaseLocked(item) || !item.quotes.some(q => q.id === item.selectedQuoteId)) throw localCommandError("Select a quote on a pending purchase before recording a decision.", 409);
-      item.approvalStatus = decision;
-      item.approvedAt = workspaceNow().toISOString();
-      item.approvedById = actorMemberId ?? null;
-    } else {
-      const shipping = ["expectedDeliveryDate", "trackingUrl", "trackingNumber"];
-      if (Object.keys(body).some(field => !["orderStatus", "finalCost", "purchaseOrderNumber", ...shipping].includes(field))) throw new Error("Unsupported purchase transition fields.");
-      if (shipping.some(field => Object.hasOwn(body, field)) && (item.approvalStatus !== "approved" || item.orderStatus === "cancelled")) {
-        throw localCommandError("Shipping updates require an approved, active purchase.", 409);
-      }
-      const next = Object.hasOwn(body, "orderStatus") ? body.orderStatus : item.orderStatus;
-      if (next === "ordered" && item.approvalStatus !== "approved") throw localCommandError("Approval is required before ordering.", 409);
-      if (item.orderStatus !== next) {
-        if (item.orderStatus === "not-ordered" && next === "ordered") item.orderedAt = workspaceNow().toISOString();
-        else if (item.orderStatus === "shipped" && next === "delivered") item.deliveredAt = workspaceNow().toISOString();
-        else if (!(item.orderStatus === "ordered" && next === "shipped") && !(next === "cancelled" && item.orderStatus !== "delivered")) throw localCommandError("Invalid purchase transition.", 409);
-      }
-      Object.assign(item, body);
-    }
+    transitionLocalPurchase(item, body);
     return { item };
   }
   if (extra || !(resource in collections)) throw new Error(`This local workspace does not support ${method} /${pathname}; nothing was synced.`);
@@ -299,7 +276,22 @@ export function applyLocalCommand(snapshot: BootstrapPayload, path: string, opti
     if (typeof item.hours !== "number" || !Number.isFinite(item.hours) || item.hours < 1 / 60) throw new Error("Work logs require at least one minute.");
   }
   if (resource === "purchases") {
-    if (method === "PATCH" && purchaseLocked(snapshot.purchaseItems[index])) throw localCommandError("Only pending requests can be edited.", 409);
+    const previous = snapshot.purchaseItems[index];
+    if (method === "PATCH" && (purchaseLocked(previous) || JSON.stringify(previous) !== JSON.stringify(body.expected))) {
+      throw localCommandError("This purchase changed. Reopen it and review the current terms.", 409);
+    }
+    delete item.expected;
+    delete item.decision;
+    delete item.transition;
+    const request = item as unknown as BootstrapPayload["purchaseItems"][number];
+    if (body.decision !== undefined) {
+      if (body.decision !== "approved" && body.decision !== "rejected") throw new Error("Invalid purchase decision.");
+      if (!request.quotes.some(q => q.id === request.selectedQuoteId)) throw localCommandError("Select a quote on a pending purchase before recording a decision.", 409);
+      request.approvalStatus = body.decision;
+      request.approvedAt = workspaceNow().toISOString();
+      request.approvedById = actorMemberId ?? null;
+    }
+    if (body.transition) transitionLocalPurchase(request, body.transition as Record<string, unknown>);
     const material = snapshot.materials.find(row => row.id === item.materialId);
     if (item.kind !== "manufacturing-service" && (item.partDefinitionId || wholeUnits(material?.unit)) &&
         (!Number.isSafeInteger(item.quantity) || Number(item.quantity) < 1)) throw localCommandError("Enter whole stock units.", 400);

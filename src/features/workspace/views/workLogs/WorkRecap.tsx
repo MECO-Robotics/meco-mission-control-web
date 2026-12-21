@@ -6,7 +6,7 @@ import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkLogRecord } from "@/types/recordsExecution";
 import { LocalDraft } from "../../shared/LocalDraft";
 import { formatTaskDetailStatus } from "../../shared/model/workspaceOptions";
-import { assignmentLabel, taskContext } from "../../shared/task/handoff";
+import { assignmentLabel, findingGroups, taskContext } from "../../shared/task/handoff";
 
 export function isRecapLog(log: WorkLogRecord): log is WorkLogRecord & { date: string; hours: number } {
   return Boolean(log.date) && log.hours !== null && (!log.recordType || log.recordType === "recorded");
@@ -38,7 +38,7 @@ export function recapChanges(bootstrap: BootstrapPayload) {
     add(risk.updatedAt, key, "Risk activity · " + risk.title + " · Now " + risk.status + next);
     add(risk.resolvedAt, key, "Resolved · " + risk.title);
   }
-  for (const [kind, findings] of [["QA", bootstrap.qaFindings], ["Test", bootstrap.testFindings]] as const) {
+  for (const [kind, findings] of findingGroups(bootstrap)) {
     for (const finding of findings) {
       const key = kind + ":" + finding.id;
       const label = kind + " · " + finding.title + " · Now " + finding.status;
@@ -106,7 +106,7 @@ export function dailyRecap(date: string, logs: WorkLogRecord[] | undefined, boot
       }
     }
     for (const risk of mitigations) lines.push("  Addresses: " + risk.title);
-    for (const finding of findings) lines.push("  Open QA: " + finding.title);
+    for (const finding of findings) lines.push("  Open " + finding.kind + ": " + finding.title);
   }
   if (changes) {
     const updates = Array.from(changes, ([key, line]) => key.startsWith("task:") && groups.has(key.slice(5)) ? "" : "• " + line).filter(Boolean);
@@ -146,7 +146,7 @@ export function WorkRecap({ bootstrap, logs, initialDate, onClose }: RecapProps)
         if (!canLeave()) return;
         setEditedText(undefined); setEditedDraft(false); setDate(event.target.value); setNotice("");
       }} /></label>
-      <p>{logs ? "Recorded work matching the current filters." : "Recorded work and board updates in the selected projects."} Owners, blockers and QA reflect current records.</p>
+      <p>{logs ? "Recorded work matching the current filters." : "Recorded work and board updates in the selected projects."} Owners, blockers and open findings reflect current records.</p>
       {original ? <>
         <label className="field">Review before sharing
           <textarea aria-label="Daily recap text" rows={12} readOnly={editedDraft} value={text}

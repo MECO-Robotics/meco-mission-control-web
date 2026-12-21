@@ -288,9 +288,11 @@ Inventory lists reuse locale-aware numeric comparators. Purchases sort once per 
 
 Purchase search covers the item, procurement task, selected vendor, PO number and tracking number. The receipt summary shows identifiers even for read-only history. Search results remain subject to workspace and column filters.
 
-Purchasing saves commercial fields through the record command, approval through
-`PUT /purchases/:id/approval`, and order/cost/PO metadata through
-`POST /purchases/:id/transition`. Approval attribution comes from the server;
+Pending purchase saves combine commercial fields, optional `decision` and
+optional `transition` in one record command so a refused transition cannot leave
+an approved request behind. PATCH includes the item as opened in `expected`.
+Review changed terms before retrying. Locked orders use
+`POST /purchases/:id/transition` for changed fields. The server attributes approval and
 accepted decisions are immutable. An accepted create immediately becomes an edit,
 so a later workflow or refresh failure cannot repeat creation. Pending purchases
 can record cost or PO metadata without advancing their order status.

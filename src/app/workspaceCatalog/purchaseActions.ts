@@ -1,10 +1,10 @@
-import { purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
+import { orderOptions, purchaseLocked, purchaseTaskError } from "@/lib/purchaseTask";
 import { useCallback, useRef, useState } from "react";
 
 import { buildEmptyPurchasePayload } from "@/lib/appUtils/payloadBuilders";
 import { purchaseToPayload } from "@/lib/appUtils/payloadConversions";
 import { toErrorMessage } from "@/lib/appUtils/common";
-import { createPurchaseItemRecord, updatePurchaseItemRecord, transitionPurchaseItemRecord, approvePurchaseItemRecord } from "@/lib/auth/records/production";
+import { submitPurchaseRequest, transitionPurchaseItemRecord } from "@/lib/auth/records/production";
 import type { BootstrapPayload } from "@/types/bootstrap";
 import type { WorkspaceLoader } from "@/app/hooks/workspace/loader/useAppWorkspaceLoaderWorkspaceTypes";
 import { EMPTY_BOOTSTRAP } from "@/features/workspace/shared/model/bootstrapDefaults";
@@ -102,46 +102,50 @@ export function usePurchaseActions({ bootstrap, handleUnauthorized, loadWorkspac
         setDataMessage("Final cost must be a nonnegative number.");
         return;
       }
-      const existing = bootstrap.purchaseItems.find(item => item.id === activePurchaseId);
-      // Unchanged draft fields must not overwrite a teammate's updates after a refresh.
       const original = originalOrder.current;
-      let saved: PurchaseItemRecord;
-      if (purchaseModalMode === "create") {
-        saved = await createPurchaseItemRecord(payload, handleUnauthorized);
-        if (operation.isCurrent()) acknowledgeCreate(saved.id);
-      } else if (existing && purchaseLocked(existing)) {
-        saved = existing;
-      } else if (activePurchaseId) {
-        const commercial: Partial<PurchaseItemPayload> = { ...payload };
-        for (const field of ["taskId", "kind", "approvalStatus", "approvedById", "approvedAt", "orderStatus", "purchaseOrderNumber", "finalCost", "orderedAt", "deliveredAt"] as const) delete commercial[field];
-        if (commercial.quantity === null) delete commercial.quantity;
-        saved = await updatePurchaseItemRecord(activePurchaseId, commercial, handleUnauthorized);
-      } else return;
-      try {
-        if (saved.approvalStatus !== purchaseDraft.approvalStatus) saved = await approvePurchaseItemRecord(saved.id, purchaseDraft.approvalStatus, handleUnauthorized);
-        const changes: Parameters<typeof transitionPurchaseItemRecord>[1] = {};
-        if (original?.purchaseOrderNumber !== purchaseDraft.purchaseOrderNumber && saved.purchaseOrderNumber !== purchaseDraft.purchaseOrderNumber) changes.purchaseOrderNumber = purchaseDraft.purchaseOrderNumber;
-        if (original?.finalCost?.amount !== desiredFinalCost?.amount && saved.finalCost?.amount !== desiredFinalCost?.amount) changes.finalCost = desiredFinalCost;
-        if (original?.orderStatus !== purchaseDraft.orderStatus && saved.orderStatus !== purchaseDraft.orderStatus) changes.orderStatus = purchaseDraft.orderStatus;
-        else if (Object.keys(changes).length) changes.orderStatus = saved.orderStatus;
-        for (const field of ["trackingNumber", "trackingUrl", "expectedDeliveryDate"] as const) {
-          if (original?.[field] !== payload[field] && saved[field] !== payload[field]) changes[field] = payload[field];
-        }
-        if (Object.keys(changes).length) saved = await transitionPurchaseItemRecord(saved.id, changes, handleUnauthorized);
-      } catch (error) {
-        await operation.refresh();
-        throw error;
+      const { orderStatus, purchaseOrderNumber, approvalStatus } = purchaseDraft;
+      const current = original?.orderStatus ?? "not-ordered";
+      if (!orderOptions(current, approvalStatus === "approved").includes(orderStatus)) {
+        setDataMessage("Choose a valid next order status.");
+        return;
       }
-      if (operation.isCurrent()) setPurchaseDraft(purchaseToPayload(saved));
-
+      const changes: Parameters<typeof transitionPurchaseItemRecord>[1] = {};
+      if ((original?.purchaseOrderNumber ?? null) !== purchaseOrderNumber) changes.purchaseOrderNumber = purchaseOrderNumber;
+      if ((original?.finalCost?.amount ?? null) !== (desiredFinalCost?.amount ?? null)) changes.finalCost = desiredFinalCost;
+      if (current !== orderStatus || Object.keys(changes).length) changes.orderStatus = orderStatus;
+      if (original && purchaseLocked(original)) {
+        for (const field of ["trackingNumber", "trackingUrl", "expectedDeliveryDate"] as const) {
+          if (original[field] !== payload[field]) changes[field] = payload[field];
+        }
+        if (Object.keys(changes).length) await transitionPurchaseItemRecord(original.id, changes, handleUnauthorized);
+      } else {
+        const review = {
+          decision: approvalStatus === "pending" ? undefined : approvalStatus,
+          transition: Object.keys(changes).length ? changes : undefined,
+        };
+        if (original) {
+          const fields = ["title", "quantity", "quotes", "selectedQuoteId", "partDefinitionId", "materialId",
+            "trackingNumber", "trackingUrl", "expectedDeliveryDate"] as const;
+          const edits = Object.fromEntries(fields.filter(key => JSON.stringify(original[key] ?? null) !== JSON.stringify(payload[key] ?? null))
+            .map(key => [key, payload[key]]));
+          await submitPurchaseRequest({ ...edits, expected: original, ...review }, handleUnauthorized);
+        } else {
+          const saved = await submitPurchaseRequest({ ...payload, ...review }, handleUnauthorized);
+          if (operation.isCurrent()) {
+            originalOrder.current = saved;
+            acknowledgeCreate(saved.id);
+          }
+        }
+      }
       await operation.refresh();
       if (operation.isCurrent()) closePurchaseModal();
     } catch (error) {
+      if (operation.isCurrent()) await operation.refresh();
       if (operation.isCurrent()) setDataMessage(toErrorMessage(error));
     } finally {
       operation.finish();
     }
-  }, [activePurchaseId, bootstrap, closePurchaseModal, handleUnauthorized, purchaseDraft, purchaseFinalCost, purchaseModalMode, setDataMessage, beginOperation, acknowledgeCreate, setPurchaseDraft]);
+  }, [bootstrap, closePurchaseModal, handleUnauthorized, purchaseDraft, purchaseFinalCost, purchaseModalMode, setDataMessage, beginOperation, acknowledgeCreate]);
 
   return {
     purchaseModalMode,

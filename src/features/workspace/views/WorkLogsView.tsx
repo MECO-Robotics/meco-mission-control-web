@@ -68,6 +68,7 @@ interface WorkLogsViewProps {
 export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings, canCreateQaReport = true, localActorMemberId, operationScope = "local-anonymous", viewScope = "", selectedSeasonId = null, selectedProjectId = null, handleUnauthorized, loadWorkspace, setDataMessage, membersById, openCreateMilestoneReportModal, openCreateQaReportModal, openCreateWorkLogModal, openEditTaskModal, onOpenSchedule, subsystemsById, view }: WorkLogsViewProps) {
   const [recap, setRecap] = useState(false);
   const state = useWorkLogsViewState({ activePersonFilter, bootstrap, membersById, subsystemsById });
+  const filtered = activePersonFilter.length || state.subsystemFilter.length || state.search.trim();
   const readFinding = useCallback((findingId: string, sourceType: "qa" | "test") => fetchFindingForRetest(findingId, sourceType, selectedSeasonId, selectedProjectId, handleUnauthorized), [handleUnauthorized, selectedProjectId, selectedSeasonId]);
   const [reportSort, setReportSort] = useRememberedViewState("history.sort", "recent");
   const [reportSortDirection, setReportSortDirection] = useRememberedViewState<"asc" | "desc">("history.sortDirection", "desc");
@@ -117,7 +118,7 @@ export function WorkLogsView({ activePersonFilter, bootstrap, canReviewFindings,
     </section></ModalDialog>}
     {view === "logs" && retrospectives && <EventRetrospectivesDialog key={String(selectedProjectId) + String(selectedSeasonId)} create={retrospectives==="plan"} projects={projectChoices} selectedId={selectedProjectId} onClose={() => setRetrospectives(null)} />}
     {view === "logs" ? <>
-      {recap && <WorkRecap key={viewScope} logs={state.filteredLogs} bootstrap={bootstrap} onClose={() => setRecap(false)} />}
+      {recap && <WorkRecap key={viewScope} logs={filtered ? state.filteredLogs : undefined} bootstrap={bootstrap} onClose={() => setRecap(false)} />}
       <WorkLogsTableSection
         membersById={membersById}
         openEditTaskModal={openEditTaskModal}

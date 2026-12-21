@@ -33,7 +33,9 @@ export function slipMatches(text: string, items: PurchaseItemRecord[], acknowled
       .some(id => id && exact(id) === exact(lines[0]));
     const count = productRows[lines.indexOf(row)];
     const value = Number(count?.[2]);
-    const packaged = /\b(?:packs?|packages?|pkgs?|pks?|boxes|box|cases?|cartons?|bags?|sets?|bundles?|backordered)\b|\d\s*(?:pk|pack|[x×]\s*\d|\/?\s*ct\b)/i.test(row);
+    // A thread size followed by a measured length is not a pack multiplier.
+    const packagingText = row.replace(/(\b(?:\d+-\d+|M\d+))\s*[x×]\s*(?=\d+(?:[./]\d+)?\s*(?:in|mm)\b)/i, "$1 ");
+    const packaged = /\b(?:packs?|packages?|pkgs?|pks?|boxes|box|cases?|cartons?|bags?|sets?|bundles?|backordered)\b|\d\s*(?:pk|pack|[x×]\s*\d|\/?\s*ct\b)/i.test(packagingText);
     const quantity = recognizedBody && (productRows[0] || header) && count && exact(count[1]) === exact(item.title)
       && !packaged && isValidReceiptQuantity(value, remaining, isDiscretePurchaseReceipt(item, receiptStock(item, materials))) ? String(value) : "";
     return [{ item, quantity, reference, row }];
