@@ -18,7 +18,7 @@ interface Props {
 
 export function SlipDialog({ items, lines, onLines, acknowledged, onReceive, onClose }: Props) {
   const review = (matches: SlipLines) => <>
-    <p role="status">Check the item and quantity before recording.</p>
+    <p role="status">Check the order and quantity. Scans include purchases hidden by list filters.</p>
     {matches.map(({ item, quantity, row }) => <button className="secondary-action" type="button" key={item.id} onClick={() => {
       onLines(matches);
       onReceive(item, quantity);
@@ -30,7 +30,8 @@ export function SlipDialog({ items, lines, onLines, acknowledged, onReceive, onC
   const remaining = lines.flatMap(line => {
     const item = items.find(current => current.id === line.item.id);
     if (!item || acknowledged.has(item.id) || item.quantity !== line.item.quantity ||
-        item.orderStatus !== line.item.orderStatus || item.materialId !== line.item.materialId ||
+        item.purchaseOrderNumber !== line.item.purchaseOrderNumber || item.trackingNumber !== line.item.trackingNumber ||
+        item.approvalStatus !== line.item.approvalStatus || item.orderStatus !== line.item.orderStatus || item.materialId !== line.item.materialId ||
         item.partDefinitionId !== line.item.partDefinitionId || item.title !== line.item.title ||
         item.receipts?.length !== line.item.receipts?.length) return [];
     return [{ ...line, item }];
@@ -44,7 +45,7 @@ export function SlipDialog({ items, lines, onLines, acknowledged, onReceive, onC
       </> : <PhotoTextField label="Packing slip photo">{text => {
         const matches = slipMatches(text, items, acknowledged);
         return matches.length ? review(matches) :
-          <p role="status">No matching outstanding purchases in this view. Check filters or use Receive manually.</p>;
+          <p role="status">No matching outstanding purchases in this workspace. Use Receive manually.</p>;
       }}</PhotoTextField>}
     </div>
   </ModalDialog>;

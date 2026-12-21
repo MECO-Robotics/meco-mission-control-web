@@ -6,6 +6,12 @@ export function formatLocalDate(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+export function toEventDateKey(start: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start)) return start;
+  const parsed = new Date(start);
+  return Number.isNaN(parsed.getTime()) ? start.slice(0, 10) : formatLocalDate(parsed);
+}
+
 // Only calendar decisions use the example day. Elapsed timers and audit stamps use real time.
 const DEMO_DAY = "2026-04-08";
 let localExamples = false;

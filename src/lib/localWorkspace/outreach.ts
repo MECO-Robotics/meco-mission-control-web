@@ -22,12 +22,16 @@ export function applyLocalOutreach(snapshot: BootstrapPayload, parts: string[], 
     const event = events.find(e => e.id === decodeURIComponent(parts[3]));
     const source = sources.find(a => a.id === body.sourceId);
     if (!event || !source || !day(body.date) || !count(body.visits) || !count(body.volunteers)) throw localCommandError("Enter an activity date, source, and whole aggregate counts.", 400);
+    const hours = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 1_000_000;
+    const { durationHours, volunteerHours, estimatedReach } = body;
+    if ((durationHours !== undefined && !hours(durationHours)) || (volunteerHours !== undefined && !hours(volunteerHours)) ||
+        (estimatedReach !== undefined && !count(estimatedReach))) throw localCommandError("Check hours and estimated reach.", 400);
     const owner = event.localOutreach?.projectId;
     if (owner && owner !== project.id && event.projectIds.includes(owner)) throw localCommandError("This shared activity is recorded in another outreach project.", 409);
     const prior = event.localOutreach;
     if (typeof body.revision !== "number" || !Number.isInteger(body.revision) || body.revision < 0) throw localCommandError("Invalid evidence revision.", 400);
     const next = { projectId: project.id, id: event.id, revision: body.revision + 1, date: body.date, sourceId: source.id, source: source.title,
-      sourceUri: source.uri ?? "", activity: event.title, visits: body.visits, volunteers: body.volunteers };
+      sourceUri: source.uri ?? "", activity: event.title, durationHours, volunteerHours, estimatedReach, visits: body.visits, volunteers: body.volunteers };
     if (body.revision !== (prior?.revision ?? 0)) {
       if (prior && Object.entries(next).every(([key, value]) => prior[key as keyof OutreachEvidence] === value)) return register();
       throw localCommandError("Activity evidence changed. Reopen the register before editing.", 409);

@@ -2,18 +2,18 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 
 import type { BootstrapPayload } from "@/types/bootstrap";
 import { ModalDialog } from "@/components/ModalDialog";
-import { addDaysToLocalDate, localTodayDate } from "@/lib/dateUtils";
+import { addDaysToLocalDate, localTodayDate, toEventDateKey } from "@/lib/dateUtils";
 import { indexRecordsById } from "@/lib/recordIds";
 import type { MeetingPayload, MilestonePayload } from "@/types/payloads";
 import type { TaskRecord } from "@/types/recordsExecution";
 import { toErrorMessage } from "@/lib/appUtils/common";
 import { MilestonesMilestoneModal } from "@/features/workspace/views/milestones/MilestonesEventModal";
 import { useMilestonesMilestoneModalState } from "@/features/workspace/views/milestones/sections/useMilestonesEventModalState";
-import { isRecapLog, WorkRecap } from "../workLogs/WorkRecap";
+import { isRecapLog, recapChanges, WorkRecap } from "../workLogs/WorkRecap";
 import { MeetingAttendanceModal, attendanceDay } from "./MeetingAttendanceModal";
 import { MeetingScheduleModal } from "./MeetingScheduleModal";
 import { ScheduleAgendaMonthList } from "./ScheduleAgendaMonthList";
-import { groupTaskCalendarEventsByMonth, toEventDateKey } from "./taskCalendarLayout";
+import { groupTaskCalendarEventsByMonth } from "./taskCalendarLayout";
 import type { TaskCalendarEvent } from "./taskCalendarEvents";
 
 export interface ScheduleAgendaHandle {
@@ -96,7 +96,7 @@ export const ScheduleAgendaPanel = forwardRef<ScheduleAgendaHandle, ScheduleAgen
   onTaskEditSaved = () => {},
 }, ref) {
   const [recapDay, setRecapDay] = useState<string | null>(null);
-  const recordedDays = useMemo(() => new Set(bootstrap.workLogs.filter(isRecapLog).map(log => log.date)), [bootstrap.workLogs]);
+  const recordedDays = useMemo(() => new Set([...recapChanges(bootstrap).keys(), ...bootstrap.workLogs.filter(isRecapLog).map(log => log.date)]), [bootstrap]);
   const [attendanceId, setAttendanceId] = useState<string | null>(null);
   const eligibleMeetings = useMemo(() => new Map((bootstrap.meetings ?? [])
     .filter(meeting => attendance && attendanceDay(meeting, attendance.bootstrap))

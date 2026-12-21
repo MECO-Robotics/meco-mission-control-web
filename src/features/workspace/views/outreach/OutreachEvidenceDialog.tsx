@@ -2,12 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { requestItem } from "@/lib/auth/records/common";
 import { requestApi } from "@/lib/auth/core/request";
-import { downloadAwardPacket, reportTotals, type OutreachRegister } from "@/lib/outreachEvidence";
+import type { MilestoneRecord } from "@/types/recordsExecution";
+import { toEventDateKey } from "@/lib/dateUtils";
+import { activitySummary, downloadAwardPacket, reportTotals, type OutreachRegister } from "@/lib/outreachEvidence";
 import { newLocalId } from "@/lib/localWorkspace/commandValues";
 
-type Props = { projectId: string; onClose: () => void; onUnauthorized: () => void };
+const metrics = [
+  ["durationHours", "Activity hours"], ["volunteerHours", "Volunteer hours"], ["estimatedReach", "Estimated reach"],
+] as const;
 
-export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: Props) {
+type Props = { milestones: MilestoneRecord[]; projectId: string; onClose: () => void; onUnauthorized: () => void };
+
+export function OutreachEvidenceDialog({ milestones, projectId, onClose, onUnauthorized }: Props) {
   const path = "/outreach/" + encodeURIComponent(projectId);
   const [register, setRegister] = useState<OutreachRegister>();
   const [mode, setMode] = useState("activity");
@@ -16,6 +22,8 @@ export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: P
   const [date, setDate] = useState("");
   const [visits, setVisits] = useState("");
   const [volunteers, setVolunteers] = useState("");
+  const [metricsDraft, setMetricsDraft] = useState<Record<string, string>>({});
+  const [copyNotice, setCopyNotice] = useState("");
   const [title, setTitle] = useState("");
   const [from, setFrom] = useState("");
   const [through, setThrough] = useState("");
@@ -33,16 +41,23 @@ export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: P
     return () => { active = false; };
   }, [path, reload]);
 
-  function selectEvent(id: string) {
-    const row = register?.evidence.find(entry => entry.id === id);
+  function activityDate(id: string) {
+    const event = milestones.find(row => row.id === id);
+    return toEventDateKey(event?.startAt || event?.date || "");
+  }
+  function selectEvent(id: string, data = register) {
+    const row = data?.evidence.find(entry => entry.id === id);
     setEventId(id);
-    setDate(row?.date ?? "");
+    setDate(row?.date ?? activityDate(id));
+    setCopyNotice("");
+    setMetricsDraft(Object.fromEntries(metrics.map(([key]) => [key, String(row?.[key] ?? "")])));
     setSourceId(row?.sourceId ?? "");
     setVisits(row ? String(row.visits) : "");
     setVolunteers(row ? String(row.volunteers) : "");
   }
   const current = register?.evidence.find(row => row.id === eventId);
-  const activityDirty = eventId && (date !== (current?.date ?? "") || sourceId !== (current?.sourceId ?? "") ||
+  const activityDirty = eventId && (metrics.some(([key]) => metricsDraft[key] !== String(current?.[key] ?? "")) ||
+    date !== (current?.date ?? activityDate(eventId)) || sourceId !== (current?.sourceId ?? "") ||
     visits !== (current ? String(current.visits) : "") || volunteers !== (current ? String(current.volunteers) : ""));
   function mayDiscard() {
     const dirty = mode === "activity" ? activityDirty : mode === "freeze" && (title || from || through);
@@ -60,9 +75,12 @@ export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: P
     try {
       if (mode === "activity") {
         const revision = register.events.find(row => row.id === eventId)?.revision ?? 0;
-        setRegister(await requestItem<OutreachRegister, object>(path + "/activities/" + encodeURIComponent(eventId), "PUT",
-          { revision, sourceId, date, visits: Number(visits), volunteers: Number(volunteers) }, onUnauthorized));
-        selectEvent("");
+        const saved = await requestItem<OutreachRegister, object>(path + "/activities/" + encodeURIComponent(eventId), "PUT",
+          { revision, sourceId, date, visits: Number(visits), volunteers: Number(volunteers),
+            ...Object.fromEntries(metrics.flatMap(([key]) => metricsDraft[key] ? [[key, Number(metricsDraft[key])]] : [])) }, onUnauthorized);
+        setRegister(saved);
+        selectEvent(eventId, saved);
+        setCopyNotice("Activity saved.");
       } else {
         const revisions = Object.fromEntries(rows.map(row => [row.id, row.revision]));
         const key = JSON.stringify([title, from, through, revisions]);
@@ -106,7 +124,22 @@ export function OutreachEvidenceDialog({ projectId, onClose, onUnauthorized }: P
             {!register.sources.length && <p className="muted-copy modal-wide">Add a project document containing aggregate counts to cite as evidence.</p>}
             <label className="field">Participant visits<input disabled={busy} type="number" min="0" max="1000000" step="1" required value={visits} onChange={e => setVisits(e.target.value)} /></label>
             <label className="field">Volunteer shifts<input disabled={busy} type="number" min="0" max="1000000" step="1" required value={volunteers} onChange={e => setVolunteers(e.target.value)} /></label>
-            <button className="primary-action" disabled={busy}>Save activity evidence</button>
+            <details className="modal-wide">
+              <summary>Hours and estimated reach (optional)</summary>
+              {metrics.map(([key, label]) => <label className="field" key={key}>{label}
+                <input disabled={busy} type="number" min="0" max="1000000" step={key === "estimatedReach" ? "1" : "any"}
+                  value={metricsDraft[key]} onChange={e => setMetricsDraft({ ...metricsDraft, [key]: e.target.value })} />
+              </label>)}
+            </details>
+            <button className="primary-action" disabled={busy || !activityDirty}>Save activity evidence</button>
+            {current && !activityDirty && <div className="modal-wide">
+              <textarea className="field" readOnly rows={5} aria-label="Activity summary" value={activitySummary(current)} />
+              <button type="button" className="secondary-action" onClick={async () => {
+                try { await navigator.clipboard.writeText(activitySummary(current)); setCopyNotice("Summary copied."); }
+                catch { setCopyNotice("Select the summary to copy it manually."); }
+              }}>Copy summary</button>
+              <span role="status">{copyNotice}</span>
+            </div>}
           </>}
         </>}
         {mode === "freeze" && <>

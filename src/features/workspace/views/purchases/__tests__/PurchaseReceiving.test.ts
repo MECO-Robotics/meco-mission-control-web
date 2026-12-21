@@ -39,7 +39,11 @@ describe("purchase receiving UI", () => {
     expect(slipMatches("PO-1", orders, new Set([shipment.id]))).toEqual([]);
     expect(slipMatches("PO-1", [shipment, { ...item, id: "other" }], new Set())
       .map(row => row.quantity)).toEqual(["", ""]);
-    for (const suffix of ["Qty 1 pack of 25", "Qty 1\nPack of 25", "Qty 1 (25/ct)", "Qty 1 x 25", "Qty .1", "Qty -2", "Qty 3", "Qty 1.5", "Qty 1 Shipped 2", "Qty 1\nBearing 2 Qty 2"]) {
+    expect(slipMatches("PO-1\nBearing 2 Qty 1\nShim Qty 2", [shipment, { ...item, title: "Shim", id: "shim" }], new Set())
+      .map(row => row.quantity)).toEqual(["1", "2"]);
+    expect(slipMatches("PO-222\nBearing 2 Qty 1", [shipment], new Set())[0].quantity).toBe("");
+    expect(slipMatches("1.2 inch tube Qty 2", [{ ...shipment, title: "1/2 inch tube" }], new Set())[0].quantity).toBe("");
+    for (const suffix of ["Qty 2\nShipped 1", "Qty 1\nQty per pack 25", "Qty 2 Backordered 1", "Qty 1 pack of 25", "Qty 1\nPack of 25", "Qty 1 (25/ct)", "Qty 1 x 25", "Qty .1", "Qty -2", "Qty 3", "Qty 1.5", "Qty 1 Shipped 2", "Qty 1\nBearing 2 Qty 2"]) {
       expect(slipMatches("Bearing 2 " + suffix, [{ ...shipment, partDefinitionId: "part" }], new Set())[0].quantity).toBe("");
     }
 
@@ -80,6 +84,7 @@ describe("purchase receiving UI", () => {
     const short = { ...long, id: "mat-button-1032", name: "10-32 x 1/2 in button head screw", onHandQuantity: 10 };
     const screws = { ...item, materialId: long.id, quantity: 50, receipts: [] };
     const stock = [short, long];
+    expect(receiptPreview(item, stock, "1", null).unit).toBe("units (no stock change)");
     const pack = receiptPreview(screws, stock, "1", "25");
     expect(pack).toMatchObject({ stock: long, quantity: 25, after: 93, outstanding: 25, valid: true });
     expect(pack).toEqual(receiptPreview(screws, stock, "25", null));

@@ -117,7 +117,7 @@ export function WorkLogEditorModal({
                   notes: milestone.target.value,
                 }))
               }
-              placeholder="What got done?"
+              placeholder="What changed? What should the next person do?"
               rows={3}
               value={workLogDraft.notes}
             />
